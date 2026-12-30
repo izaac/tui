@@ -1,0 +1,8 @@
+FAIL: header matched: Hello
+FAIL: child exited before watchdog deadline
+FAIL: exit status 0 (got  9)
+PASS: captured ESC[?1049h (alt screen enter)
+FAIL: captured ESC[?1049l (alt screen leave)
+PASS: captured ESC[?25l (cursor hide)
+FAIL: captured ESC[?25h (cursor show)
+RESULT: FAIL ( 5 check(s) failed)

@@ -18,5 +18,4 @@ macos = true
 # plain release build and skip the tests.
 [[actions]]
 type = "test"
-command = ["alr", "run"]
-directory = "tests"
+command = ["sh", "tests/run_all.sh"]

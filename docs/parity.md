@@ -87,10 +87,10 @@ addition beyond ratatui, listed in its own section.
 
 | Feature | ratatui behavior | tui status | milestone | evidence/test |
 | --- | --- | --- | --- | --- |
-| Controlled lifecycle | ratatui init/restore (and run) enter raw mode and alternate screen and restore on exit and panic; Terminal itself does not change modes | Done | M1b | [tui-terminal.ads](../src/tui-terminal.ads), [tui-terminal.adb](../src/tui-terminal.adb); [examples/hello/](../examples/hello/) |
+| Controlled lifecycle | ratatui init/restore (and run) enter raw mode and alternate screen and restore on exit and panic; Terminal itself does not change modes | Done | M1b | [tui-terminal.ads](../src/tui-terminal.ads), [tui-terminal.adb](../src/tui-terminal.adb); [examples/hello/](../examples/hello/); pty harness [tests/interactive/src/pty_driver.adb](../tests/interactive/src/pty_driver.adb) (alt screen enter/leave, cursor hide/show, exit 0) and [docs/redgreen/](redgreen/README.md) (red/green library logs) |
 | Double-buffered render pipeline | Current and previous buffers; flush diffs, swaps buffers, resets next buffer, flushes backend | Done | M1b | [tui-terminal.adb](../src/tui-terminal.adb); [tui-backends-ansi.adb](../src/tui-backends-ansi.adb) |
 | Draw and Frame | Terminal::draw takes a closure receiving Frame with area and render_widget | Done | M1b | [tui-terminal.ads](../src/tui-terminal.ads); [examples/hello/](../examples/hello/) |
-| Cursor show/hide | Backend cursor hide/show applied after flush | Done | M1b | [tui-backends-ansi.adb](../src/tui-backends-ansi.adb); [test_ansi.adb](../tests/src/test_ansi.adb) |
+| Cursor show/hide | Backend cursor hide/show applied after flush | Done | M1b | [tui-backends-ansi.adb](../src/tui-backends-ansi.adb); [test_ansi.adb](../tests/src/test_ansi.adb); pty harness [tests/interactive/src/pty_driver.adb](../tests/interactive/src/pty_driver.adb) captures ESC[?25l and ESC[?25h, with red/green logs in [docs/redgreen/](redgreen/README.md) |
 | Cursor get/set position | Backend cursor move and query; Frame cursor request applied after flush | Planned | M2 | ANSI Move_To exists; get/set position ops to add |
 | Resize and autoresize | draw checks backend size and clears or resets buffers on change | Planned | M2 | Follows Layout |
 | clear | Terminal::clear clears the screen and resets buffers | Planned | M3 | Widgets popup support |

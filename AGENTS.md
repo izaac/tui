@@ -46,9 +46,21 @@ Target layout; directories appear as milestones land (at M0 only src/ exists):
 - Commit and amend only on request. Never push without an explicit in-turn
   request; the shared pre-push leakage audit must pass first.
 
+## Testing
+
+- Test-driven: bugs get a regression test that fails first and passes after
+  the fix (red-green evidence kept). New behavior ships with tests.
+- Deterministic and idempotent: no timing races, no external network
+  (loopback 127.0.0.1 only), rerunnable, children and temp state cleaned up.
+- Pure logic: headless AUnit. Terminal lifecycle: pty integration harness
+  (GNAT.Expect) wired into alr test and CI on both OSes.
+- Never skip or weaken tests to go green. Done/parity rows need test links.
+
 ## Hard rules
 
-- No ncurses, no Rust, no downloaded toolchains; pure Ada plus Interfaces.C.
+- No ncurses, no Rust, no downloaded toolchains; pure Ada plus Interfaces.C,
+  with one documented exception: a tiny non-variadic C shim (src/posix/tui_ioctl.c)
+  because Ada imports cannot express variadic C functions like ioctl.
 - No GPL dependencies in the root manifest.
 - Terminal restore must survive exceptions: Finalize never propagates.
 - Never push without an explicit in-turn request; commit only on request.

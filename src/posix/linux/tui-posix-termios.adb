@@ -79,11 +79,13 @@ package body Tui.Posix.Termios is
       T   : System.Address) return Interfaces.C.int
    with Import, Convention => C, External_Name => "tcsetattr";
 
-   function C_Ioctl
+   --  ioctl is variadic in C; bind the fixed-arg shim so arm64 Linux
+   --  does not read the third argument from the caller stack.
+   function C_Ioctl3
      (Fd      : Interfaces.C.int;
       Request : Interfaces.C.unsigned_long;
       Arg     : System.Address) return Interfaces.C.int
-   with Import, Convention => C, External_Name => "ioctl";
+   with Import, Convention => C, External_Name => "tui_ioctl3";
 
    function C_Read
      (Fd  : Interfaces.C.int;
@@ -131,7 +133,7 @@ package body Tui.Posix.Termios is
       W  : Natural := 0;
       H  : Natural := 0;
    begin
-      if C_Ioctl (Fd_Stdout, TIOCGWINSZ_Value, Ws'Address) = 0 then
+      if C_Ioctl3 (Fd_Stdout, TIOCGWINSZ_Value, Ws'Address) = 0 then
          W := Natural (Ws.Col);
          H := Natural (Ws.Row);
       end if;

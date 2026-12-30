@@ -1,0 +1,14 @@
+name = "tui_interactive"
+description = "Pty integration driver for the tui example"
+version = "0.1.0-dev"
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT OR Apache-2.0"
+tags = ["tui", "tests", "pty"]
+executables = ["pty_driver", "pty_bridge"]
+
+[[depends-on]]
+tui = "*"
+
+[[pins]]
+tui = { path = "../.." }

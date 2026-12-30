@@ -95,7 +95,10 @@ deliberately do not use.
 ## 5. Portability and toolchain
 
 - Only OS surface: termios raw mode, winsize ioctl, stdout writes. Per-OS
-  source dirs; everything else pure Ada.
+  source dirs; everything else pure Ada. One documented C exception:
+  src/posix/tui_ioctl.c, a non-variadic ioctl wrapper, because Ada imports
+  cannot express variadic C and arm64 passes variadic args on the stack
+  (binding ioctl directly smashed the caller frame on macOS arm64).
 - Alire manifest: `[available.'case(os)']` linux + macos; no system externals
   (libc via Interfaces.C). Optional future dep: termicap.
 - Toolchain (verified locally): nixpkgs alire 2.1.1, GNAT 16.2.0, gprbuild
