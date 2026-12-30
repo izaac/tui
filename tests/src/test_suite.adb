@@ -1,0 +1,34 @@
+with AUnit.Test_Cases;
+with Test_ANSI;
+with Test_Buffer;
+with Test_Geometry;
+with Test_Style;
+with Test_Text;
+with Test_Tui;
+
+package body Test_Suite is
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Ret : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+      Tui_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Tui.Test_Case;
+      Style_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Style.Test_Case;
+      Text_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Text.Test_Case;
+      Buffer_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Buffer.Test_Case;
+      Geometry_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Geometry.Test_Case;
+      ANSI_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_ANSI.Test_Case;
+   begin
+      Ret.Add_Test (Tui_Case);
+      Ret.Add_Test (Style_Case);
+      Ret.Add_Test (Text_Case);
+      Ret.Add_Test (Buffer_Case);
+      Ret.Add_Test (Geometry_Case);
+      Ret.Add_Test (ANSI_Case);
+      return Ret;
+   end Suite;
+end Test_Suite;

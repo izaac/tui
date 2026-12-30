@@ -1,0 +1,50 @@
+with "config/tui_config.gpr";
+project Tui is
+
+   for Library_Name use "Tui";
+   for Library_Version use Project'Library_Name & ".so." & Tui_Config.Crate_Version;
+
+   case Tui_Config.Alire_Host_OS is
+      when "macos" =>
+         for Source_Dirs use
+           ("src/", "src/posix/macos/", "config/");
+      when "linux" =>
+         for Source_Dirs use
+           ("src/", "src/posix/linux/", "config/");
+      when others =>
+         --  Unsupported host OS: alire.toml availability excludes it.
+         --  config/ is alr-regenerated on fresh clones and Alire_Host_OS
+         --  is standard alr output.
+         for Source_Dirs use ("src/", "config/");
+   end case;
+   for Object_Dir use "obj/" & Tui_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Library_Dir use "lib";
+
+   type Library_Type_Type is ("relocatable", "static", "static-pic");
+   Library_Type : Library_Type_Type :=
+     external ("TUI_LIBRARY_TYPE", external ("LIBRARY_TYPE", "static"));
+   for Library_Kind use Library_Type;
+
+   package Compiler is
+      case Tui_Config.Build_Profile is
+         when "validation" =>
+            for Default_Switches ("Ada") use
+              Tui_Config.Ada_Compiler_Switches &
+              ("-gnat2022", "-gnatwa", "-gnaty3", "-gnatyM79", "-gnaty");
+         when others =>
+            for Default_Switches ("Ada") use
+              Tui_Config.Ada_Compiler_Switches &
+              ("-gnat2022", "-gnatwa");
+      end case;
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-Es"); --  Symbolic traceback
+   end Binder;
+
+   package Install is
+      for Artifacts (".") use ("share");
+   end Install;
+
+end Tui;

@@ -1,0 +1,39 @@
+package body Tui.Style is
+
+   overriding function "or"
+     (Left, Right : Modifier_Set) return Modifier_Set
+   is
+      Result : Modifier_Set;
+   begin
+      for M in Modifier loop
+         Result (M) := Left (M) or else Right (M);
+      end loop;
+      return Result;
+   end "or";
+
+   function With_Modifier
+     (Set : Modifier_Set; M : Modifier) return Modifier_Set
+   is
+      Result : Modifier_Set := Set;
+   begin
+      Result (M) := True;
+      return Result;
+   end With_Modifier;
+
+   function Patch (Base, Overlay : Style) return Style is
+      Result : Style := Base;
+   begin
+      if Overlay.Fg.Set then
+         Result.Fg := Overlay.Fg;
+      end if;
+      if Overlay.Bg.Set then
+         Result.Bg := Overlay.Bg;
+      end if;
+      if Overlay.Underline.Set then
+         Result.Underline := Overlay.Underline;
+      end if;
+      Result.Modifiers := Base.Modifiers or Overlay.Modifiers;
+      return Result;
+   end Patch;
+
+end Tui.Style;

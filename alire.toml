@@ -1,0 +1,22 @@
+name = "tui"
+description = "An Ada terminal user interface library inspired by ratatui"
+version = "0.1.0-dev"
+
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT OR Apache-2.0"
+website = ""
+tags = ["tui", "terminal", "ui"]
+
+[available.'case(os)']
+linux = true
+macos = true
+'...' = false
+
+# alr 2.x still uses test actions; the [test] section is an Alire 3.0
+# feature and is discarded by alr 2.1.1, which would then fall back to a
+# plain release build and skip the tests.
+[[actions]]
+type = "test"
+command = ["alr", "run"]
+directory = "tests"

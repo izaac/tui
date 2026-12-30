@@ -1,0 +1,141 @@
+# TUI: an Ada terminal UI library inspired by ratatui
+
+Status: draft v2 (post-review). Crate `tui`, Alire library, macOS + Linux.
+
+## 1. Goal and non-goals
+
+Goal: an idiomatic Ada 2022 library with ratatui's core model: immediate-mode
+rendering into a cell buffer, diff-based terminal updates, composable widgets,
+and a constraint-based layout engine. Pure Ada with a thin POSIX binding; no
+ncurses, no Rust, no runtime downloads.
+
+Non-goals for the initial release (M0-M3): Windows support, mouse input, full
+Unicode grapheme/width handling (ASCII plus single-codepoint UTF-8 first,
+documented), async runtime. M4 adds display-width support (unicode-width
+compatible table); grapheme segmentation stays out of scope unless noted.
+
+## 2. Prior art (verified)
+
+Fenestra (github.com/Encephalon-Systems/fenestra, MIT, verified by direct repo
+fetch): pure Ada 2022 ratatui-style library. SPARK-proved Geometry, Width,
+UTF8, Input. Display-width table generated from the unicode-width crate
+(0.2.3), cell-for-cell compatible with ratatui. Linux-only termios. Study its
+structure and reuse ideas with attribution; our crate adds macOS support and a
+fuller widget/layout set. ncursesada remains the low-level ncurses option we
+deliberately do not use.
+
+## 3. Architecture (package tree)
+
+- `TUI` (root): `Preelaborate` (constants only). Preelaborate children require
+  a Preelaborate parent; a Pure root would instead forbid the impure children
+  we need. Impure children (Text, Buffer, Terminal, Posix) stay plain.
+  Actual Ada casing is `Tui` (Mixed_Case pin treats the acronym as a word);
+  child units are Tui.Style, Tui.Buffer, and so on.
+- `TUI.Style`: `Color` (Reset, named 16, Indexed 256, RGB). Style fields are
+  optional, modeled as discriminated records (`Optional_Color`, etc.) so
+  "unset/inherit" is distinct from an explicit `Reset`, matching ratatui's
+  Option<Color> semantics. `Modifier` flags with explicit set bits.
+  `Underline_Color` included. `Patch` is field-wise: set fields overwrite,
+  unset fields inherit, modifiers OR together. Rules documented and tested.
+- `TUI.Text`: `Span` (styled string, unbounded), `Line` (spans + alignment),
+  `Text` (lines). User-facing strings are unbounded; only cells are bounded.
+- `TUI.Buffer`: `Cell` (symbol as small bounded string, style, Skip flag),
+  `Buffer` (rect + cells), `Diff` returning changed cells. Whole-cell equality
+  (symbol + all style fields). M1 keeps a boolean Skip; a richer Diff_Option
+  (always-update, forced width) is a documented later extension. Guard against
+  the multi-column-symbol diff skip bug (ratatui #2685) when width lands.
+  SPARK candidate.
+- `TUI.Backends`: abstract tagged `Backend` interface: `Size`, `Draw`,
+  `Flush`, `Clear`, cursor ops. `TUI.Backends.ANSI`: pure-Ada escape-sequence
+  backend over stdout.
+- `TUI.Posix`: thin `Interfaces.C` binding (Interfaces.C is not generic; it
+  declares C types directly). Per-OS source dirs contain BOTH spec and body of
+  `TUI.Posix.Termios`, selected by GPR via Alire host OS. The exposed API is
+  OS-neutral (opaque saved-state type). The OS delta is record layout, not
+  just constants: Linux termios uses 32-bit tcflag_t and c_cc[32]; macOS uses
+  64-bit tcflag_t and c_cc[20]; winsize layouts differ too. Window_Size is a
+  function of `Tui.Posix.Termios`, not a separate unit; its winsize record
+  layout lives in the same per-OS spec+body. Raw mode sets flags explicitly
+  (no reliance on cfmakeraw availability).
+- `TUI.Terminal`: tagged `Terminal`, `Ada.Finalization.Limited_Controlled`.
+  Initialize enters raw mode + alternate screen; Finalize restores and MUST
+  NOT propagate exceptions (catch-all inside). Backend held via access-to-
+  class-wide (or a generic Terminal over Backend_Type; decide at M1). Normal
+  scope exit and exception unwinding both restore the terminal; abnormal
+  termination (kill -9) cannot be covered, document that.
+  `Draw (T : in out Terminal; Render : access procedure (F : in out Frame))`
+  mirrors ratatui's `terminal.draw(|frame| ...)`.
+- `TUI.Layout`: `Constraint` (Length in cells, Percentage, Min, Max, Ratio,
+  Fill), `Direction`, `Flex`, `Margin`, solver producing `Rect` arrays.
+  Semantics to pin down and test at M2: constraint priority/tie-break order,
+  Fill vs Min/Max interplay, flex distribution modes. Pure logic, SPARK
+  candidate.
+- `TUI.Widgets`: `Widget` interface, `Render (W; Area; B : in out Buffer)`.
+  `Stateful_Widget` interface, `Render (W; Area; B : in out Buffer;
+  State : in out Widget_State'Class)`: state is owned by the caller, passed
+  in out, never stored in the widget (ratatui semantics; no generics needed,
+  class-wide state dispatches fine).
+  Children: `Block`, `Paragraph`, `List`, `Table`, `Gauge`, `Sparkline`,
+  `Tabs`, `Clear`.
+- `TUI.Symbols`: line sets (plain, rounded, thick, double), blocks, braille.
+- `TUI.Input` (M3): key events from stdin escape sequences; pure decoder,
+  headless-testable (Fenestra proves this shape works).
+
+## 4. Key idioms
+
+- Tagged types + class-wide dispatch for Backend and Widget; no globals.
+- Controlled types for RAII terminal restore; exceptions for IO errors,
+  contracts (Pre/Post/Predicate) for logic errors.
+- Cells use small bounded strings (grapheme-sized bound, e.g. 32 bytes);
+  Text/Span use unbounded strings. No heap per cell.
+- SPARK subset on Buffer diff and Layout solver, proved with gnatprove where
+  practical (Fenestra's prove.gpr is the template); rest plain Ada 2022.
+- Warnings clean: -gnatwa, GNAT style checks in validation profile.
+
+## 5. Portability and toolchain
+
+- Only OS surface: termios raw mode, winsize ioctl, stdout writes. Per-OS
+  source dirs; everything else pure Ada.
+- Alire manifest: `[available.'case(os)']` linux + macos; no system externals
+  (libc via Interfaces.C). Optional future dep: termicap.
+- Toolchain (verified locally): nixpkgs alire 2.1.1, GNAT 16.2.0, gprbuild
+  25.0.0. Quirks: nix gprbuild banner reports "Pro 18.0w" so alr shows
+  gprbuild 18.0.0 (harmless); nixpkgs gprconfig KB resolves the Ada runtime
+  via `${PATH}/../nix-support/gprconfig-gnat-unwrapped`, which fails when
+  gnatmake is found through the home-manager symlink farm. Fixed in
+  nixos-config home/dev.nix: gprbuild is installed as a symlinkJoin wrapper
+  that prepends the GNAT wrapper store bin to PATH inside the gpr tools.
+  CI uses setup-alire with a pinned toolchain instead.
+- CI: GitHub Actions matrix ubuntu-latest + macos-latest,
+  alire-project/setup-alire, build + tests, optional gnatprove job.
+
+## 6. Tests and licensing
+
+- Library crate ships MIT OR Apache-2.0 with ZERO GPL dependencies.
+- AUnit (GPL-3.0-or-later WITH GCC-exception-3.1) lives only in a nested
+  `tests/` crate (standard Alire pattern), so the published root manifest
+  never lists it. Exact `alr test` wiring for the nested crate verified at
+  M0; CI runs root `alr build` then the tests crate explicitly.
+- Unit tests: style patch rules, buffer diff goldens, layout solver goldens,
+  paragraph wrap, ANSI encoding, key decoder. Pure logic, headless CI.
+- Manual smoke examples: hello box, layout demo, list demo.
+
+## 7. Milestones
+
+- M0: scaffold (done), fix manifest placeholders, nested tests crate, CI
+  green, README, AGENTS.md + Ada skill.
+- M1: Style/Text/Cell/Buffer + diff, ANSI backend, Posix raw mode (both OS),
+  Terminal controlled lifecycle. Examples: hello box, then the ping monitor
+  (chosen test vehicle: spawn system ping, parse latency, live chart + stats
+  table; quit key arrives with Input at M3).
+- M2: Layout solver (semantics pinned + golden tests), Block, Paragraph.
+- M3: List/Table + caller-owned state, Input keys, Symbols.
+- M4: SPARK proofs, display-width support (unicode-width-compatible table,
+  Fenestra approach), docs polish.
+
+## 8. Risks
+
+- GNAT 16 is new; pin toolchain in CI. We control our own crate.
+- termios layout delta handled by per-OS spec+body; CI on both OSes.
+- Layout tie-break semantics are the classic bug source; golden tests first.
+- Unicode width deferred to M4; documented limitation until then.

@@ -1,0 +1,17 @@
+name = "tui_tests"
+description = "Headless test suite for tui"
+version = "0.1.0-dev"
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT OR Apache-2.0"
+tags = ["tui", "tests"]
+executables = ["tui_tests"]
+
+[[depends-on]]
+tui = "*"
+
+[[pins]]
+tui = { path='..' }
+
+[[depends-on]]
+aunit = "^27.0.0"
