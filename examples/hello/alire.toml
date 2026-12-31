@@ -1,6 +1,6 @@
 name = "hello"
 description = "Hello box example for tui"
-version = "0.1.0-dev"
+version = "0.1.0"
 authors = ["Izaac Zavaleta"]
 maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
 licenses = "MIT OR Apache-2.0"
