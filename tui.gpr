@@ -4,6 +4,12 @@ project Tui is
    for Library_Name use "Tui";
    for Library_Version use Project'Library_Name & ".so." & Tui_Config.Crate_Version;
 
+   --  TUI_PROFILE lets a test build force the validation profile for library
+   --  objects without rewriting Alire's generated config. Default follows the
+   --  profile Alire configured for this crate.
+   type Profile_Kind is ("release", "validation", "development");
+   Profile : Profile_Kind := external ("TUI_PROFILE", Tui_Config.Build_Profile);
+
    case Tui_Config.Alire_Host_OS is
       when "macos" =>
          for Source_Dirs use
@@ -18,7 +24,7 @@ project Tui is
          for Source_Dirs use ("src/", "config/");
    end case;
    for Languages use ("Ada", "C");
-   for Object_Dir use "obj/" & Tui_Config.Build_Profile;
+   for Object_Dir use "obj/" & Profile;
    for Create_Missing_Dirs use "True";
    for Library_Dir use "lib";
 
@@ -28,7 +34,7 @@ project Tui is
    for Library_Kind use Library_Type;
 
    package Compiler is
-      case Tui_Config.Build_Profile is
+      case Profile is
          when "validation" =>
             for Default_Switches ("Ada") use
               Tui_Config.Ada_Compiler_Switches &

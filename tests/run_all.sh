@@ -5,6 +5,11 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
+# Compile the library with its validation profile so -gnata/-gnato/-gnatVa
+# checks and contracts run in the library code exercised by these tests.
+TUI_PROFILE=validation
+export TUI_PROFILE
+
 echo "== AUnit suite (tests) =="
 alr -n -C "$ROOT/tests" run
 

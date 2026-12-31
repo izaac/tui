@@ -63,6 +63,16 @@ project builds (`alr build` generates the config projects ALS reads).
 ## Tests and CI
 
 - Pure logic: headless AUnit in tests/.
+- Runtime checks: the test GPRs (`tests/tui_tests.gpr` and `tests/interactive/tui_interactive.gpr`)
+  compile test code with `-gnata`, `-gnato` and `-gnatVa`, so contracts, assertions, overflow checks
+  and validity checks execute during the suite. The tests link `../tui.gpr`, whose objects would
+  otherwise follow Alire's configured build profile (release for `alr test`); `tests/run_all.sh`
+  exports `TUI_PROFILE=validation` and `tui.gpr` honors that external to build the library from
+  `obj/validation` with the validation switches (`-gnata`, `-gnato`, `-gnatVa`, `-gnatwe` and
+  `-gnaty` checks). `just test` runs `alr test` and `alr test` runs `tests/run_all.sh`, so both
+  local and CI Test runs execute library and test contract checks. Set `TUI_PROFILE=validation` when
+  invoking `gprbuild` directly if you need the same library checks outside the script; verbose
+  builds print the chosen object directory.
 - Terminal lifecycle: tests/interactive pty bridge plus driver, asserting header, braille output,
   exit status, alt-screen/cursor restore, and orphan teardown with red-green evidence in
   docs/redgreen/.
