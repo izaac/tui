@@ -1,10 +1,11 @@
 --  Style: colors, modifier flags, and field-wise patching.
 --  Unset fields inherit; an explicit Reset_Color is a real value, distinct
 --  from "unset" (ratatui Option<Color> semantics). Patch overwrites set
---  fields and ORs modifier sets. Pure logic; SPARK candidate (M4).
+--  fields and ORs modifier sets. Pure logic; SPARK subset (M4, proved).
 
 package Tui.Style is
 
+   pragma SPARK_Mode (On);
    pragma Preelaborate (Tui.Style);
 
    type Named_Color is
@@ -49,7 +50,10 @@ package Tui.Style is
 
    No_Modifiers : constant Modifier_Set := [others => False];
 
-   overriding function "or" (Left, Right : Modifier_Set) return Modifier_Set;
+   overriding function "or" (Left, Right : Modifier_Set) return Modifier_Set
+     with Post =>
+       (for all M in Modifier =>
+          "or"'Result (M) = (Left (M) or else Right (M)));
 
    function Has (Set : Modifier_Set; M : Modifier) return Boolean is (Set (M));
 
@@ -78,7 +82,11 @@ package Tui.Style is
       Modifiers : Modifier_Set := No_Modifiers;
    end record;
 
-   Default_Style : constant Style := (others => <>);
+   Default_Style : constant Style :=
+     (Fg        => (Set => False),
+      Bg        => (Set => False),
+      Underline => (Set => False),
+      Modifiers => [others => False]);
 
    --  Returns S with modifier M added to S.Modifiers. Colors untouched.
    function With_Modifier (S : Style; M : Modifier) return Style;

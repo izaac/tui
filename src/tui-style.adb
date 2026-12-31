@@ -1,11 +1,17 @@
 package body Tui.Style is
 
+   pragma SPARK_Mode (On);
+
    overriding function "or"
      (Left, Right : Modifier_Set) return Modifier_Set
    is
-      Result : Modifier_Set;
+      Result : Modifier_Set := [others => False];
    begin
       for M in Modifier loop
+         pragma Loop_Invariant
+           (for all K in Modifier =>
+              (if K < M then
+                 Result (K) = (Left (K) or else Right (K))));
          Result (M) := Left (M) or else Right (M);
       end loop;
       return Result;

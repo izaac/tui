@@ -78,6 +78,7 @@ key.
 - Styles: 16 named colors, 256 indexed, truecolor, modifiers, field-wise patch
 - Spans, lines, and text with alignment
 - ANSI backend, per-OS POSIX termios with layouts verified against glibc and the macOS SDK
+- SPARK-proved Geometry and Style cores (61 checks, 0 unproved; run `just prove` on Linux)
 - 30 headless tests, green on macOS and Linux; CI configured for both
 
 ## What is coming
@@ -85,7 +86,7 @@ key.
 - Layout solver: length, percentage, min, max, ratio, fill, flex modes
 - Widgets: block, paragraph, list, table, tabs, gauge, sparkline, chart
 - Key input decoding and symbol sets
-- SPARK proofs for the pure cores, Unicode display width
+- SPARK proofs for Layout, Buffer and Canvas cores, Unicode display width
 
 ## Requirements
 

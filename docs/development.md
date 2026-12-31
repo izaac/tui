@@ -79,6 +79,32 @@ project builds (`alr build` generates the config projects ALS reads).
 - Builds are reproducible with `nix build .` (tui-ping flake) and `alr build` (with the sibling tui
   checkout).
 
+## Proofs
+
+SPARK proofs cover the pure cores listed in `prove.gpr`: `Tui.Geometry` and `Tui.Style`. Both units
+use `pragma SPARK_Mode (On)`; Geometry carries arithmetic preconditions for overflow freedom
+(`Right`, `Bottom`, `Area`, `Contains`, `Inner`, `Outer`), and Style proves `Patch` plus the
+modifier `"or"` postcondition with a loop invariant in the body. The current run reports 61 checks,
+all proved by CVC5 (0 unproved), with no `pragma Assume`. `Tui.Layout` follows in E2. `Tui.Buffer`
+and `Tui.Canvas` are planned/evaluated later: their proofs are blocked on heap access and
+`Unbounded_String`.
+
+Run from the repository root on Linux x86_64 (the nixpkgs gnatprove toolchain is not available for
+aarch64-darwin; use a Linux CI runner or plex over ssh):
+
+    just prove
+
+or directly:
+
+    nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat \
+      nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 \
+      -c gnatprove -P prove.gpr --level=2
+
+`prove.gpr` lists only the proven sources (`tui.ads`, `tui-geometry.ads`, `tui-style.ads`,
+`tui-style.adb`), uses `obj/prove`, and needs no Alire `config/` project. `gnatprove` is pinned to
+the `gnat15Packages` set because the default nixpkgs gnat16 set has `gnatprove = null`; z3 and cvc5
+supply the provers (alt-ergo is unfree in nixpkgs and omitted).
+
 ## Benchmarks
 
 `just bench` builds the library and the nested `benchmarks/` crate in release mode, then runs
