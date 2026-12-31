@@ -1,0 +1,81 @@
+# Ada development environment
+
+How the tui and tui-ping projects are developed on NixOS (primary) and macOS.
+The same tools work on any Linux with Alire, GNAT and GPRbuild installed.
+
+## Toolchain (already on our machines)
+
+nixos-config home/dev.nix installs on workstations (Linux and macOS):
+
+- `alire` (alr 2.1), a wrapped `gprbuild`, and `gnat` 16.2 (Ada 2022)
+- `just` for task recipes (each repo has a `justfile`: build, validate, test,
+  run, clean, packages)
+- `ada-language-server` from izaac/nix-packages (prebuilt GPL-3.0 binary,
+  Linux and macOS); `alr toolchain` shows the nix toolchain as external
+- `gdb` on Linux; macOS uses `lldb` (gdb needs codesigning there)
+
+Alire is the Cargo of Ada: `alr build`, `alr test`, `alr with`. GPRbuild is
+the Make of Ada: the `.gpr` files define projects, sources and switches, and
+Alire generates the small `config/*_config.gpr` projects for each crate.
+
+First checkout of tui-ping needs the library next to it because the pin is
+relative (`../tui`):
+
+    git clone https://github.com/izaac/tui
+    git clone https://github.com/izaac/tui-ping
+
+## Daily commands
+
+Inside either repo:
+
+    just build       # alr build
+    just validate    # -gnatwa plus -gnaty style checks (79 cols, 3 spaces)
+    just test        # AUnit plus pty integration (and orphan regression)
+    just clean
+
+tui only: `just hello` runs the example. tui-ping: `just run example.com`,
+`just nix-build`, `just packages 0.1.0 amd64`.
+
+Without just: `alr build`, `alr test`, `alr run -- <target>`,
+`alr -C examples/hello run`.
+
+The validation profile is the formatting gate: GNAT style checks flag tabs,
+length, casing and spacing. nixpkgs GNAT does not ship gnatpp, so the style
+check is the formatter contract.
+
+## Editors
+
+Helix: Ada is built in (tree-sitter grammar, `ada-language-server`). With
+`ada_language_server` on PATH, open any `.ads` or `.adb` file in the repo and
+the language server starts; `alire.toml` / `*.gpr` mark the project root.
+
+Neovim (LazyVim): nixos-config adds `nvim/lua/plugins/ada.lua`, enabling the
+`ada_ls` server from nvim-lspconfig and the `ada` treesitter parser. Mason is
+disabled; the server comes from the user profile PATH installed by
+nixos-config. Go to definition, hover and diagnostics work once the project
+builds (`alr build` generates the config projects ALS reads).
+
+## Debugging
+
+- Linux: `gdb bin/tui_ping` (Ada-aware; set breakpoints on Ada subprograms).
+- macOS: `lldb bin/tui_ping` (the Nix toolchain uses DWARF symbols).
+- For release investigations use the validation build first; the pty harness
+  in tests/interactive is the quickest way to reproduce terminal behavior.
+
+## Tests and CI
+
+- Pure logic: headless AUnit in tests/.
+- Terminal lifecycle: tests/interactive pty bridge plus driver, asserting
+  header, braille output, exit status, alt-screen/cursor restore, and orphan
+  teardown with red-green evidence in docs/redgreen/.
+- Builds are reproducible with `nix build .` (tui-ping flake) and `alr build`
+  (with the sibling tui checkout).
+
+## Linux notes
+
+The toolchain lives in the home profile (home/dev.nix) on NixOS desktops;
+servers like plex do not get it by design. On non-Nix Linux use your distro
+packages or Alire's toolchain (`alr toolchain --select gnat_native gprbuild`),
+which needs no nix gprconfig wrapper. On a fresh non-Nix machine ALS can be
+taken from the AdaCore release tarballs; our nix-packages derivation shows
+the layout.
