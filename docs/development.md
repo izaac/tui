@@ -71,6 +71,21 @@ builds (`alr build` generates the config projects ALS reads).
 - Builds are reproducible with `nix build .` (tui-ping flake) and `alr build`
   (with the sibling tui checkout).
 
+## Snapshots
+
+`Tui.Testing` renders a `Draw` callback into an in-memory `Tui.Buffer` with no
+terminal, raw mode, ANSI escapes, or POSIX calls. `To_Text` produces a
+deterministic UTF-8 line grid and `To_SVG` a standalone dark-theme SVG, so the
+plain text and SVG goldens are readable by agents and diff cleanly.
+`Check_Snapshot` compares actual output with the golden file byte for byte and
+prints a line diff on mismatch. Regenerate the goldens with:
+
+    UPDATE_SNAPSHOTS=1 alr test
+
+tui-ping keeps its goldens under `tests/snapshots/tui-ping/` (for example
+`ping_fixture.txt` and `ping_fixture.svg`) and renders the same `Ping_Render`
+package that the live app uses.
+
 ## Troubleshooting ALS diagnostics
 
 If an editor shows "cannot find name" for everything (even Ada, GNAT, Tui),

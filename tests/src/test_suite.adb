@@ -4,6 +4,7 @@ with Test_Buffer;
 with Test_Canvas;
 with Test_Geometry;
 with Test_Style;
+with Test_Testing;
 with Test_Text;
 with Test_Tui;
 
@@ -25,6 +26,8 @@ package body Test_Suite is
         new Test_ANSI.Test_Case;
       Canvas_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Canvas.Test_Case;
+      Testing_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Testing.Test_Case;
    begin
       Ret.Add_Test (Tui_Case);
       Ret.Add_Test (Style_Case);
@@ -33,6 +36,7 @@ package body Test_Suite is
       Ret.Add_Test (Geometry_Case);
       Ret.Add_Test (ANSI_Case);
       Ret.Add_Test (Canvas_Case);
+      Ret.Add_Test (Testing_Case);
       return Ret;
    end Suite;
 end Test_Suite;
