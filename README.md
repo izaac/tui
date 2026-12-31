@@ -11,7 +11,8 @@ that model; see the roadmap below.
 
 Early development. The core is in place and tested: geometry, styles, text, buffers with frame
 diffing, an ANSI backend, raw terminal mode, and a controlled Terminal type that restores your shell
-even when exceptions fly. Widgets and the layout solver are next. See
+even when exceptions fly. The widget interface (Clear, Block), the constraint layout solver with
+Flex modes, and SPARK proofs for the Geometry, Style and Layout cores have landed. See
 [docs/design.md](docs/design.md) for the architecture and [docs/parity.md](docs/parity.md) for a
 feature-by-feature tracker against ratatui.
 
@@ -72,11 +73,27 @@ Create takes care of raw mode, the alternate screen, and the cursor. When Term g
 Finalize puts everything back. The hello example shows the full loop with size guards and a quit
 key.
 
+## CLI tools using tui
+
+The library is developed against real command-line tools, each in its own repository:
+
+- [tui-ping](https://github.com/izaac/tui-ping): live ping monitor with a braille line graph and
+  running statistics, full-screen terminal lifecycle built on `Tui.Terminal`.
+- [tui-du](https://github.com/izaac/tui-du): dust-style disk usage viewer that renders a sorted size
+  tree with percent bars, built on `Tui.Buffer`, `Tui.Style` and the ANSI backend.
+- `examples/hello` in this repository: minimal full-screen demo of the Terminal loop.
+
+Each tool pins the library at a tagged release and carries its own tests, parity tracker and visual
+validation captures. Tell us about yours and we will list it here.
+
 ## What works today
 
 - Cell buffers with whole-cell diffing and skip flags
 - Styles: 16 named colors, 256 indexed, truecolor, modifiers, field-wise patch
 - Spans, lines, and text with alignment
+- Constraint layout solver (`Tui.Layout.Split`) with Length, Percentage, Min, Max, Ratio, Fill and
+  all seven Flex modes
+- Widget interface with `Clear` and `Block` (borders, titles, padding, styles)
 - ANSI backend, per-OS POSIX termios with layouts verified against glibc and the macOS SDK
 - SPARK-proved Geometry, Style and Layout cores (185 proof obligations, 0 unproved; proved in CI by
   the Prove workflow and locally with `just prove` on Linux)
@@ -91,8 +108,7 @@ Benchmarks workflow runs on `v*` tags and manual dispatch. See
 
 ## What is coming
 
-- Layout solver: length, percentage, min, max, ratio, fill, flex modes
-- Widgets: block, paragraph, list, table, tabs, gauge, sparkline, chart
+- Widgets: paragraph, list, table, tabs, gauge, sparkline, chart
 - Key input decoding and symbol sets
 - SPARK proofs for Buffer and Canvas cores, Unicode display width
 
