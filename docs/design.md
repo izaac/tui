@@ -62,11 +62,14 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   `Flex`, `Margin`, solver producing `Rect` arrays. Semantics to pin down and test at M2: constraint
   priority/tie-break order, Fill vs Min/Max interplay, flex distribution modes. Pure logic, SPARK
   candidate.
-- `TUI.Widgets`: `Widget` interface, `Render (W; Area; B : in out Buffer)`. `Stateful_Widget`
+- `TUI.Widgets`: `Widget` interface, `Render (Self; Area; B : in out Buffer)` plus a class-wide
+  `Draw` helper; widgets draw into a buffer area and perform no terminal IO. `Stateful_Widget`
   interface, `Render (W; Area; B : in out Buffer; State : in out Widget_State'Class)`: state is
   owned by the caller, passed in out, never stored in the widget (ratatui semantics; no generics
-  needed, class-wide state dispatches fine). Children: `Block`, `Paragraph`, `List`, `Table`,
-  `Gauge`, `Sparkline`, `Tabs`, `Clear`.
+  needed, class-wide state dispatches fine). Landed children: `Tui.Widgets.Clear` (resets the buffer
+  intersection) and `Tui.Widgets.Block` (private record with `Make`/`Set_*` builders,
+  Plain/Rounded/Double/Thick borders, sides, top/bottom titles, padding, styles, `Inner`, `Render`).
+  Remaining children: `Paragraph`, `List`, `Table`, `Gauge`, `Sparkline`, `Tabs`.
 - `TUI.Symbols`: Preelaborate pure constants: `UTF8` helper, fixed 3-byte `Glyph` (`Glyph_Of`,
   `Img`), border sets (plain, rounded, double, thick), line sets (normal, rounded, double, thick),
   and bar sets (full, half, empty, eight-level, nine-level, three-level). Braille lives in
