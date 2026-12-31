@@ -42,10 +42,42 @@ consumes the result of every case so an optimizing compiler cannot elide the wor
 
 `run.py` appends two rows to the benchmark table:
 
-- `Process peak RSS` is the child process peak resident set size from
-  `resource.getrusage(RUSAGE_CHILDREN).ru_maxrss`, normalized to bytes (macOS reports bytes, Linux
-  reports KiB) and printed as MB (MiB, 1024 * 1024 bytes).
+- `Process peak RSS` is the child process peak resident set size, printed as MB (MiB, 1024 * 1024
+  bytes). On macOS it comes from `resource.getrusage(RUSAGE_CHILDREN).ru_maxrss` (bytes). On Linux
+  `ru_maxrss` through `RUSAGE_CHILDREN` inherits the Python parent's RSS at fork time and reports
+  the interpreter, not the benchmark, so `run.py` samples the child's monotonic `VmHWM` high-water
+  mark from `/proc/<pid>/status` instead.
 - `Process wall time` is the elapsed wall time of the whole child process.
+
+Expected numbers on the current harness: Linux reports about 3.2 MB peak RSS and roughly 2.2 s wall
+time; macOS reports about 3 MB peak RSS and roughly 1.1 s wall time. The Linux RSS is almost
+entirely executable text pages (about 1.0 MB of `.text`), shared libc mappings, and a small heap; it
+is not driven by allocation churn.
+
+### Linux memory tuning notes
+
+These were tried and deliberately not wired into `run.py`:
+
+- `MALLOC_MMAP_THRESHOLD_=131072` and `MALLOC_TRIM_THRESHOLD_=131072` (and the equivalent
+  `GLIBC_TUNABLES=glibc.malloc.trim_threshold=131072:glibc.malloc.mmap_threshold=131072`) keep peak
+  RSS at 3.2 MB and slow the run to about 2.8 s.
+- `-Wl,--gc-sections` in `tui_bench.gpr` produces an identical binary size, `.text` size, and RSS on
+  Linux, so it was not added.
+- `strip` shrinks the binary on disk from about 3.7 MB to 1.1 MB by removing debug info, with no
+  change in RSS, so stripping is not part of the bench build.
+
+Massif on Linux (`valgrind --tool=massif --time-unit=B`) shows a peak heap of 625,784 bytes (about
+0.6 MiB), dominated by two 80x24 `Tui.Buffer.Create` buffers in `Buffer.Diff` (414,752 bytes, 66%).
+Steady heap during `Testing.Render` is 418,400 bytes (render buffer plus assignment copy); `To_Text`
+and `To_SVG` do not raise the heap peak. That matches the small process RSS above: the RSS row is
+dominated by code and library pages, not heap growth.
+
+## Experiments
+
+Reusable investigation tooling lives in `benchmarks/experiments/`: `linux_rss.sh` (baseline,
+malloc-env, stripped-copy and optional Massif variants as a Markdown table), `massif_summary.py`
+(peak heap and top allocation chains), `test_massif_summary.py`, and the recorded
+`RESULTS-linux-rss.md`. See `benchmarks/experiments/README.md`.
 
 ## CI
 

@@ -155,9 +155,20 @@ has `gnatprove = null`; z3 and cvc5 supply the provers (alt-ergo is unfree in ni
 `benchmarks/run.py`. The Ada harness in `benchmarks/src/tui_bench.adb` warms up each case and
 reports the best of three runs for buffer diff, string and span writes, canvas line and glyph paths,
 ANSI SGR formatting, and the `Tui.Testing` render, text and SVG pipelines. `run.py` appends the
-child process peak RSS and wall time rows to the report: `ru_maxrss` is normalized to bytes (macOS
-reports bytes, Linux reports KiB) and printed as MB (MiB), so the RSS row is comparable across CI
-runners. It also supports `--out FILE`.
+child process peak RSS and wall time rows to the report, normalized to MiB. On macOS `ru_maxrss` is
+used directly (bytes); on Linux `RUSAGE_CHILDREN` `ru_maxrss` inherits the Python parent's RSS at
+fork time, so `run.py` samples the child's `VmHWM` high-water mark from `/proc/<pid>/status`
+instead. That makes the RSS row comparable across CI runners and reflects the benchmark process. It
+also supports `--out FILE`.
+
+Expected Linux output is about 3.2 MB peak RSS and 2.2 s wall time; macOS is about 3 MB and 1.1 s.
+Massif shows the heap peaks at 625,784 bytes in `Buffer.Diff`'s two 80x24 buffers (66% of the peak);
+`To_Text` and `To_SVG` do not grow the heap beyond the steady render buffers. The rest of RSS is
+mostly executable text (about 1.0 MB `.text`) and shared libc pages. Tuning was tested and rejected:
+`MALLOC_MMAP_THRESHOLD_=131072`/`MALLOC_TRIM_THRESHOLD_=131072` and `GLIBC_TUNABLES` leave RSS at
+3.2 MB and slow the run to about 2.8 s; `-Wl,--gc-sections` changes neither binary size nor RSS;
+`strip` cuts the on-disk binary from about 3.7 MB to 1.1 MB but does not change RSS. See
+`benchmarks/README.md` for the details.
 
 The `Benchmarks` GitHub workflow runs on `v*` tags and manual dispatch. It writes the report to the
 job summary, uploads it as the `bench-report` artifact, and attaches it to the matching GitHub
