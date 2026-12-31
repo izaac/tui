@@ -41,11 +41,17 @@
 --  * N = 0 returns an empty Rect_Array. N > Max_Constraints raises
 --    Constraint_Error. Result index I corresponds to constraint I in
 --    declaration order, bounds 1 .. N.
+--  * Precondition: Area must satisfy the Geometry.Rect bounds invariant
+--    (Area.X + Area.Width and Area.Y + Area.Height fit in Coordinate), so
+--    segment coordinates cannot overflow. Constraint bounds must lie in
+--    Positive. The public Split wrapper is SPARK_Mode Off only for the
+--    documented Constraint_Error guard; the solver core is proved SPARK.
 
 with Tui.Geometry;
 
 package Tui.Layout is
 
+   pragma SPARK_Mode (On);
    pragma Preelaborate (Tui.Layout);
 
    type Direction is (Horizontal, Vertical);
@@ -91,6 +97,14 @@ package Tui.Layout is
       Constraints : Constraint_Array;
       Direction   : Tui.Layout.Direction := Vertical;
       Spacing     : Natural := 0;
-      Flex_Mode   : Flex := Legacy) return Rect_Array;
+      Flex_Mode   : Flex := Legacy) return Rect_Array
+     with Pre =>
+       Constraints'First >= Positive'First
+       and then Constraints'Last <= Positive'Last
+       and then
+       Natural (Area.X) <= Natural'Last - Natural (Area.Width)
+       and then
+       Natural (Area.Y) <= Natural'Last - Natural (Area.Height),
+       SPARK_Mode => Off;
 
 end Tui.Layout;

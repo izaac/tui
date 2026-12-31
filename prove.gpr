@@ -7,7 +7,8 @@ project Prove is
    for Create_Missing_Dirs use "True";
    for Languages use ("Ada");
    for Source_Files use
-     ("tui.ads", "tui-geometry.ads", "tui-style.ads", "tui-style.adb");
+     ("tui.ads", "tui-geometry.ads", "tui-style.ads", "tui-style.adb",
+      "tui-layout.ads", "tui-layout.adb");
 
    package Compiler is
       for Default_Switches ("Ada") use ("-gnat2022");

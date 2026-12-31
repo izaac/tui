@@ -81,13 +81,50 @@ project builds (`alr build` generates the config projects ALS reads).
 
 ## Proofs
 
-SPARK proofs cover the pure cores listed in `prove.gpr`: `Tui.Geometry` and `Tui.Style`. Both units
-use `pragma SPARK_Mode (On)`; Geometry carries arithmetic preconditions for overflow freedom
-(`Right`, `Bottom`, `Area`, `Contains`, `Inner`, `Outer`), and Style proves `Patch` plus the
-modifier `"or"` postcondition with a loop invariant in the body. The current run reports 61 checks,
-all proved by CVC5 (0 unproved), with no `pragma Assume`. `Tui.Layout` follows in E2. `Tui.Buffer`
-and `Tui.Canvas` are planned/evaluated later: their proofs are blocked on heap access and
-`Unbounded_String`.
+SPARK proofs cover the pure cores listed in `prove.gpr`: `Tui.Geometry`, `Tui.Style` and
+`Tui.Layout`. All three packages carry package-level `pragma SPARK_Mode (On)` in spec and body.
+Geometry carries arithmetic preconditions for overflow freedom (`Right`, `Bottom`, `Area`,
+`Contains`, `Inner`, `Outer`). Style proves `Patch` plus the modifier `"or"` postcondition with a
+loop invariant in the body. Layout proves the solver core `Split_Impl` (138 checks),
+`Mul_Div_Clamped` (5 checks) and `Fill_Weight` (1 check): all 64-bit intermediates are bounded, fill
+distribution stays within remaining usable space, segment sizes and starts stay inside `Area`, and
+the flex placement loops carry loop invariants. The current `gnatprove -P prove.gpr --level=2` run
+reports 220 total rows (185 proof obligations: 132 run-time checks, 44 assertions and 9 functional
+contracts; plus 35 flow and termination checks), all proved, 0 unproved and no `pragma Assume`.
+
+Layout contracts added for proof and overflow freedom: `Split` requires `Area.X + Area.Width` and
+`Area.Y + Area.Height` to fit in `Coordinate`, and `Constraints` bounds to lie in `Positive`.
+Split's documented `Constraint_Error` when `Constraints'Length > Max_Constraints` stays in the
+public `Split` wrapper, which is `SPARK_Mode => Off` because GNAT 15 does not allow
+`Exceptional_Cases` on functions and explicit raises in SPARK functions become unproved "unexpected
+exception" obligations. The wrapper checks the count and calls the proved `Split_Impl`, whose
+additional precondition bounds `Constraints'Length` by `Max_Constraints`. Behavior, API results and
+the constraint cap are unchanged. `Mul_Div_Clamped` uses the fact that its operands are bounded by
+`Natural'Last` (product below `2**62`) to compute the same floor-and-saturate result directly,
+avoiding the hard-to-prove bit-serial loop.
+
+`Tui.Buffer`, `Tui.Canvas` and `Tui.Text` were evaluated and remain pending:
+
+- Buffer: `Buffer` derives from `Ada.Finalization.Controlled` and owns a `Cell_Array_Access` heap
+  array allocated in `Create`/`Resize` and deeply copied in `Adjust`; `Finalize` calls
+  `Ada.Unchecked_Deallocation`. SPARK rejects unproved access/ownership and unchecked deallocation,
+  and `Diff` returns `Change_Vectors.Vector` from `Ada.Containers.Vectors`, outside the SPARK
+  library. `Cell.Symbol` is an `Ada.Strings.Bounded` string with no SPARK model, and
+  `Set_Span`/`Set_Line` take `Tui.Text.Span` with `Unbounded_String`. Body contracts also lack the
+  `Cells /= null` and bounds invariants needed for direct array access.
+- Canvas: the same `Cell_Array_Access` ownership plus `Controlled` `Adjust`/`Finalize` and
+  `Unchecked_Deallocation` control flow blocks `Create`, `Clear`, `Set_Dot`, `Is_Set` and `To_Cell`;
+  `Index` also needs bounds preconditions for `Row`/`Col` and overflow-free product. `Draw_Line`
+  would need bounded `Integer` endpoint preconditions and a termination argument.
+- Text: `Span.Content` is `Ada.Strings.Unbounded.Unbounded_String`, and `Line`/`Text` hold
+  `Ada.Containers.Vectors` (`Span_Vectors`, `Line_Vectors`), both heap-backed standard containers
+  without SPARK support. `To_Span`/`To_Text` append and split through them.
+
+Later proof path: keep the heap owners as thin `SPARK_Mode => Off` shells over proved pure helpers,
+for example a `Glyph (Mask : Natural) return String` helper in Canvas and `UTF8_Sequence_Length` in
+Buffer; for full Buffer/Canvas proofs move grid storage to bounded or formal-modeled arrays with
+explicit `Cells` bounds invariants, replace `Unchecked_Deallocation` with scoped/ownership types and
+use formal vectors or bounded strings for Text/Span. No large refactor is attempted in E2.
 
 Run from the repository root on Linux x86_64 (the nixpkgs gnatprove toolchain is not available for
 aarch64-darwin; use a Linux CI runner or plex over ssh):
@@ -101,9 +138,9 @@ or directly:
       -c gnatprove -P prove.gpr --level=2
 
 `prove.gpr` lists only the proven sources (`tui.ads`, `tui-geometry.ads`, `tui-style.ads`,
-`tui-style.adb`), uses `obj/prove`, and needs no Alire `config/` project. `gnatprove` is pinned to
-the `gnat15Packages` set because the default nixpkgs gnat16 set has `gnatprove = null`; z3 and cvc5
-supply the provers (alt-ergo is unfree in nixpkgs and omitted).
+`tui-style.adb`, `tui-layout.ads`, `tui-layout.adb`), uses `obj/prove`, and needs no Alire `config/`
+project. `gnatprove` is pinned to the `gnat15Packages` set because the default nixpkgs gnat16 set
+has `gnatprove = null`; z3 and cvc5 supply the provers (alt-ergo is unfree in nixpkgs and omitted).
 
 ## Benchmarks
 

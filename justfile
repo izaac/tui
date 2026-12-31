@@ -16,7 +16,7 @@ validate:
 test:
     alr test
 
-# Prove the Geometry and Style SPARK cores (needs x86_64-linux or plex).
+# Prove the Geometry, Style and Layout SPARK cores (needs x86_64-linux or plex).
 prove:
     nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2
 
