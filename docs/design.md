@@ -58,10 +58,26 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   -9) cannot be covered, document that.
   `Draw (T : in out Terminal; Render : access procedure (F : in out Frame))` mirrors ratatui's
   `terminal.draw(|frame| ...)`.
-- `TUI.Layout`: `Constraint` (Length in cells, Percentage, Min, Max, Ratio, Fill), `Direction`,
-  `Flex`, `Margin`, solver producing `Rect` arrays. Semantics to pin down and test at M2: constraint
-  priority/tie-break order, Fill vs Min/Max interplay, flex distribution modes. Pure logic, SPARK
-  candidate.
+- `TUI.Layout`: Phase B1 core solver (`Tui.Layout`, Preelaborate pure, no heap; SPARK candidate):
+  `Direction` (Horizontal, Vertical), `Constraint_Kind` (Length, Percentage, Min, Max, Ratio, Fill),
+  public `Constraint` record with constructors `Length`, `Percentage` (0..100 precondition), `Min`,
+  `Max`, `Ratio`, `Fill`, `Constraint_Array`, `Rect_Array`, `Max_Constraints = 16`, and
+  `Split (Area, Constraints, Direction := Vertical, Spacing := 0)`. Result index `I` matches
+  constraint `I` (bounds `1 .. N`); `N = 0` returns an empty array; `N > 16` raises
+  `Constraint_Error`. Main-axis total `L` is width for Horizontal and height for Vertical; the
+  perpendicular origin and extent stay full. `usable = max (0, L - Spacing * (N - 1))`. Initial
+  sizes from usable: Length = cells, Percentage = floor (usable * percent / 100), Ratio = floor
+  (usable * numerator / denominator), Min = cells, Max = cells, Fill = 0. A left-to-right pass
+  allocates min (desired, remaining usable), so later constraints get zero once exhausted. If
+  remaining > 0 and Fill constraints exist, each Fill gets floor (remaining * weight /
+  total_weight), then leftover cells go one each to the earliest Fill constraints in declaration
+  order. With no Fill, remaining is appended to the last segment (Legacy-style). Segment starts
+  begin at Area.X/Area.Y and advance by size + Spacing for every segment except the last, even when
+  size is zero. Zero area or exhausted usable space yields zero-size rects with starts clamped to
+  the main-axis end (nonnegative coordinates, inside Area). Min and Max are base size kinds in B1,
+  not bounds on other constraints; bounds interpolation and priorities are B2. Flex modes (Legacy,
+  Start, End, Center, SpaceBetween, SpaceAround, SpaceEvenly), Margin helpers, and
+  `areas`/`split_with_spacers` are B2/planned. Pure logic, SPARK candidate.
 - `TUI.Widgets`: `Widget` interface, `Render (Self; Area; B : in out Buffer)` plus a class-wide
   `Draw` helper; widgets draw into a buffer area and perform no terminal IO. `Stateful_Widget`
   interface, `Render (W; Area; B : in out Buffer; State : in out Widget_State'Class)`: state is
