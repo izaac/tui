@@ -13,4 +13,6 @@ package Test_Testing is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Styles
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Symbols_Card
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Testing;

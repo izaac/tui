@@ -1,0 +1,8 @@
+╭────────────────────────────╮
+│                            │
+│ Symbols rounded            │
+│ box: ╭─╮│╰─╯               │
+│ bar:  ▁▂▃▄▅▆▇█             │
+│ patched styled area        │
+│ clipped span               │
+╰────────────────────────────╯

@@ -29,4 +29,14 @@ package Test_Buffer is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Resize_Shifted_Origin
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Span_UTF8_Cells
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Style_Intersection
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Clear_Area_Intersection
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Line_Spans_Clipped
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Line_Max_Width
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Buffer;

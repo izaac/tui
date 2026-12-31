@@ -9,6 +9,7 @@ with Ada.Strings.Bounded;
 with Ada.Containers.Vectors;
 with Tui.Geometry;
 with Tui.Style;
+with Tui.Text;
 use type Tui.Geometry.Rect;
 
 package Tui.Buffer is
@@ -57,6 +58,36 @@ package Tui.Buffer is
       S     : String;
       Style : Tui.Style.Style := Tui.Style.Default_Style) with
       Pre => Tui.Geometry.Contains (Area (B), X, Y);
+
+   --  Patches Style into every cell of B inside Area (intersection only),
+   --  using Tui.Style.Patch so unset fields keep the cell's existing style.
+   procedure Set_Style
+     (B     : in out Buffer;
+      Area  : Tui.Geometry.Rect;
+      Style : Tui.Style.Style);
+
+   --  Resets every cell of B inside Area (intersection only) to a blank
+   --  single-space cell with Default_Style and Skip False.
+   procedure Clear_Area (B : in out Buffer; Area : Tui.Geometry.Rect);
+
+   --  Writes S.Content starting at (X, Y), decoding UTF-8 sequences into
+   --  single cells (a malformed byte becomes one cell byte), with style
+   --  S.Style and Skip False. Clips at the right edge and buffer bounds.
+   --  Unlike Set_String, which is byte-per-cell ASCII.
+   procedure Set_Span
+     (B : in out Buffer;
+      X : Tui.Geometry.Coordinate;
+      Y : Tui.Geometry.Coordinate;
+      S : Tui.Text.Span);
+
+   --  Writes L.Spans left to right at row Y starting at X, each span via
+   --  Set_Span's UTF-8 cell rule, stopping after Max_Width cells or at the
+   --  right edge. Alignment is not applied here (raw left-to-right).
+   procedure Set_Line
+     (B         : in out Buffer;
+      X, Y      : Tui.Geometry.Coordinate;
+      L         : Tui.Text.Line;
+      Max_Width : Natural := Natural'Last);
 
    type Change is record
       X, Y  : Tui.Geometry.Coordinate;

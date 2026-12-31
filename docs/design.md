@@ -30,11 +30,15 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   discriminated records (`Optional_Color`, etc.) so "unset/inherit" is distinct from an explicit
   `Reset`, matching ratatui's Option<Color> semantics. `Modifier` flags with explicit set bits.
   `Underline_Color` included. `Patch` is field-wise: set fields overwrite, unset fields inherit,
-  modifiers OR together. Rules documented and tested.
+  modifiers OR together. `With_Modifier` and `Remove_Modifier` add or clear a flag on a modifier set
+  or a style; `Reset_Style` returns `Default_Style` (clears everything, distinct from an explicit
+  Reset color). Rules documented and tested.
 - `TUI.Text`: `Span` (styled string, unbounded), `Line` (spans + alignment), `Text` (lines).
   User-facing strings are unbounded; only cells are bounded.
 - `TUI.Buffer`: `Cell` (symbol as small bounded string, style, Skip flag), `Buffer` (rect + cells),
-  `Diff` returning changed cells. Whole-cell equality (symbol + all style fields). M1 keeps a
+  `Diff` returning changed cells. Whole-cell equality (symbol + all style fields). `Set_String`
+  stays ASCII byte-per-cell; `Set_Span` and `Set_Line` decode UTF-8 one codepoint per cell and clip
+  at the right edge. `Set_Style` patches an intersection area; `Clear_Area` resets one. M1 keeps a
   boolean Skip; a richer Diff_Option (always-update, forced width) is a documented later extension.
   Guard against the multi-column-symbol diff skip bug (ratatui #2685) when width lands. SPARK
   candidate.
@@ -63,7 +67,10 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   owned by the caller, passed in out, never stored in the widget (ratatui semantics; no generics
   needed, class-wide state dispatches fine). Children: `Block`, `Paragraph`, `List`, `Table`,
   `Gauge`, `Sparkline`, `Tabs`, `Clear`.
-- `TUI.Symbols`: line sets (plain, rounded, thick, double), blocks, braille.
+- `TUI.Symbols`: Preelaborate pure constants: `UTF8` helper, fixed 3-byte `Glyph` (`Glyph_Of`,
+  `Img`), border sets (plain, rounded, double, thick), line sets (normal, rounded, double, thick),
+  and bar sets (full, half, empty, eight-level, nine-level, three-level). Braille lives in
+  `Tui.Canvas`.
 - `TUI.Input` (M3): key events from stdin escape sequences; pure decoder, headless-testable
   (Fenestra proves this shape works).
 

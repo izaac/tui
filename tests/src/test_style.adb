@@ -20,6 +20,15 @@ package body Test_Style is
       Register_Routine
         (T, Test_Patch_Modifiers_Or'Access,
          "Patch ORs modifiers");
+      Register_Routine
+        (T, Test_Remove_Modifier'Access,
+         "Remove_Modifier clears only that flag");
+      Register_Routine
+        (T, Test_With_And_Remove_Style'Access,
+         "Style overloads preserve colors");
+      Register_Routine
+        (T, Test_Reset_Style'Access,
+         "Reset_Style equals Default_Style");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -141,4 +150,94 @@ package body Test_Style is
       Assert (not Has (Result.Modifiers, Dim),
               "unrelated modifiers must stay unset");
    end Test_Patch_Modifiers_Or;
+
+   procedure Test_Remove_Modifier
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Set    : Modifier_Set := No_Modifiers;
+      Result : Modifier_Set;
+   begin
+      Set := With_Modifier (Set, Bold);
+      Set := With_Modifier (Set, Italic);
+      Set := With_Modifier (Set, Underlined);
+
+      Result := Remove_Modifier (Set, Bold);
+
+      Assert (not Has (Result, Bold), "REMOVED flag must be cleared");
+      Assert (Has (Result, Italic), "Italic must survive removal");
+      Assert (Has (Result, Underlined), "Underlined must survive removal");
+      Assert (not Has (Result, Dim), "unrelated modifiers stay unset");
+      Assert (Has (Set, Bold), "source modifier set must be unchanged");
+   end Test_Remove_Modifier;
+
+   procedure Test_With_And_Remove_Style
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Base   : Style := Default_Style;
+      Added  : Style;
+      Wanted : Style;
+   begin
+      Base.Fg := To_Optional (Named (Red));
+      Base.Bg := To_Optional (Indexed (42));
+      Base.Underline := To_Optional (Rgb (1, 2, 3));
+      Base.Modifiers := With_Modifier (Base.Modifiers, Bold);
+
+      Added := With_Modifier (Base, Italic);
+      Assert (Has (Added.Modifiers, Bold) and then
+              Has (Added.Modifiers, Italic),
+              "With_Modifier adds a flag and keeps existing ones");
+      Assert (Added.Fg.Set and then Added.Fg.Value.Name = Red,
+              "With_Modifier preserves Fg");
+      Assert (Added.Bg.Set and then Added.Bg.Value.Index = 42,
+              "With_Modifier preserves Bg");
+      Assert (Added.Underline.Set
+              and then Added.Underline.Value.R = 1
+              and then Added.Underline.Value.G = 2
+              and then Added.Underline.Value.B = 3,
+              "With_Modifier preserves Underline");
+
+      Wanted := Remove_Modifier (Added, Bold);
+      Assert (not Has (Wanted.Modifiers, Bold),
+              "Remove_Modifier clears only the requested flag");
+      Assert (Has (Wanted.Modifiers, Italic),
+              "Remove_Modifier keeps the other modifier");
+      Assert (Wanted.Fg.Set and then Wanted.Fg.Value.Name = Red,
+              "Remove_Modifier preserves Fg");
+      Assert (Wanted.Bg.Set and then Wanted.Bg.Value.Index = 42,
+              "Remove_Modifier preserves Bg");
+      Assert (Wanted.Underline.Set
+              and then Wanted.Underline.Value.R = 1
+              and then Wanted.Underline.Value.G = 2
+              and then Wanted.Underline.Value.B = 3,
+              "Remove_Modifier preserves Underline");
+      Assert (Has (Added.Modifiers, Bold),
+              "Remove_Modifier leaves its argument unchanged");
+   end Test_With_And_Remove_Style;
+
+   procedure Test_Reset_Style
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Busy  : Style := Default_Style;
+      Reset : Style;
+   begin
+      Busy.Fg := To_Optional (Named (Yellow));
+      Busy.Bg := To_Optional (Named (Blue));
+      Busy.Underline := To_Optional (Named (Green));
+      Busy.Modifiers := With_Modifier (No_Modifiers, Bold);
+
+      Assert (Busy.Fg.Set and then Has (Busy.Modifiers, Bold),
+              "setup style has color and modifier before reset");
+
+      Reset := Reset_Style;
+
+      Assert (Reset = Default_Style, "Reset_Style equals Default_Style");
+      Assert (not Reset.Fg.Set and then not Reset.Bg.Set
+              and then not Reset.Underline.Set,
+              "Reset_Style unsets every color");
+      Assert (Reset.Modifiers = No_Modifiers,
+              "Reset_Style clears modifiers");
+   end Test_Reset_Style;
 end Test_Style;

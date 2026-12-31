@@ -15,4 +15,10 @@ package Test_Geometry is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Area
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Inner_Outer_Round_Trip
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Margin_Saturation
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zero_Margin_Identity
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Geometry;

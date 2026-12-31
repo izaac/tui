@@ -20,6 +20,29 @@ package body Tui.Style is
       return Result;
    end With_Modifier;
 
+   function Remove_Modifier
+     (Set : Modifier_Set; M : Modifier) return Modifier_Set
+   is
+      Result : Modifier_Set := Set;
+   begin
+      Result (M) := False;
+      return Result;
+   end Remove_Modifier;
+
+   function With_Modifier (S : Style; M : Modifier) return Style is
+      Result : Style := S;
+   begin
+      Result.Modifiers := With_Modifier (S.Modifiers, M);
+      return Result;
+   end With_Modifier;
+
+   function Remove_Modifier (S : Style; M : Modifier) return Style is
+      Result : Style := S;
+   begin
+      Result.Modifiers := Remove_Modifier (S.Modifiers, M);
+      return Result;
+   end Remove_Modifier;
+
    function Patch (Base, Overlay : Style) return Style is
       Result : Style := Base;
    begin

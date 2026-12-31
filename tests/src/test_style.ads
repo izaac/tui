@@ -17,4 +17,10 @@ package Test_Style is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Patch_Modifiers_Or
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Remove_Modifier
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_With_And_Remove_Style
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Reset_Style
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Style;

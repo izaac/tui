@@ -56,6 +56,9 @@ package Tui.Style is
    function With_Modifier
      (Set : Modifier_Set; M : Modifier) return Modifier_Set;
 
+   function Remove_Modifier
+     (Set : Modifier_Set; M : Modifier) return Modifier_Set;
+
    type Optional_Color (Set : Boolean := False) is record
       case Set is
          when True =>
@@ -77,8 +80,17 @@ package Tui.Style is
 
    Default_Style : constant Style := (others => <>);
 
-   --  Overlay wins where set; modifiers combine. M1 keeps a single modifier
-   --  set (ratatui's remove_modifier is a documented later extension).
+   --  Returns S with modifier M added to S.Modifiers. Colors untouched.
+   function With_Modifier (S : Style; M : Modifier) return Style;
+
+   --  Returns S with modifier M cleared. Colors untouched.
+   function Remove_Modifier (S : Style; M : Modifier) return Style;
+
+   --  Clears everything, including colors: same value as Default_Style.
+   --  An explicit Reset color is a separate value, not this shorthand.
+   function Reset_Style return Style is (Default_Style);
+
+   --  Overlay wins where set; modifiers combine.
    function Patch (Base, Overlay : Style) return Style with
       Post =>
         (for all M in Modifier =>

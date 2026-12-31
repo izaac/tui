@@ -3,8 +3,10 @@ with Tui.Buffer;
 with Tui.Canvas;
 with Tui.Geometry;
 with Tui.Style;
+with Tui.Symbols;
 with Tui.Terminal;
 with Tui.Testing;
+with Tui.Text;
 
 package body Test_Testing is
 
@@ -193,11 +195,111 @@ package body Test_Testing is
       Put_Cell (B, 4, 1, "P", Cube_Style);
    end Draw_Styles;
 
+   procedure Put_Glyph
+     (B     : in out Tui.Buffer.Buffer;
+      X, Y  : Natural;
+      G     : Tui.Symbols.Glyph;
+      Style : Tui.Style.Style)
+   is
+   begin
+      Tui.Buffer.Set_Span
+        (B,
+         Tui.Geometry.Coordinate (X),
+         Tui.Geometry.Coordinate (Y),
+         Tui.Text.To_Span (Tui.Symbols.Img (G), Style));
+   end Put_Glyph;
+
+   procedure Draw_Symbols (F : in out Tui.Terminal.Frame) is
+      B     : Tui.Buffer.Buffer renames F.B.all;
+      R     : constant Tui.Geometry.Rect := Tui.Terminal.Area (F);
+      X0    : constant Natural := Natural (R.X);
+      Y0    : constant Natural := Natural (R.Y);
+      W     : constant Natural := Natural (R.Width);
+      H     : constant Natural := Natural (R.Height);
+      Border_Style : constant Tui.Style.Style :=
+        Make (Fg => Named (Tui.Style.Light_Cyan));
+      Bar_Style : constant Tui.Style.Style :=
+        Make (Fg => Named (Tui.Style.Yellow),
+              Bg => Named (Tui.Style.Black));
+      Patch_Style : constant Tui.Style.Style :=
+        Make (Fg => Named (Tui.Style.Black),
+              Bg => Named (Tui.Style.Yellow),
+              Modifiers => M (Tui.Style.Bold));
+      Line1 : Tui.Text.Line :=
+        Tui.Text.To_Line ("Symbols ", Style => Header_Style);
+      Line2 : Tui.Text.Line :=
+        Tui.Text.To_Line ("box: ", Style => Green_Style);
+      Line3 : Tui.Text.Line :=
+        Tui.Text.To_Line ("clipped span", Style => Green_Style);
+      Box_Glyphs : constant String :=
+        Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Top_Left)
+        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Horizontal)
+        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Top_Right)
+        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Vertical)
+        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Bottom_Left)
+        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Horizontal)
+        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Bottom_Right);
+   begin
+      Put_Glyph (B, X0, Y0, Tui.Symbols.Border_Rounded.Top_Left,
+                 Border_Style);
+      for I in 1 .. W - 2 loop
+         Put_Glyph (B, X0 + I, Y0, Tui.Symbols.Border_Rounded.Horizontal,
+                    Border_Style);
+      end loop;
+      Put_Glyph (B, X0 + W - 1, Y0, Tui.Symbols.Border_Rounded.Top_Right,
+                 Border_Style);
+      for I in 1 .. H - 2 loop
+         Put_Glyph (B, X0, Y0 + I, Tui.Symbols.Border_Rounded.Vertical,
+                    Border_Style);
+         Put_Glyph (B, X0 + W - 1, Y0 + I,
+                    Tui.Symbols.Border_Rounded.Vertical, Border_Style);
+      end loop;
+      Put_Glyph (B, X0, Y0 + H - 1,
+                 Tui.Symbols.Border_Rounded.Bottom_Left, Border_Style);
+      for I in 1 .. W - 2 loop
+         Put_Glyph (B, X0 + I, Y0 + H - 1,
+                    Tui.Symbols.Border_Rounded.Horizontal, Border_Style);
+      end loop;
+      Put_Glyph (B, X0 + W - 1, Y0 + H - 1,
+                 Tui.Symbols.Border_Rounded.Bottom_Right, Border_Style);
+
+      Line1.Spans.Append (Tui.Text.To_Span ("rounded", Green_Style));
+      Tui.Buffer.Set_Line
+        (B, Tui.Geometry.Coordinate (X0 + 2),
+         Tui.Geometry.Coordinate (Y0 + 2), Line1);
+      Line2.Spans.Append (Tui.Text.To_Span (Box_Glyphs, Header_Style));
+      Tui.Buffer.Set_Line
+        (B, Tui.Geometry.Coordinate (X0 + 2),
+         Tui.Geometry.Coordinate (Y0 + 3), Line2);
+      Tui.Buffer.Set_String
+        (B, Tui.Geometry.Coordinate (X0 + 2),
+         Tui.Geometry.Coordinate (Y0 + 4), "bar:", Green_Style);
+      for I in 0 .. 8 loop
+         Put_Glyph (B, X0 + 7 + I, Y0 + 4,
+                    Tui.Symbols.Bar_Eighth (I), Bar_Style);
+      end loop;
+      Tui.Buffer.Set_String
+        (B, Tui.Geometry.Coordinate (X0 + 2),
+         Tui.Geometry.Coordinate (Y0 + 5), "patched styled area");
+      Tui.Buffer.Set_Style
+        (B,
+         (X => Tui.Geometry.Coordinate (X0 + 2),
+          Y => Tui.Geometry.Coordinate (Y0 + 5),
+          Width => 19, Height => 1),
+         Patch_Style);
+      Line3.Spans.Append (Tui.Text.To_Span (" tail", Header_Style));
+      Tui.Buffer.Set_Line
+        (B, Tui.Geometry.Coordinate (X0 + 2),
+         Tui.Geometry.Coordinate (Y0 + 6), Line3, Max_Width => 12);
+   end Draw_Symbols;
+
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Test_Hello_Box'Access, "hello box snapshot");
       Register_Routine (T, Test_Styles'Access, "style SVG snapshot");
+      Register_Routine
+        (T, Test_Symbols_Card'Access, "symbols card snapshot");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -245,5 +347,22 @@ package body Test_Testing is
       Tui.Testing.Check_Snapshot
         ("snapshots/tui/styles.svg", Svg);
    end Test_Styles;
+
+   procedure Test_Symbols_Card
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Tui.Geometry.Rect :=
+        (X => 0, Y => 0, Width => 30, Height => 8);
+      B : constant Tui.Buffer.Buffer :=
+        Tui.Testing.Render (Area, Draw_Symbols'Access);
+      Txt : constant String := Tui.Testing.To_Text (B);
+      Svg : constant String := Tui.Testing.To_SVG (B);
+   begin
+      Tui.Testing.Check_Snapshot
+        ("snapshots/tui/symbols.txt", Txt);
+      Tui.Testing.Check_Snapshot
+        ("snapshots/tui/symbols.svg", Svg);
+   end Test_Symbols_Card;
 
 end Test_Testing;
