@@ -4,7 +4,7 @@ with Tui;
 package body Test_Tui is
    function Expected_Version return String is
    begin
-      return "0.2.0";
+      return "0.2.1";
    end Expected_Version;
 
    procedure Test_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -18,7 +18,7 @@ package body Test_Tui is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine
-        (T, Test_Version'Access, "Version is 0.2.0");
+        (T, Test_Version'Access, "Version is 0.2.1");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
