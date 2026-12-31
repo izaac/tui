@@ -2,41 +2,45 @@
 
 An Ada 2022 terminal user interface library inspired by Rust's ratatui.
 
-Immediate mode rendering into a double-buffered cell grid that diffs each
-frame, so the terminal only redraws what changed. Pure Ada with a thin POSIX
-binding: no ncurses, no Rust, no runtime downloads. macOS and Linux.
-Composable widgets and constraint-based layout are being built toward that
-model; see the roadmap below.
+Immediate mode rendering into a double-buffered cell grid that diffs each frame, so the terminal
+only redraws what changed. Pure Ada with a thin POSIX binding: no ncurses, no Rust, no runtime
+downloads. macOS and Linux. Composable widgets and constraint-based layout are being built toward
+that model; see the roadmap below.
 
 ## Status
 
-Early development. The core is in place and tested: geometry, styles, text,
-buffers with frame diffing, an ANSI backend, raw terminal mode, and a
-controlled Terminal type that restores your shell even when exceptions fly.
-Widgets and the layout solver are next. See [docs/design.md](docs/design.md)
-for the architecture and [docs/parity.md](docs/parity.md) for a
+Early development. The core is in place and tested: geometry, styles, text, buffers with frame
+diffing, an ANSI backend, raw terminal mode, and a controlled Terminal type that restores your shell
+even when exceptions fly. Widgets and the layout solver are next. See
+[docs/design.md](docs/design.md) for the architecture and [docs/parity.md](docs/parity.md) for a
 feature-by-feature tracker against ratatui.
 
 ## Quick start
 
-Install Alire from https://alire.ada.dev (or a package manager, for example
-brew install alire). Alire can fetch a GNAT toolchain for you.
+Install Alire from <https://alire.ada.dev> (or a package manager, for example brew install alire).
+Alire can fetch a GNAT toolchain for you.
 
 This crate is not in the Alire index yet. Clone it, then:
 
-    alr build
-    alr test
+```text
+alr build
+alr test
+```
 
 Use it from your own crate with a local pin:
 
-    alr with tui --use /path/to/tui
+```text
+alr with tui --use /path/to/tui
+```
 
 Once published to the index, that becomes plain alr with tui.
 
 Run the hello example:
 
-    cd examples/hello
-    alr run
+```text
+cd examples/hello
+alr run
+```
 
 ## A taste of the API
 
@@ -61,17 +65,16 @@ begin
 end Demo;
 ```
 
-Create takes care of raw mode, the alternate screen, and the cursor. When Term
-goes out of scope, Finalize puts everything back. The hello example shows the
-full loop with size guards and a quit key.
+Create takes care of raw mode, the alternate screen, and the cursor. When Term goes out of scope,
+Finalize puts everything back. The hello example shows the full loop with size guards and a quit
+key.
 
 ## What works today
 
 - Cell buffers with whole-cell diffing and skip flags
 - Styles: 16 named colors, 256 indexed, truecolor, modifiers, field-wise patch
 - Spans, lines, and text with alignment
-- ANSI backend, per-OS POSIX termios with layouts verified against glibc and
-  the macOS SDK
+- ANSI backend, per-OS POSIX termios with layouts verified against glibc and the macOS SDK
 - 30 headless tests, green on macOS and Linux; CI configured for both
 
 ## What is coming
@@ -88,5 +91,4 @@ full loop with size guards and a quit key.
 
 ## License
 
-MIT OR Apache-2.0. Pick whichever suits your project. See LICENSE-MIT and
-LICENSE-APACHE.
+MIT OR Apache-2.0. Pick whichever suits your project. See LICENSE-MIT and LICENSE-APACHE.

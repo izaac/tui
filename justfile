@@ -20,6 +20,14 @@ test:
 hello:
     alr -C examples/hello run
 
+# Lint and format-check Markdown (rumdl + prettier, same as nixos-config).
+lint-md:
+    nix shell nixpkgs#prettier nixpkgs#rumdl -c sh -c 'prettier --check "**/*.md" && rumdl check .'
+
+# Auto-fix Markdown formatting and lint issues.
+fmt-md:
+    nix shell nixpkgs#prettier nixpkgs#rumdl -c sh -c 'prettier --write "**/*.md" && rumdl check -f .'
+
 # Remove build artifacts everywhere.
 clean:
     alr clean
