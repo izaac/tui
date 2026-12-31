@@ -1,0 +1,46 @@
+name: Benchmarks
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: alire-project/setup-alire@v6
+
+      - name: Build library
+        run: alr build
+
+      - name: Build benchmarks
+        run: alr -n -C benchmarks build --release
+
+      - name: Run benchmarks
+        env:
+          BENCH_RUNNER: ubuntu-latest
+        run: python3 benchmarks/run.py benchmarks/bin/tui_bench > bench-report.md
+
+      - name: Write job summary
+        run: cat bench-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: bench-report
+          path: bench-report.md
+
+      - name: Attach report to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" bench-report.md --clobber || gh release create "$GITHUB_REF_NAME" bench-report.md --generate-notes --title "tui $GITHUB_REF_NAME"

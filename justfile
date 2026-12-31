@@ -20,6 +20,12 @@ test:
 hello:
     alr -C examples/hello run
 
+# Build the benchmarks in release mode and print the report.
+bench:
+    alr -n build
+    alr -n -C benchmarks build --release
+    python3 benchmarks/run.py benchmarks/bin/tui_bench
+
 # Lint and format-check Markdown (rumdl + prettier, same as nixos-config).
 lint-md:
     nix shell nixpkgs#prettier nixpkgs#rumdl -c sh -c 'prettier --check "**/*.md" && rumdl check .'
@@ -34,3 +40,4 @@ clean:
     alr -C examples/hello clean
     alr -C tests clean
     alr -C tests/interactive clean
+    alr -C benchmarks clean

@@ -1,0 +1,14 @@
+name = "tui_bench"
+description = "Performance benchmarks for tui"
+version = "0.1.0-dev"
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT OR Apache-2.0"
+tags = ["tui", "benchmarks"]
+executables = ["tui_bench"]
+
+[[depends-on]]
+tui = "*"
+
+[[pins]]
+tui = { path='../..' }

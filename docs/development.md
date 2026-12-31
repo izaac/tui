@@ -66,6 +66,22 @@ project builds (`alr build` generates the config projects ALS reads).
 - Builds are reproducible with `nix build .` (tui-ping flake) and `alr build` (with the sibling tui
   checkout).
 
+## Benchmarks
+
+`just bench` builds the library and the nested `benchmarks/` crate in release mode, then runs
+`benchmarks/run.py`. The Ada harness in `benchmarks/src/tui_bench.adb` warms up each case and
+reports the best of three runs for buffer diff, string and span writes, canvas line and glyph paths,
+ANSI SGR formatting, and the `Tui.Testing` render, text and SVG pipelines. `run.py` appends the
+child process peak RSS and wall time rows to the report: `ru_maxrss` is normalized to bytes (macOS
+reports bytes, Linux reports KiB) and printed as MB (MiB), so the RSS row is comparable across CI
+runners. It also supports `--out FILE`.
+
+The `Benchmarks` GitHub workflow runs on `v*` tags and manual dispatch. It writes the report to the
+job summary, uploads it as the `bench-report` artifact, and attaches it to the matching GitHub
+release for tags. Treat wall time numbers as budgets and deltas on the same runner rather than
+absolute guarantees: shared CI runners are noisy, so compare same-runner runs. For RSS on tui-ping
+live runs, use `pty_capture --stats`.
+
 ## Snapshots
 
 `Tui.Testing` renders a `Draw` callback into an in-memory `Tui.Buffer` with no terminal, raw mode,

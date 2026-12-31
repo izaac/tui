@@ -42,6 +42,9 @@ cd examples/hello
 alr run
 ```
 
+Benchmarks and memory use: run `just bench` from the repository root (see
+[docs/development.md](docs/development.md#benchmarks)).
+
 ## A taste of the API
 
 ```ada
