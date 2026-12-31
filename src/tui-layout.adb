@@ -63,7 +63,8 @@ package body Tui.Layout is
      (Area        : Rect;
       Constraints : Constraint_Array;
       Direction   : Tui.Layout.Direction := Vertical;
-      Spacing     : Natural := 0) return Rect_Array
+      Spacing     : Natural := 0;
+      Flex_Mode   : Flex := Legacy) return Rect_Array
    is
       N : constant Natural := Constraints'Length;
    begin
@@ -87,6 +88,7 @@ package body Tui.Layout is
                  (if L > Gap_Total then L - Gap_Total else 0);
                Sizes : array (1 .. N) of Natural := [others => 0];
                Remaining : Long_Nat := Usable;
+               Leftover : Long_Nat := 0;
             begin
                --  Initial left-to-right allocation, capped by remaining.
                for I in 1 .. N loop
@@ -178,34 +180,103 @@ package body Tui.Layout is
                            end;
                         end;
                      else
-                        Sizes (N) :=
-                          Sizes (N) + Natural (Remaining);
+                        if Flex_Mode = Legacy then
+                           Sizes (N) :=
+                             Sizes (N) + Natural (Remaining);
+                        else
+                           Leftover := Remaining;
+                        end if;
                      end if;
                   end;
                end if;
 
                declare
-                  Offset : Long_Nat := 0;
-                  Start : Long_Nat;
+                  --  Extra space inserted before segment I (0-based index;
+                  --  Segment 1 corresponds to Before (0)). Normal Spacing is
+                  --  added separately between segments.
+                  Before : array (0 .. Max_Constraints) of Long_Nat :=
+                    [others => 0];
+                  Offset    : Long_Nat;
+                  Start_Pos : Long_Nat;
                begin
+                  case Flex_Mode is
+                     when Legacy | Start =>
+                        null;
+                     when End_Align =>
+                        Before (0) := Leftover;
+                     when Center =>
+                        Before (0) := Leftover / 2;
+                     when Space_Between =>
+                        if N > 1 then
+                           declare
+                              Base : constant Long_Nat :=
+                                Leftover / Long_Nat (N - 1);
+                              Rem_Cells : constant Long_Nat :=
+                                Leftover mod Long_Nat (N - 1);
+                           begin
+                              for I in 1 .. N - 1 loop
+                                 Before (I) := Base
+                                   + (if Long_Nat (I - 1) < Rem_Cells
+                                      then 1 else 0);
+                              end loop;
+                           end;
+                        end if;
+                     when Space_Around =>
+                        declare
+                           Total : constant Long_Nat := 2 * N64;
+                           Unit  : constant Long_Nat :=
+                             Leftover / Total;
+                           Rem_Cells : constant Long_Nat :=
+                             Leftover mod Total;
+                           Half  : array (0 .. 2 * Max_Constraints - 1)
+                             of Long_Nat := [others => 0];
+                        begin
+                           for K in 0 .. 2 * N - 1 loop
+                              Half (K) := Unit
+                                + (if Long_Nat (K) < Rem_Cells
+                                   then 1 else 0);
+                           end loop;
+                           Before (0) := Half (0);
+                           for I in 1 .. N - 1 loop
+                              Before (I) := Half (2 * I - 1)
+                                + Half (2 * I);
+                           end loop;
+                        end;
+                     when Space_Evenly =>
+                        declare
+                           Total : constant Long_Nat := N64 + 1;
+                           Base  : constant Long_Nat :=
+                             Leftover / Total;
+                           Rem_Cells : constant Long_Nat :=
+                             Leftover mod Total;
+                        begin
+                           for I in 0 .. N - 1 loop
+                              Before (I) := Base
+                                + (if Long_Nat (I) < Rem_Cells
+                                   then 1 else 0);
+                           end loop;
+                        end;
+                  end case;
+
+                  Offset := Before (0);
                   for I in 1 .. N loop
-                     Start := (if Offset > L then L else Offset);
+                     Start_Pos := (if Offset > L then L else Offset);
                      if Direction = Horizontal then
                         Result (I) :=
-                          (X => Area.X + Coordinate (Start),
+                          (X => Area.X + Coordinate (Start_Pos),
                            Y => Area.Y,
                            Width => Coordinate (Sizes (I)),
                            Height => Area.Height);
                      else
                         Result (I) :=
                           (X => Area.X,
-                           Y => Area.Y + Coordinate (Start),
+                           Y => Area.Y + Coordinate (Start_Pos),
                            Width => Area.Width,
                            Height => Coordinate (Sizes (I)));
                      end if;
                      if I < N then
                         Offset := Offset + Long_Nat (Sizes (I))
-                          + Long_Nat (Spacing);
+                          + Long_Nat (Spacing) + Before (I);
                      end if;
                   end loop;
                end;

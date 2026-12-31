@@ -31,4 +31,20 @@ package Test_Layout is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Directions_Offsets
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flex_Legacy_Start_End_Center
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flex_Space_Between
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flex_Space_Around
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flex_Space_Evenly
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flex_Space_Between_Three
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flex_With_Fill
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flex_Horizontal
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flex_Spacing
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Layout;
