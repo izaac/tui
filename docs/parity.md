@@ -145,8 +145,8 @@ addition beyond ratatui, listed in its own section.
 | Gauge | percent or ratio, centered label, use_unicode, gauge style, block | Planned | M3 | Golden render tests |
 | LineGauge | Single-line ratio bar, left label, line set, filled and unfilled symbols and styles | Planned | M3 | Golden render tests |
 | Sparkline | Data values including absent values, max, bar set, direction, block, style | Planned | M2 | Golden render tests |
-| Chart | Datasets, x and y axes with bounds and labels, GraphType Scatter/Line/Bar/Area, legend positions, markers | Planned | M2 | Golden render tests |
-| Canvas | Shape drawing with Braille, Block, Dot, Bar and pixel markers | Deferred | later | Evaluate later after Unicode width work |
+| Chart | Datasets, x and y axes with bounds and labels, GraphType Scatter/Line/Bar/Area, legend positions, markers | Partial | M2 | Braille line plotting through Tui.Canvas (tests/src/test_canvas.adb); datasets, axes, labels, legend Planned |
+| Canvas | Shape drawing with Braille, Block, Dot, Bar and pixel markers | Partial | M2 | Braille marker raster and Bresenham lines (src/tui-canvas.ads/.adb, tests/src/test_canvas.adb); Block/Dot/Bar/pixel markers and shapes Planned |
 | Clear | Resets an area so overlays can draw over existing content | Planned | M3 | Golden render tests |
 | Scrollbar | Stateful orientation, symbols, thumb and track, ScrollbarState content_length and position | Deferred | later | Evaluate later after state pattern lands |
 
@@ -166,7 +166,7 @@ addition beyond ratatui, listed in its own section.
 | Border sets | PLAIN, ROUNDED, DOUBLE, THICK, quadrant and proportional variants, dashed variants, EMPTY, FULL | Planned | M3 | Golden render tests |
 | Line sets | NORMAL, ROUNDED, THICK, DOUBLE plus individual segment constants | Planned | M3 | Golden render tests |
 | Block and bar sets | FULL, EMPTY, HALF, NINE_LEVELS, THREE_LEVELS and eighth-level bars | Planned | M3 | Golden render tests |
-| Braille and markers | Braille constants and Marker Dot, Block, Bar, Braille, plus pixel markers | Planned | M3, Canvas deferred | Sparkline M2 uses bar sets |
+| Braille and markers | Braille constants and Marker Dot, Block, Bar, Braille, plus pixel markers | Partial | M3, braille raster M2 | Braille glyph encoding in src/tui-canvas.adb and tests/src/test_canvas.adb; other marker sets Planned |
 | Scrollbar symbol sets | VERTICAL, HORIZONTAL, DOUBLE_VERTICAL, DOUBLE_HORIZONTAL | Planned | M4 | Tied to deferred Scrollbar |
 | Symbol merging | MergeStrategy for combining box drawing symbols in a cell | Deferred | later | Tied to border merging |
 

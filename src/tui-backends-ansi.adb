@@ -1,6 +1,7 @@
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
+with Ada.Text_IO.Text_Streams;
 with Tui.Posix.Termios;
 
 package body Tui.Backends.ANSI is
@@ -137,8 +138,13 @@ package body Tui.Backends.ANSI is
    procedure Emit (S : String);
 
    procedure Emit (S : String) is
+      --  Raw byte stream: Ada.Text_IO.Put transcodes bytes over 127 when
+      --  compiled with -gnatW8 (it would double-encode UTF-8 symbols).
+      use Ada.Text_IO.Text_Streams;
+      Out_Stream : constant Stream_Access :=
+        Stream (Ada.Text_IO.Standard_Output);
    begin
-      Ada.Text_IO.Put (Ada.Text_IO.Standard_Output, S);
+      String'Write (Out_Stream, S);
    end Emit;
 
    overriding procedure Size
