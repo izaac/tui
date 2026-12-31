@@ -22,5 +22,8 @@ jobs:
       - name: Build
         run: alr build
 
+      - name: Validate (warnings as errors, style checks)
+        run: alr build --validation
+
       - name: Test
         run: alr test

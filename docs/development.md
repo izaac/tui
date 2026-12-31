@@ -29,7 +29,7 @@ relative (`../tui`):
 Inside either repo:
 
     just build       # alr build
-    just validate    # -gnatwa plus -gnaty style checks (79 cols, 3 spaces)
+    just validate    # -gnatwa, -gnatwe, -gnaty style checks (warnings are errors)
     just test        # AUnit plus pty integration (and orphan regression)
     just clean
 
