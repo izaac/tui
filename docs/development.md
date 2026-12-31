@@ -27,7 +27,7 @@ First checkout of tui-ping needs the library next to it because the pin is relat
 Inside either repo:
 
     just build       # alr build
-    just validate    # -gnatwa, -gnatwe, -gnaty style checks (warnings are errors)
+    just validate    # -gnatwe, -gnato, -gnatVa, -gnata, -gnaty style checks (warnings are errors)
     just test        # AUnit plus pty integration (and orphan regression)
     just clean
 
@@ -36,8 +36,11 @@ tui only: `just hello` runs the example. tui-ping: `just run example.com`, `just
 
 Without just: `alr build`, `alr test`, `alr run -- <target>`, `alr -C examples/hello run`.
 
-The validation profile is the formatting gate: GNAT style checks flag tabs, length, casing and
-spacing. nixpkgs GNAT does not ship gnatpp, so the style check is the formatter contract.
+The validation profile is the formatting and hardening gate: it adds `-gnato` (overflow checks),
+`-gnatVa` (all validity checks), `-gnata` (assertions and contracts) and `-fstack-protector-strong`
+for C sources, on top of `-gnatwa -gnatwe -gnaty`. GNAT style checks flag tabs, length, casing and
+spacing. nixpkgs GNAT does not ship gnatpp, so the style check is the formatter contract. Release
+builds keep `-gnatwa` without `-gnatwe`.
 
 ## Editors
 
