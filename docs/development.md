@@ -71,6 +71,23 @@ builds (`alr build` generates the config projects ALS reads).
 - Builds are reproducible with `nix build .` (tui-ping flake) and `alr build`
   (with the sibling tui checkout).
 
+## Troubleshooting ALS diagnostics
+
+If an editor shows "cannot find name" for everything (even Ada, GNAT, Tui),
+ALS failed to load the project, usually because its embedded GPR2 cannot see
+the nixpkgs GNAT toolchain. nixos-config fixes this by generating a toolchain
+configuration project with gprconfig and writing
+`~/.config/als/config.json` with `gprConfigurationFile` pointing at it.
+
+Check:
+
+- `cat ~/.config/als/config.json` exists and its file path is readable.
+- `alr build` has run once in the repo (generates `config/*_config.gpr`).
+- Restart the editor or LSP after rebuilding the profile.
+
+ALS logs land in `~/.als/ada_ls_log.*.log`; "libraries are not supported on
+this platform" or stalled project loading point at this toolchain config.
+
 ## Linux notes
 
 The toolchain lives in the home profile (home/dev.nix) on NixOS desktops;
