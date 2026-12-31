@@ -2,3 +2,6 @@
 /bin/
 /alire/
 /config/
+
+__pycache__/
+*.pyc
