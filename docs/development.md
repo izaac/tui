@@ -137,6 +137,13 @@ or directly:
       nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 \
       -c gnatprove -P prove.gpr --level=2
 
+The `Prove` workflow (`.github/workflows/prove.yml`) runs the same command on `ubuntu-latest` for
+pushes to `main`, pull requests and manual dispatch. It installs a flakes-enabled Nix with
+`DeterminateSystems/nix-installer-action@v23`, writes the SPARK summary to the job summary, and
+uploads the full `prove.log` as the `gnatprove-log` artifact (always, including failures). macOS
+developers rely on this CI job because the nixpkgs gnatprove toolchain is not available for
+aarch64-darwin; `just prove` is the local route on x86_64-linux (or plex).
+
 `prove.gpr` lists only the proven sources (`tui.ads`, `tui-geometry.ads`, `tui-style.ads`,
 `tui-style.adb`, `tui-layout.ads`, `tui-layout.adb`), uses `obj/prove`, and needs no Alire `config/`
 project. `gnatprove` is pinned to the `gnat15Packages` set because the default nixpkgs gnat16 set

@@ -78,15 +78,23 @@ key.
 - Styles: 16 named colors, 256 indexed, truecolor, modifiers, field-wise patch
 - Spans, lines, and text with alignment
 - ANSI backend, per-OS POSIX termios with layouts verified against glibc and the macOS SDK
-- SPARK-proved Geometry and Style cores (61 checks, 0 unproved; run `just prove` on Linux)
-- 30 headless tests, green on macOS and Linux; CI configured for both
+- SPARK-proved Geometry, Style and Layout cores (185 proof obligations, 0 unproved; proved in CI by
+  the Prove workflow and locally with `just prove` on Linux)
+- Headless AUnit tests plus the pty integration harness, green on macOS and Linux
+
+## Verification
+
+CI runs on every push to `main` and pull request: AUnit and pty tests plus build and validation on
+Linux and macOS, the Markdown format and lint gate, and the SPARK proof job (`prove.yml`). The
+Benchmarks workflow runs on `v*` tags and manual dispatch. See
+[docs/development.md](docs/development.md#proofs) for the proof details and local commands.
 
 ## What is coming
 
 - Layout solver: length, percentage, min, max, ratio, fill, flex modes
 - Widgets: block, paragraph, list, table, tabs, gauge, sparkline, chart
 - Key input decoding and symbol sets
-- SPARK proofs for Layout, Buffer and Canvas cores, Unicode display width
+- SPARK proofs for Buffer and Canvas cores, Unicode display width
 
 ## Requirements
 
