@@ -27,4 +27,8 @@ package Test_ANSI is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Move_To
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Clear_Region_Sequence
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Tracked_Cursor_Initial
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_ANSI;

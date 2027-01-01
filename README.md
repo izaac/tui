@@ -105,7 +105,12 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
 - Widget interface with `Clear`, `Block` (borders, titles, padding, styles) and `Paragraph`
 - Non-stateful widgets: `Tabs`, `Gauge`, `LineGauge` and `Sparkline`, each with a block, styles and
   display-width clipping
-- ANSI backend, per-OS POSIX termios with layouts verified against glibc and the macOS SDK
+- ANSI backend with SGR colors, CUP moves, clear/clear-region sequences and tracked cursor position;
+  per-OS POSIX termios with layouts verified against glibc and the macOS SDK
+- Terminal cursor position (persistent and per-frame, clamped), screen clear, automatic and explicit
+  resize with zero-size safety
+- Key input (`Tui.Input`): key event types and an allocation-free incremental UTF-8/escape decoder
+  with headless tests
 - SPARK-proved Geometry, Style, Layout and Unicode cores (285 total rows: 236 proved checks plus 49
   flow/termination checks, 0 unproved; proved in CI by the Prove workflow and locally with
   `just prove` on Linux)
@@ -121,7 +126,7 @@ Benchmarks workflow runs on `v*` tags and manual dispatch. See
 ## What is coming
 
 - Widgets: list, table, chart and scrollbar
-- Key input decoding and symbol sets
+- Remaining symbol sets (quadrant/dashed borders, marker sets, scrollbar sets)
 - SPARK proofs for Buffer and Canvas cores
 - Full Unicode width data table and grapheme segmentation beyond the compact range table
 

@@ -6,6 +6,8 @@ with Tui.Posix.Termios;
 
 package body Tui.Backends.ANSI is
 
+   use type Tui.Geometry.Coordinate;
+
    ESC : constant Character := ASCII.ESC;
 
    function Img (N : Natural) return String;
@@ -130,10 +132,25 @@ package body Tui.Backends.ANSI is
    function Move_To
      (X, Y : Tui.Geometry.Coordinate) return String
    is
+      function One_Based
+        (C : Tui.Geometry.Coordinate) return Positive
+      is
+        (if C = Tui.Geometry.Coordinate'Last then Positive'Last
+         else Positive (Natural (C) + 1));
    begin
-      return CUP
-        (Positive (Natural (Y) + 1), Positive (Natural (X) + 1));
+      return CUP (One_Based (Y), One_Based (X));
    end Move_To;
+
+   function Clear_Region_Sequence (Kind : Clear_Type) return String is
+   begin
+      case Kind is
+         when All_Screen     => return ESC & "[2J";
+         when After_Cursor   => return ESC & "[0J";
+         when Before_Cursor  => return ESC & "[1J";
+         when Current_Line   => return ESC & "[2K";
+         when Until_New_Line => return ESC & "[0K";
+      end case;
+   end Clear_Region_Sequence;
 
    procedure Emit (S : String);
 
@@ -191,10 +208,19 @@ package body Tui.Backends.ANSI is
    end Flush;
 
    overriding procedure Clear (B : in out ANSI_Backend) is
-      pragma Unreferenced (B);
    begin
       Emit (ESC & "[2J" & ESC & "[1;1H");
+      B.Tracked_Cursor := (X => 0, Y => 0);
    end Clear;
+
+   overriding procedure Clear_Region
+     (B    : in out ANSI_Backend;
+      Kind : Clear_Type)
+   is
+      pragma Unreferenced (B);
+   begin
+      Emit (Clear_Region_Sequence (Kind));
+   end Clear_Region;
 
    overriding procedure Enter_Alternate_Screen
      (B : in out ANSI_Backend)
@@ -223,5 +249,23 @@ package body Tui.Backends.ANSI is
    begin
       Emit (ESC & "[?25h");
    end Show_Cursor;
+
+   overriding procedure Set_Cursor_Position
+     (B : in out ANSI_Backend;
+      X : Tui.Geometry.Coordinate;
+      Y : Tui.Geometry.Coordinate)
+   is
+   begin
+      Emit (Move_To (X, Y));
+      B.Tracked_Cursor := (X => X, Y => Y);
+   end Set_Cursor_Position;
+
+   overriding procedure Get_Cursor_Position
+     (B : in out ANSI_Backend;
+      P : out Cursor_Position)
+   is
+   begin
+      P := B.Tracked_Cursor;
+   end Get_Cursor_Position;
 
 end Tui.Backends.ANSI;

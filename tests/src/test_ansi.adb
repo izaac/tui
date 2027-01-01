@@ -1,10 +1,12 @@
 with AUnit.Assertions;
+with Tui.Backends;
 with Tui.Backends.ANSI;
 with Tui.Geometry;
 with Tui.Style;
 
 package body Test_ANSI is
    use AUnit.Assertions;
+   use Tui.Backends;
    use Tui.Backends.ANSI;
    use Tui.Geometry;
    use Tui.Style;
@@ -42,6 +44,12 @@ package body Test_ANSI is
       Register_Routine
         (T, Test_Move_To'Access,
          "Move_To converts 0-based coordinates");
+      Register_Routine
+        (T, Test_Clear_Region_Sequence'Access,
+         "Clear_Region_Sequence maps Clear_Type to DEC erases");
+      Register_Routine
+        (T, Test_Tracked_Cursor_Initial'Access,
+         "ANSI backend tracked cursor starts at origin");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -179,4 +187,33 @@ package body Test_ANSI is
       Assert (Move_To (4, 2) = Esc & "[3;5H",
               "Move_To(4,2) must be ESC[3;5H");
    end Test_Move_To;
+
+   procedure Test_Clear_Region_Sequence
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+   begin
+      Assert (Clear_Region_Sequence (All_Screen) = Esc & "[2J",
+              "All_Screen must be ESC[2J");
+      Assert (Clear_Region_Sequence (After_Cursor) = Esc & "[0J",
+              "After_Cursor must be ESC[0J");
+      Assert (Clear_Region_Sequence (Before_Cursor) = Esc & "[1J",
+              "Before_Cursor must be ESC[1J");
+      Assert (Clear_Region_Sequence (Current_Line) = Esc & "[2K",
+              "Current_Line must be ESC[2K");
+      Assert (Clear_Region_Sequence (Until_New_Line) = Esc & "[0K",
+              "Until_New_Line must be ESC[0K");
+   end Test_Clear_Region_Sequence;
+
+   procedure Test_Tracked_Cursor_Initial
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      B : ANSI_Backend;
+      P : Cursor_Position;
+   begin
+      Get_Cursor_Position (B, P);
+      Assert (P.X = 0 and then P.Y = 0,
+              "fresh ANSI backend reports origin");
+   end Test_Tracked_Cursor_Initial;
 end Test_ANSI;

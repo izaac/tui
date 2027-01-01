@@ -57,6 +57,10 @@ Target layout; directories appear as milestones land (at M0 only src/ exists):
 
 ## Hard rules
 
+- Priority order: aviation-grade robustness first (bounds safety, contracts, SPARK-proved pure
+  cores, deterministic tests, no panics), then ratatui parity. A parity or visual deviation is
+  acceptable only when it protects robustness or correctness, and it must be documented in
+  docs/parity.md.
 - No ncurses, no Rust, no downloaded toolchains; pure Ada plus Interfaces.C, with one documented
   exception: a tiny non-variadic C shim (src/posix/tui_ioctl.c) because Ada imports cannot express
   variadic C functions like ioctl.

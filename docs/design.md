@@ -73,8 +73,15 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   continuation, and new cells stay cleared. `Set_Style` patches an intersection area; `Clear_Area`
   resets one. A richer Diff_Option (always-update, forced width) remains a documented later
   extension. SPARK candidate.
-- `TUI.Backends`: abstract tagged `Backend` interface: `Size`, `Draw`, `Flush`, `Clear`, cursor ops.
-  `TUI.Backends.ANSI`: pure-Ada escape-sequence backend over stdout.
+- `TUI.Backends`: abstract tagged `Backend` interface: `Size`, `Draw`, `Flush`, `Clear`,
+  `Clear_Region (Clear_Type)`, alternate-screen enter/leave, cursor hide/show, `Set_Cursor_Position`
+  and `Get_Cursor_Position` (`Cursor_Position` record). `Clear_Type` mirrors ratatui `ClearType`:
+  `All_Screen` (ratatui `All`, since `all` is reserved), `After_Cursor`, `Before_Cursor`,
+  `Current_Line`, `Until_New_Line`. `TUI.Backends.ANSI`: pure-Ada escape-sequence backend over
+  stdout with DEC erase sequences (`Clear_Region_Sequence` is pure and headless testable), CUP
+  absolute moves, and a `Tracked_Cursor` field. `Get_Cursor_Position` returns the last
+  backend-tracked set/clear position (origin after `Clear`); it never performs a blocking DSR
+  terminal query and `Draw` does not update it.
 - `TUI.Posix`: thin `Interfaces.C` binding (Interfaces.C is not generic; it declares C types
   directly). Per-OS source dirs contain BOTH spec and body of `TUI.Posix.Termios`, selected by GPR
   via Alire host OS. The exposed API is OS-neutral (opaque saved-state type). The OS delta is record
@@ -83,12 +90,22 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   `Tui.Posix.Termios`, not a separate unit; its winsize record layout lives in the same per-OS
   spec+body. Raw mode sets flags explicitly (no reliance on cfmakeraw availability).
 - `TUI.Terminal`: tagged `Terminal`, `Ada.Finalization.Limited_Controlled`. Initialize enters raw
-  mode + alternate screen; Finalize restores and MUST NOT propagate exceptions (catch-all inside).
-  Backend held via access-to- class-wide (or a generic Terminal over Backend_Type; decide at M1).
-  Normal scope exit and exception unwinding both restore the terminal; abnormal termination (kill
-  -9) cannot be covered, document that.
+  mode + alternate screen and hides the cursor; Finalize restores and MUST NOT propagate exceptions
+  (catch-all inside). Backend held via access-to- class-wide. Normal scope exit and exception
+  unwinding both restore the terminal; abnormal termination (kill -9) cannot be covered, document
+  that. `Create (B, Raw_Mode := True)` skips POSIX raw mode when `Raw_Mode` is False for headless
+  tests and in-memory backends, while still driving alternate screen and cursor through the backend.
   `Draw (T : in out Terminal; Render : access procedure (F : in out Frame))` mirrors ratatui's
-  `terminal.draw(|frame| ...)`.
+  `terminal.draw(|frame| ...)`. It calls `Resize` first: `Resize` queries `Backend.Size`, and when
+  the area changed resizes both buffers, fills them blank, calls `Backend.Clear` and resets the
+  cursor request. Empty areas are safe: Diff is empty, the render callback is skipped, the backend
+  still flushes and the cursor hides. After `Flush`, Draw applies the cursor request: show and
+  `Set_Cursor_Position` at the clamped cell, or hide when unset. `Terminal.Set_Cursor_Position`
+  stores a persistent request clamped to the current area (`Clear_Cursor_Position`,
+  `Cursor_Position` and `Cursor_Position_Set` inspect or clear it); `Frame.Set_Cursor_Position` sets
+  a request for one draw that overrides the persistent one. `Terminal.Clear` calls `Backend.Clear`,
+  resets both buffers to blank cells and clears the cursor request. ANSI `Clear` emits
+  `ESC[2J ESC[1;1H` and resets its tracked cursor to the origin.
 - `TUI.Layout`: solver (`Tui.Layout`, Preelaborate pure, no heap; SPARK candidate): `Direction`
   (Horizontal, Vertical), `Flex` (Legacy, Start, End_Align, Center, Space_Between, Space_Around,
   Space_Evenly; maps to ratatui Flex, `End_Align` is ratatui `End` since `End` is an Ada reserved
@@ -157,8 +174,22 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   `Img`), border sets (plain, rounded, double, thick), line sets (normal, rounded, double, thick),
   and bar sets (full, half, empty, eight-level, nine-level, three-level). Braille lives in
   `Tui.Canvas`.
-- `TUI.Input` (M3): key events from stdin escape sequences; pure decoder, headless-testable
-  (Fenestra proves this shape works).
+- `TUI.Input` (M3): key events from stdin escape sequences; allocation-free incremental decoder,
+  headless-testable. `Modifier_Kind` (Ctrl, Alt, Shift) with packed `Modifier_Set`, `Key_Code`
+  (Char, Enter, Tab, Back_Tab, Backspace, Esc, arrows, Home, End_Key, Page_Up/Down, Insert, Delete,
+  F1..F12; `End_Key` maps to ratatui `End`), `Key_Kind` (Press, Repeated, Release; `Repeated` maps
+  to ratatui `Repeat`), and `Key_Event` (Code, Wide_Wide_Character code point, Modifiers, Kind).
+  Private `Decoder` with bounded 32-byte buffer, `Feed` one byte at a time (at most one key per
+  byte), `Flush` (emits a pending lone Esc and drops partial sequences), `Reset` and `Is_Idle`.
+  Decodes printable ASCII, validated UTF-8 (overlong, surrogate and out-of-range forms dropped;
+  malformed continuation drops the sequence and reprocesses the byte), C0 controls (CR/LF Enter,
+  Tab, BS/DEL Backspace, Ctrl-A..Z as lowercase Char plus Ctrl), CSI/SS3 arrows/Home/End,
+  `1~/4~/7~/8~`, Insert/Delete/PageUp/PageDown tildes (`2~/3~/5~/6~`), `ESC[Z` Back_Tab plus Shift,
+  F1-F4 from SS3 `OP..S`, `11~..14~` and `1;mP..S`, F5-F12 from `15/17..21/23/24~`, xterm modifier
+  params 2..8 (Shift/Alt/Ctrl bits), and ESC-prefixed Alt keys including UTF-8. Emits Press only;
+  SGR and X10 mouse, bracketed paste and unknown/private CSI sequences are ignored without emitting
+  garbage; lone Esc requires the caller to call Flush when input is idle (no wall-clock state in the
+  decoder).
 
 ## 4. Key idioms
 
