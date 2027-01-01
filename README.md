@@ -86,6 +86,10 @@ The library is developed against real command-line tools, each in its own reposi
 Each tool pins the library at a tagged release and carries its own tests, parity tracker and visual
 validation captures. Tell us about yours and we will list it here.
 
+Shared terminal capture helpers live in [tools/](tools/) (`pty_capture.py`, `ansi_screen.py` and
+`test_ansi_screen.py`); the app repositories symlink these files under their own `tools/` directory.
+See [tools/README.md](tools/README.md) for usage and stats fields.
+
 ## What works today
 
 - Cell buffers with whole-cell diffing and skip flags
