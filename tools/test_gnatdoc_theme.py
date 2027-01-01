@@ -49,8 +49,8 @@ class ApplyGnatdocThemeTest(unittest.TestCase):
             index_out = (docs / "index.html").read_text(encoding="utf-8")
             nested_out = (docs / "sub" / "page.html").read_text(encoding="utf-8")
             for text, prefix in ((index_out, ""), (nested_out, "../")):
-                self.assertEqual(text.count(f'href="{prefix}gnatdoc-theme.css"'), 1)
-                self.assertEqual(text.count(f'src="{prefix}gnatdoc-theme.js"'), 1)
+                self.assertEqual(text.count(f'href="{prefix}gnatdoc-theme.css?v=2"'), 1)
+                self.assertEqual(text.count(f'src="{prefix}gnatdoc-theme.js?v=2"'), 1)
                 self.assertEqual(text.count('id="gnatdoc-theme-toggle"'), 1)
                 self.assertIn('rel="stylesheet"', text)
                 self.assertIn('defer></script>', text)

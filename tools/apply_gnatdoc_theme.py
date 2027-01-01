@@ -19,6 +19,9 @@ from pathlib import Path
 
 CSS_NAME = "gnatdoc-theme.css"
 JS_NAME = "gnatdoc-theme.js"
+ASSET_VERSION = "2"
+CSS_URL = f"{CSS_NAME}?v={ASSET_VERSION}"
+JS_URL = f"{JS_NAME}?v={ASSET_VERSION}"
 ASSET_DIR = Path(__file__).resolve().parent.parent / "docs"
 BUTTON_ID = "gnatdoc-theme-toggle"
 BUTTON_HTML = (
@@ -47,7 +50,7 @@ def ensure_asset_link(text: str, page: Path, docs_dir: Path) -> tuple[str, bool]
     if THEME_CSS_RE.search(text):
         return text, False
     prefix = url_prefix(page, docs_dir)
-    tag = f'<link rel="stylesheet" href="{prefix}{CSS_NAME}">'
+    tag = f'<link rel="stylesheet" href="{prefix}{CSS_URL}">'
     gnatdoc = GNATDOC_CSS_RE.search(text)
     if gnatdoc:
         end = gnatdoc.end()
@@ -63,7 +66,7 @@ def ensure_script(text: str, page: Path, docs_dir: Path) -> tuple[str, bool]:
     if THEME_JS_RE.search(text):
         return text, False
     prefix = url_prefix(page, docs_dir)
-    tag = f'<script src="{prefix}{JS_NAME}" defer></script>'
+    tag = f'<script src="{prefix}{JS_URL}" defer></script>'
     body_end = BODY_END_RE.search(text)
     if body_end:
         start = body_end.start()
@@ -76,7 +79,7 @@ def ensure_script(text: str, page: Path, docs_dir: Path) -> tuple[str, bool]:
 def inject_page(page: Path, docs_dir: Path) -> bool:
     original = page.read_text(encoding="utf-8", errors="replace")
     text, changed_css = ensure_asset_link(original, page, docs_dir)
-    script_start = text.find(f'src="{url_prefix(page, docs_dir)}{JS_NAME}"')
+    script_start = text.find(f'src="{url_prefix(page, docs_dir)}{JS_URL}"')
     if BUTTON_RE.search(text):
         changed_button = False
     else:
