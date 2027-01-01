@@ -1,6 +1,6 @@
 name = "tui"
 description = "An Ada terminal user interface library inspired by ratatui"
-version = "0.3.0"
+version = "0.4.0"
 
 authors = ["Izaac Zavaleta"]
 maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
