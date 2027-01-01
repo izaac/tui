@@ -21,6 +21,9 @@ package body Test_Symbols is
         (T, Test_Border_Rounded_Bytes'Access,
          "Rounded border glyphs carry exact UTF-8 bytes");
       Register_Routine
+        (T, Test_Border_Variants'Access,
+         "Dashed, quadrant, proportional, empty and full border sets");
+      Register_Routine
         (T, Test_Bars_And_Lines'Access,
          "Bar and line sets expose expected glyphs");
       Register_Routine
@@ -81,10 +84,10 @@ package body Test_Symbols is
       Assert (Img (Border_Rounded.Bottom_Right)
               = B3 (16#E2#, 16#95#, 16#AF#),
               "rounded bottom-right is U+256F");
-      Assert (Img (Border_Rounded.Horizontal)
+      Assert (Img (Border_Rounded.Horizontal_Top)
               = B3 (16#E2#, 16#94#, 16#80#),
               "rounded horizontal is U+2500");
-      Assert (Img (Border_Rounded.Vertical)
+      Assert (Img (Border_Rounded.Vertical_Left)
               = B3 (16#E2#, 16#94#, 16#82#),
               "rounded vertical is U+2502");
       Assert (Img (Border_Rounded.Top_Left)'Length = 3,
@@ -93,11 +96,111 @@ package body Test_Symbols is
               "empty bar image exposes one space byte");
       Assert (Img (Line_Double.Cross) = B3 (16#E2#, 16#95#, 16#AC#),
               "double cross is U+256C");
-      Assert (Img (Border_Thick.Vertical) = B3 (16#E2#, 16#94#, 16#83#),
+      Assert (Img (Border_Thick.Vertical_Left) = B3 (16#E2#, 16#94#, 16#83#),
               "thick vertical is U+2503");
       Assert (Img (Border_Plain.Top_Left) = B3 (16#E2#, 16#94#, 16#8C#),
               "plain top-left is U+250C");
    end Test_Border_Rounded_Bytes;
+
+   procedure Test_Border_Variants
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+   begin
+      Assert (Img (Border_Light_Double_Dashed.Horizontal_Top)
+              = B3 (16#E2#, 16#95#, 16#8C#),
+              "light double dashed horizontal is U+254C");
+      Assert (Img (Border_Light_Double_Dashed.Vertical_Right)
+              = B3 (16#E2#, 16#95#, 16#8E#),
+              "light double dashed vertical is U+254E");
+      Assert (Img (Border_Heavy_Double_Dashed.Horizontal_Bottom)
+              = B3 (16#E2#, 16#95#, 16#8D#),
+              "heavy double dashed horizontal is U+254D");
+      Assert (Img (Border_Heavy_Double_Dashed.Vertical_Left)
+              = B3 (16#E2#, 16#95#, 16#8F#),
+              "heavy double dashed vertical is U+254F");
+      Assert (Img (Border_Light_Triple_Dashed.Horizontal_Top)
+              = B3 (16#E2#, 16#94#, 16#84#)
+              and then Img (Border_Light_Triple_Dashed.Vertical_Left)
+                = B3 (16#E2#, 16#94#, 16#86#),
+              "light triple dashed uses U+2504 and U+2506");
+      Assert (Img (Border_Heavy_Triple_Dashed.Horizontal_Top)
+              = B3 (16#E2#, 16#94#, 16#85#)
+              and then Img (Border_Heavy_Triple_Dashed.Vertical_Left)
+                = B3 (16#E2#, 16#94#, 16#87#),
+              "heavy triple dashed uses U+2505 and U+2507");
+      Assert (Img (Border_Light_Quadruple_Dashed.Horizontal_Top)
+              = B3 (16#E2#, 16#94#, 16#88#)
+              and then Img (Border_Light_Quadruple_Dashed.Vertical_Left)
+                = B3 (16#E2#, 16#94#, 16#8A#),
+              "light quadruple dashed uses U+2508 and U+250A");
+      Assert (Img (Border_Heavy_Quadruple_Dashed.Horizontal_Top)
+              = B3 (16#E2#, 16#94#, 16#89#)
+              and then Img (Border_Heavy_Quadruple_Dashed.Vertical_Left)
+                = B3 (16#E2#, 16#94#, 16#8B#),
+              "heavy quadruple dashed uses U+2509 and U+250B");
+      Assert (Img (Border_Quadrant_Inside.Top_Left)
+              = B3 (16#E2#, 16#96#, 16#97#)
+              and then Img (Border_Quadrant_Inside.Top_Right)
+                = B3 (16#E2#, 16#96#, 16#96#)
+              and then Img (Border_Quadrant_Inside.Bottom_Left)
+                = B3 (16#E2#, 16#96#, 16#9D#)
+              and then Img (Border_Quadrant_Inside.Bottom_Right)
+                = B3 (16#E2#, 16#96#, 16#98#),
+              "quadrant inside corners are ▗ ▖ ▝ ▘");
+      Assert (Img (Border_Quadrant_Inside.Vertical_Left)
+              = B3 (16#E2#, 16#96#, 16#90#)
+              and then Img (Border_Quadrant_Inside.Vertical_Right)
+                = B3 (16#E2#, 16#96#, 16#8C#)
+              and then Img (Border_Quadrant_Inside.Horizontal_Top)
+                = B3 (16#E2#, 16#96#, 16#84#)
+              and then Img (Border_Quadrant_Inside.Horizontal_Bottom)
+                = B3 (16#E2#, 16#96#, 16#80#),
+              "quadrant inside sides are ▌ ▐ ▀ ▄ reversed");
+      Assert (Img (Border_Quadrant_Outside.Top_Left)
+              = B3 (16#E2#, 16#96#, 16#9B#)
+              and then Img (Border_Quadrant_Outside.Top_Right)
+                = B3 (16#E2#, 16#96#, 16#9C#)
+              and then Img (Border_Quadrant_Outside.Bottom_Left)
+                = B3 (16#E2#, 16#96#, 16#99#)
+              and then Img (Border_Quadrant_Outside.Bottom_Right)
+                = B3 (16#E2#, 16#96#, 16#9F#),
+              "quadrant outside corners are ▛ ▜ ▙ ▟");
+      Assert (Img (Border_Quadrant_Outside.Vertical_Left)
+              = B3 (16#E2#, 16#96#, 16#8C#)
+              and then Img (Border_Quadrant_Outside.Vertical_Right)
+                = B3 (16#E2#, 16#96#, 16#90#)
+              and then Img (Border_Quadrant_Outside.Horizontal_Top)
+                = B3 (16#E2#, 16#96#, 16#80#)
+              and then Img (Border_Quadrant_Outside.Horizontal_Bottom)
+                = B3 (16#E2#, 16#96#, 16#84#),
+              "quadrant outside sides are ▌ ▐ ▀ ▄");
+      Assert (Img (Border_One_Eighth_Wide.Horizontal_Top)
+              = B3 (16#E2#, 16#96#, 16#81#)
+              and then Img (Border_One_Eighth_Tall.Horizontal_Bottom)
+                = B3 (16#E2#, 16#96#, 16#81#),
+              "one-eighth borders use lower/upper eighth blocks");
+      Assert (Img (Border_Proportional_Wide.Vertical_Left)
+              = B3 (16#E2#, 16#96#, 16#88#)
+              and then Img (Border_Proportional_Tall.Horizontal_Top)
+                = B3 (16#E2#, 16#96#, 16#80#),
+              "proportional borders use full and half blocks");
+      Assert (Img (Border_Full.Horizontal_Bottom)
+              = B3 (16#E2#, 16#96#, 16#88#),
+              "full border uses U+2588");
+      Assert (Img (Border_Empty.Top_Left) = " "
+              and then Img (Border_Empty.Vertical_Right) = " ",
+              "empty border uses spaces");
+      Assert (Img (Line_Light_Double_Dashed.Horizontal)
+              = B3 (16#E2#, 16#95#, 16#8C#)
+              and then Img (Line_Heavy_Quadruple_Dashed.Cross)
+                = B3 (16#E2#, 16#95#, 16#8B#),
+              "dashed line sets expose dashed segments and thick corners");
+      Assert (Img (Block_Full) = B3 (16#E2#, 16#96#, 16#88#)
+              and then Img (Block_Half) = B3 (16#E2#, 16#96#, 16#8C#)
+              and then Img (Block_One_Eighth) = B3 (16#E2#, 16#96#, 16#8F#),
+              "named block glyphs match ratatui symbols::block");
+   end Test_Border_Variants;
 
    procedure Test_Bars_And_Lines
      (T : in out AUnit.Test_Cases.Test_Case'Class)
@@ -110,8 +213,8 @@ package body Test_Symbols is
               "eighth bar level 8 is full block U+2588");
       Assert (Img (Bar_Eighth (1)) = B3 (16#E2#, 16#96#, 16#81#),
               "eighth bar level 1 is U+2581");
-      Assert (Img (Bar_Half) = B3 (16#E2#, 16#96#, 16#8C#),
-              "half bar is left half block U+258C");
+      Assert (Img (Bar_Half) = B3 (16#E2#, 16#96#, 16#84#),
+              "half bar is lower half block U+2584");
       Assert (Img (Bar_Nine_Levels.Full) = Img (Bar_Eighth (8))
               and then Img (Bar_Nine_Levels.Empty) = " ",
               "nine-level set spans empty to full");

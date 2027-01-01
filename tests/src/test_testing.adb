@@ -233,32 +233,36 @@ package body Test_Testing is
         Tui.Text.To_Line ("clipped span", Style => Green_Style);
       Box_Glyphs : constant String :=
         Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Top_Left)
-        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Horizontal)
+        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Horizontal_Top)
         & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Top_Right)
-        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Vertical)
+        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Vertical_Right)
         & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Bottom_Left)
-        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Horizontal)
+        & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Horizontal_Bottom)
         & Tui.Symbols.Img (Tui.Symbols.Border_Rounded.Bottom_Right);
    begin
       Put_Glyph (B, X0, Y0, Tui.Symbols.Border_Rounded.Top_Left,
                  Border_Style);
       for I in 1 .. W - 2 loop
-         Put_Glyph (B, X0 + I, Y0, Tui.Symbols.Border_Rounded.Horizontal,
+         Put_Glyph (B, X0 + I, Y0,
+                    Tui.Symbols.Border_Rounded.Horizontal_Top,
                     Border_Style);
       end loop;
       Put_Glyph (B, X0 + W - 1, Y0, Tui.Symbols.Border_Rounded.Top_Right,
                  Border_Style);
       for I in 1 .. H - 2 loop
-         Put_Glyph (B, X0, Y0 + I, Tui.Symbols.Border_Rounded.Vertical,
+         Put_Glyph (B, X0, Y0 + I,
+                    Tui.Symbols.Border_Rounded.Vertical_Left,
                     Border_Style);
          Put_Glyph (B, X0 + W - 1, Y0 + I,
-                    Tui.Symbols.Border_Rounded.Vertical, Border_Style);
+                    Tui.Symbols.Border_Rounded.Vertical_Right,
+                    Border_Style);
       end loop;
       Put_Glyph (B, X0, Y0 + H - 1,
                  Tui.Symbols.Border_Rounded.Bottom_Left, Border_Style);
       for I in 1 .. W - 2 loop
          Put_Glyph (B, X0 + I, Y0 + H - 1,
-                    Tui.Symbols.Border_Rounded.Horizontal, Border_Style);
+                    Tui.Symbols.Border_Rounded.Horizontal_Bottom,
+                    Border_Style);
       end loop;
       Put_Glyph (B, X0 + W - 1, Y0 + H - 1,
                  Tui.Symbols.Border_Rounded.Bottom_Right, Border_Style);

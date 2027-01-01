@@ -329,7 +329,7 @@ package body Test_Sparkline is
               "bar cells carry base style");
       Assert (Sym (Tui.Buffer.Get (Buf, 11, 4))
               = Tui.Symbols.Img
-                (Tui.Symbols.Border_Rounded.Vertical),
+                (Tui.Symbols.Border_Rounded.Vertical_Right),
               "block right border preserved");
       Assert (Sym (Tui.Buffer.Get (Buf, 11, 6))
               = Tui.Symbols.Img

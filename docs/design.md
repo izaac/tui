@@ -155,8 +155,14 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   length, position, viewport length, Prev/Next/First/Last, Scroll with Scroll_Direction).
   List_State, Table_State and Scrollbar_State are consumed by List, Table and Scrollbar. Landed
   children: `Tui.Widgets.Clear` (resets the buffer intersection), `Tui.Widgets.Block` (private
-  record with `Make`/`Set_*` builders, Plain/Rounded/Double/Thick borders, sides, top/bottom titles,
-  padding, styles, `Inner`, `Has_Border`, `Render`) and `Tui.Widgets.Paragraph` (private record with
+  record with `Make`/`Set_*` builders, `Border_Kind` None/Plain/Rounded/Double/Thick plus six dashed
+  kinds, Quadrant_Inside/Outside and Custom with `Border_Set`/`Set_Border_Set`, directional 8-field
+  `Tui.Symbols.Border_Set` constants including quadrant, one-eighth, proportional, full and empty
+  sets, sides, styled top/bottom titles as `Tui.Text.Line` with per-side alignment
+  (`Set_Top_Title_Align`/`Set_Bottom_Title_Align`, String and Line title setters, `Title_Style`
+  patched under line and span styles, display-width alignment and clipped wide/combining glyphs),
+  padding, styles, `Inner`, `Has_Border`, `Render`; border sides use directional glyphs and corners
+  keep TL/TR/BL/BR order for degenerate areas) and `Tui.Widgets.Paragraph` (private record with
   `Make`/`Set_*` builders: Content, base Style, optional Block defaulting to
   `Block.Make (Kind => None)`, Wrap_Mode, alignment override, Scroll_Row/Scroll_Col. Render draws
   the block when it has a border, computes `Block.Inner (Area, block)`, clears the content area to
@@ -241,8 +247,10 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   (`Resolve_Bounds`, `Render_Dataset`), each with a clear comment; no package-wide suppression
   remains.
 - `TUI.Symbols`: Preelaborate pure constants: `UTF8` helper, fixed 3-byte `Glyph` (`Glyph_Of`,
-  `Img`), border sets (plain, rounded, double, thick), line sets (normal, rounded, double, thick),
-  bar sets (full, half, empty, eight-level, nine-level, three-level), and scrollbar sets (Vertical,
+  `Img`), 8-field directional border sets (Plain, Rounded, Double, Thick, six dashed sets,
+  Quadrant_Inside, Quadrant_Outside, One_Eighth_Wide/Tall, Proportional_Wide/Tall, Full, Empty),
+  line sets (Normal, Rounded, Double, Thick, six dashed sets), named block glyph constants, bar sets
+  (Full, Half lower block, Empty, Eighth, Nine_Levels, Three_Levels), and scrollbar sets (Vertical,
   Horizontal, Double_Vertical, Double_Horizontal). `Tui.Canvas` provides the marker raster (Braille,
   Block, Bar, Dot, HalfBlock, Quadrant), clipped Bresenham lines, rectangle and circle
   outlines/fills, and bounds-safe cell glyphs.

@@ -52,20 +52,26 @@ package Tui.Symbols is
    --  Empty glyph: a single space byte.
    Empty_Glyph : constant Glyph := (Text => "   ", Len => 1);
 
-   --  Glyphs for drawing a rectangular block border.
+   --  Glyphs for drawing a rectangular block border. Directional side
+   --  fields mirror ratatui symbols::border::Set so asymmetric sets such
+   --  as quadrants and custom sets are represented exactly.
    --  @field Top_Left Top-left corner glyph.
    --  @field Top_Right Top-right corner glyph.
    --  @field Bottom_Left Bottom-left corner glyph.
    --  @field Bottom_Right Bottom-right corner glyph.
-   --  @field Horizontal Horizontal border glyph.
-   --  @field Vertical Vertical border glyph.
+   --  @field Vertical_Left Left vertical side glyph.
+   --  @field Vertical_Right Right vertical side glyph.
+   --  @field Horizontal_Top Top horizontal side glyph.
+   --  @field Horizontal_Bottom Bottom horizontal side glyph.
    type Border_Set is record
-      Top_Left     : Glyph;
-      Top_Right    : Glyph;
-      Bottom_Left  : Glyph;
-      Bottom_Right : Glyph;
-      Horizontal   : Glyph;
-      Vertical     : Glyph;
+      Top_Left          : Glyph;
+      Top_Right         : Glyph;
+      Bottom_Left       : Glyph;
+      Bottom_Right      : Glyph;
+      Vertical_Left     : Glyph;
+      Vertical_Right    : Glyph;
+      Horizontal_Top    : Glyph;
+      Horizontal_Bottom : Glyph;
    end record;
 
    --  Plain light box-drawing border set.
@@ -82,12 +88,18 @@ package Tui.Symbols is
       Bottom_Right => (Text =>
         [Character'Val (16#E2#), Character'Val (16#94#),
          Character'Val (16#98#)], Len => 3),
-      Horizontal => (Text =>
+      Vertical_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#82#)], Len => 3),
+      Vertical_Right => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#82#)], Len => 3),
+      Horizontal_Top => (Text =>
         [Character'Val (16#E2#), Character'Val (16#94#),
          Character'Val (16#80#)], Len => 3),
-      Vertical => (Text =>
+      Horizontal_Bottom => (Text =>
         [Character'Val (16#E2#), Character'Val (16#94#),
-         Character'Val (16#82#)], Len => 3));
+         Character'Val (16#80#)], Len => 3));
 
    --  Rounded-corner box-drawing border set.
    Border_Rounded : constant Border_Set :=
@@ -103,12 +115,18 @@ package Tui.Symbols is
       Bottom_Right => (Text =>
         [Character'Val (16#E2#), Character'Val (16#95#),
          Character'Val (16#AF#)], Len => 3),
-      Horizontal => (Text =>
+      Vertical_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#82#)], Len => 3),
+      Vertical_Right => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#82#)], Len => 3),
+      Horizontal_Top => (Text =>
         [Character'Val (16#E2#), Character'Val (16#94#),
          Character'Val (16#80#)], Len => 3),
-      Vertical => (Text =>
+      Horizontal_Bottom => (Text =>
         [Character'Val (16#E2#), Character'Val (16#94#),
-         Character'Val (16#82#)], Len => 3));
+         Character'Val (16#80#)], Len => 3));
 
    --  Double-line box-drawing border set.
    Border_Double : constant Border_Set :=
@@ -124,12 +142,18 @@ package Tui.Symbols is
       Bottom_Right => (Text =>
         [Character'Val (16#E2#), Character'Val (16#95#),
          Character'Val (16#9D#)], Len => 3),
-      Horizontal => (Text =>
+      Vertical_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#95#),
+         Character'Val (16#91#)], Len => 3),
+      Vertical_Right => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#95#),
+         Character'Val (16#91#)], Len => 3),
+      Horizontal_Top => (Text =>
         [Character'Val (16#E2#), Character'Val (16#95#),
          Character'Val (16#90#)], Len => 3),
-      Vertical => (Text =>
+      Horizontal_Bottom => (Text =>
         [Character'Val (16#E2#), Character'Val (16#95#),
-         Character'Val (16#91#)], Len => 3));
+         Character'Val (16#90#)], Len => 3));
 
    --  Heavy box-drawing border set.
    Border_Thick : constant Border_Set :=
@@ -145,12 +169,382 @@ package Tui.Symbols is
       Bottom_Right => (Text =>
         [Character'Val (16#E2#), Character'Val (16#94#),
          Character'Val (16#9B#)], Len => 3),
-      Horizontal => (Text =>
+      Vertical_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#83#)], Len => 3),
+      Vertical_Right => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#83#)], Len => 3),
+      Horizontal_Top => (Text =>
         [Character'Val (16#E2#), Character'Val (16#94#),
          Character'Val (16#81#)], Len => 3),
-      Vertical => (Text =>
+      Horizontal_Bottom => (Text =>
         [Character'Val (16#E2#), Character'Val (16#94#),
-         Character'Val (16#83#)], Len => 3));
+         Character'Val (16#81#)], Len => 3));
+
+   --  Light double-dashed border set (plain corners, ╌ sides, ╎ verticals).
+   Border_Light_Double_Dashed : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#8C#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#90#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#94#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#98#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8E#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8E#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8C#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8C#)], Len => 3));
+
+   --  Heavy double-dashed border set (thick corners, ╍ sides, ╏ verticals).
+   Border_Heavy_Double_Dashed : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#8F#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#93#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#97#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#9B#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8F#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8F#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8D#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8D#)], Len => 3));
+
+   --  Light triple-dashed border set (plain corners, ┄ sides, ┆ verticals).
+   Border_Light_Triple_Dashed : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#8C#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#90#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#94#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#98#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#86#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#86#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#84#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#84#)], Len => 3));
+
+   --  Heavy triple-dashed border set (thick corners, ┅ sides, ┇ verticals).
+   Border_Heavy_Triple_Dashed : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#8F#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#93#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#97#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#9B#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#87#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#87#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#85#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#85#)], Len => 3));
+
+   --  Light quadruple-dashed border set (plain corners, ┈ sides, ┊ verticals).
+   Border_Light_Quadruple_Dashed : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#8C#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#90#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#94#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#98#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8A#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8A#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#88#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#88#)], Len => 3));
+
+   --  Heavy quadruple-dashed border set (thick corners, ┉ sides, ┋ verticals).
+   Border_Heavy_Quadruple_Dashed : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#8F#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#93#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#97#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#9B#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8B#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8B#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#89#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#89#)], Len => 3));
+
+   --  Quadrant border drawn on the inside of a half block (ratatui
+   --  BorderType::QuadrantInside): ▗▄▖ corners, bottom half top/bottom.
+   Border_Quadrant_Inside : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#97#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#96#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#9D#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#98#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#90#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#8C#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#84#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#80#)], Len => 3));
+
+   --  Quadrant border drawn on the outside of a half block (ratatui
+   --  BorderType::QuadrantOutside): ▛▀▜ corners, top half top, outer halves.
+   Border_Quadrant_Outside : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#9B#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#9C#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#99#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#9F#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#8C#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#90#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#80#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#84#)], Len => 3));
+
+   --  Wide border using one-eighth blocks (ratatui ONE_EIGHTH_WIDE).
+   Border_One_Eighth_Wide : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#81#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#81#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#94#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#94#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#8F#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#95#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#81#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#94#)], Len => 3));
+
+   --  Tall border using one-eighth blocks (ratatui ONE_EIGHTH_TALL).
+   Border_One_Eighth_Tall : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#95#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#8F#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#95#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#8F#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#95#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#8F#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#94#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#81#)], Len => 3));
+
+   --  Wide proportional quadrant border set (ratatui PROPORTIONAL_WIDE).
+   Border_Proportional_Wide : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#84#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#84#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#80#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#80#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#84#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#80#)], Len => 3));
+
+   --  Tall proportional quadrant border set (ratatui PROPORTIONAL_TALL).
+   Border_Proportional_Tall : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#88#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#80#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#84#)], Len => 3));
+
+   --  Solid full-block border set (█ full block on every side).
+   Border_Full : constant Border_Set :=
+     (Top_Left => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#88#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Horizontal_Top => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3),
+      Horizontal_Bottom => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#96#),
+          Character'Val (16#88#)], Len => 3));
+
+   --  Empty blank border set: spaces keep the border geometry and style.
+   Border_Empty : constant Border_Set :=
+     (Top_Left => (Text => "   ", Len => 1),
+      Top_Right => (Text => "   ", Len => 1),
+      Bottom_Left => (Text => "   ", Len => 1),
+      Bottom_Right => (Text => "   ", Len => 1),
+      Vertical_Left => (Text => "   ", Len => 1),
+      Vertical_Right => (Text => "   ", Len => 1),
+      Horizontal_Top => (Text => "   ", Len => 1),
+      Horizontal_Bottom => (Text => "   ", Len => 1));
 
    --  Glyphs for drawing straight lines and junctions.
    --  @field Horizontal Horizontal line glyph.
@@ -322,16 +716,238 @@ package Tui.Symbols is
         [Character'Val (16#E2#), Character'Val (16#95#),
          Character'Val (16#8B#)], Len => 3));
 
+   --  Light double-dashed line set: normal corners and junctions with
+   --  ╌ horizontal and ╎ vertical segments.
+   Line_Light_Double_Dashed : constant Line_Set :=
+     (Horizontal => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#95#),
+         Character'Val (16#8C#)], Len => 3),
+      Vertical => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8E#)], Len => 3),
+      Top_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8C#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#90#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#94#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#98#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#9C#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#A4#)], Len => 3),
+      Horizontal_Down => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#AC#)], Len => 3),
+      Horizontal_Up => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#B4#)], Len => 3),
+      Cross => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#BC#)], Len => 3));
+
+   --  Heavy double-dashed line set: thick corners and junctions with
+   --  ╍ horizontal and ╏ vertical segments.
+   Line_Heavy_Double_Dashed : constant Line_Set :=
+     (Horizontal => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#95#),
+         Character'Val (16#8D#)], Len => 3),
+      Vertical => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8F#)], Len => 3),
+      Top_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8F#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#93#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#97#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#9B#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#A3#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#AB#)], Len => 3),
+      Horizontal_Down => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#B3#)], Len => 3),
+      Horizontal_Up => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#BB#)], Len => 3),
+      Cross => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8B#)], Len => 3));
+
+   --  Light triple-dashed line set: normal corners and junctions with
+   --  ┄ horizontal and ┆ vertical segments.
+   Line_Light_Triple_Dashed : constant Line_Set :=
+     (Horizontal => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#84#)], Len => 3),
+      Vertical => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#86#)], Len => 3),
+      Top_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8C#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#90#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#94#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#98#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#9C#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#A4#)], Len => 3),
+      Horizontal_Down => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#AC#)], Len => 3),
+      Horizontal_Up => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#B4#)], Len => 3),
+      Cross => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#BC#)], Len => 3));
+
+   --  Heavy triple-dashed line set: thick corners and junctions with
+   --  ┅ horizontal and ┇ vertical segments.
+   Line_Heavy_Triple_Dashed : constant Line_Set :=
+     (Horizontal => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#85#)], Len => 3),
+      Vertical => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#87#)], Len => 3),
+      Top_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8F#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#93#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#97#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#9B#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#A3#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#AB#)], Len => 3),
+      Horizontal_Down => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#B3#)], Len => 3),
+      Horizontal_Up => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#BB#)], Len => 3),
+      Cross => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8B#)], Len => 3));
+
+   --  Light quadruple-dashed line set: normal corners and junctions with
+   --  ┈ horizontal and ┊ vertical segments.
+   Line_Light_Quadruple_Dashed : constant Line_Set :=
+     (Horizontal => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#88#)], Len => 3),
+      Vertical => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8A#)], Len => 3),
+      Top_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8C#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#90#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#94#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#98#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#9C#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#A4#)], Len => 3),
+      Horizontal_Down => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#AC#)], Len => 3),
+      Horizontal_Up => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#B4#)], Len => 3),
+      Cross => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#BC#)], Len => 3));
+
+   --  Heavy quadruple-dashed line set: thick corners and junctions with
+   --  ┉ horizontal and ┋ vertical segments.
+   Line_Heavy_Quadruple_Dashed : constant Line_Set :=
+     (Horizontal => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#89#)], Len => 3),
+      Vertical => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8B#)], Len => 3),
+      Top_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#8F#)], Len => 3),
+      Top_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#93#)], Len => 3),
+      Bottom_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#97#)], Len => 3),
+      Bottom_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#9B#)], Len => 3),
+      Vertical_Right => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#A3#)], Len => 3),
+      Vertical_Left => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#AB#)], Len => 3),
+      Horizontal_Down => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#B3#)], Len => 3),
+      Horizontal_Up => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#94#),
+          Character'Val (16#BB#)], Len => 3),
+      Cross => (Text =>
+         [Character'Val (16#E2#), Character'Val (16#95#),
+          Character'Val (16#8B#)], Len => 3));
+
    --  Full block bar glyph.
    Bar_Full : constant Glyph :=
      (Text => [Character'Val (16#E2#), Character'Val (16#96#),
                Character'Val (16#88#)], Len => 3);
    --  Empty bar glyph (space).
    Bar_Empty : constant Glyph := (Text => "   ", Len => 1);
-   --  Half block bar glyph.
+   --  Half block bar glyph (lower half block, ratatui bar::HALF).
    Bar_Half : constant Glyph :=
      (Text => [Character'Val (16#E2#), Character'Val (16#96#),
-               Character'Val (16#8C#)], Len => 3);
+               Character'Val (16#84#)], Len => 3);
 
    --  Eighth-level bars: index 0 is empty, index 8 is full.
    type Bar_Array is array (0 .. 8) of Glyph;
@@ -414,7 +1030,9 @@ package Tui.Symbols is
          Character'Val (16#81#)], Len => 3),
       Empty => (Text => "   ", Len => 1));
 
-   --  Three bar levels (empty, half, full) mapped onto nine slots.
+   --  Three bar levels matching ratatui bar::THREE_LEVELS: full and
+   --  seven-eighths slots use full block, quarter slots use lower half,
+   --  one-eighth and empty slots are blank.
    Bar_Three_Levels : constant Bar_Set :=
      (Full => (Text =>
         [Character'Val (16#E2#), Character'Val (16#96#),
@@ -424,21 +1042,55 @@ package Tui.Symbols is
          Character'Val (16#88#)], Len => 3),
       Three_Quarter => (Text =>
         [Character'Val (16#E2#), Character'Val (16#96#),
-         Character'Val (16#88#)], Len => 3),
+         Character'Val (16#84#)], Len => 3),
       Five_Eighth => (Text =>
         [Character'Val (16#E2#), Character'Val (16#96#),
-         Character'Val (16#88#)], Len => 3),
+         Character'Val (16#84#)], Len => 3),
       Half => (Text =>
         [Character'Val (16#E2#), Character'Val (16#96#),
-         Character'Val (16#8C#)], Len => 3),
+         Character'Val (16#84#)], Len => 3),
       Three_Eighth => (Text =>
         [Character'Val (16#E2#), Character'Val (16#96#),
-         Character'Val (16#8C#)], Len => 3),
+         Character'Val (16#84#)], Len => 3),
       Quarter => (Text =>
         [Character'Val (16#E2#), Character'Val (16#96#),
-         Character'Val (16#8C#)], Len => 3),
+         Character'Val (16#84#)], Len => 3),
       Eighth => (Text => "   ", Len => 1),
       Empty => (Text => "   ", Len => 1));
+
+   --  Named block glyphs from full to one-eighth left block, matching
+   --  ratatui symbols::block constants.
+   Block_Full : constant Glyph := (Text =>
+      [Character'Val (16#E2#), Character'Val (16#96#),
+       Character'Val (16#88#)], Len => 3);
+   --  Seven-eighths left block glyph.
+   Block_Seven_Eighths : constant Glyph := (Text =>
+      [Character'Val (16#E2#), Character'Val (16#96#),
+       Character'Val (16#89#)], Len => 3);
+   --  Three-quarters left block glyph.
+   Block_Three_Quarters : constant Glyph := (Text =>
+      [Character'Val (16#E2#), Character'Val (16#96#),
+       Character'Val (16#8A#)], Len => 3);
+   --  Five-eighths left block glyph.
+   Block_Five_Eighths : constant Glyph := (Text =>
+      [Character'Val (16#E2#), Character'Val (16#96#),
+       Character'Val (16#8B#)], Len => 3);
+   --  Left half block glyph.
+   Block_Half : constant Glyph := (Text =>
+      [Character'Val (16#E2#), Character'Val (16#96#),
+       Character'Val (16#8C#)], Len => 3);
+   --  Three-eighths left block glyph.
+   Block_Three_Eighths : constant Glyph := (Text =>
+      [Character'Val (16#E2#), Character'Val (16#96#),
+       Character'Val (16#8D#)], Len => 3);
+   --  One-quarter left block glyph.
+   Block_One_Quarter : constant Glyph := (Text =>
+      [Character'Val (16#E2#), Character'Val (16#96#),
+       Character'Val (16#8E#)], Len => 3);
+   --  One-eighth left block glyph.
+   Block_One_Eighth : constant Glyph := (Text =>
+      [Character'Val (16#E2#), Character'Val (16#96#),
+       Character'Val (16#8F#)], Len => 3);
 
    --  Glyphs for a scrollbar: track, thumb, begin and end arrows. Matches
    --  ratatui symbols::scrollbar::Set.

@@ -771,10 +771,10 @@ package body Test_List is
               "title centered in top border");
       Assert (Sym (Tui.Buffer.Get (Buf, 0, 1))
               = Tui.Symbols.Img
-                (Tui.Symbols.Border_Rounded.Vertical)
+                (Tui.Symbols.Border_Rounded.Vertical_Left)
               and then Sym (Tui.Buffer.Get (Buf, 13, 1))
                 = Tui.Symbols.Img
-                  (Tui.Symbols.Border_Rounded.Vertical),
+                  (Tui.Symbols.Border_Rounded.Vertical_Left),
               "top padding row has side borders");
       Assert (Sym (Tui.Buffer.Get (Buf, 2, 2)) = " "
               and then Sym (Tui.Buffer.Get (Buf, 3, 2)) = " "
@@ -783,7 +783,7 @@ package body Test_List is
               and then Sym (Tui.Buffer.Get (Buf, 11, 2)) = " "
               and then Sym (Tui.Buffer.Get (Buf, 13, 2))
                 = Tui.Symbols.Img
-                  (Tui.Symbols.Border_Rounded.Vertical),
+                  (Tui.Symbols.Border_Rounded.Vertical_Left),
               "first item drawn inside padded inner area");
       Assert (Sym (Tui.Buffer.Get (Buf, 2, 3)) = ">"
               and then Sym (Tui.Buffer.Get (Buf, 4, 3)) = "T"

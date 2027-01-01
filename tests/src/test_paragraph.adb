@@ -350,7 +350,7 @@ package body Test_Paragraph is
                  and then Sym (Tui.Buffer.Get (BBuf, 3, 1)) = "c",
                  "block content clips to inner width");
          Assert (Sym (Tui.Buffer.Get (BBuf, 4, 1))
-                 = Tui.Symbols.Img (Tui.Symbols.Border_Plain.Vertical),
+                 = Tui.Symbols.Img (Tui.Symbols.Border_Plain.Vertical_Right),
                  "paragraph does not overwrite block right border");
       end;
    end Test_Scroll_And_Clip;

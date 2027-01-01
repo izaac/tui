@@ -243,7 +243,7 @@ package body Test_LineGauge is
               "unfilled cells use unfilled style patched over base");
       Assert (Sym (Tui.Buffer.Get (Buf, 17, 1))
               = Tui.Symbols.Img
-                (Tui.Symbols.Border_Rounded.Vertical),
+                (Tui.Symbols.Border_Rounded.Vertical_Right),
               "block right border preserved");
       Assert (Tui.Style.Has
                 (Tui.Buffer.Get (Buf, 0, 0).Style.Modifiers,

@@ -13,6 +13,12 @@ package Test_Block is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Border_Sets
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_New_Borders
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Custom_Border_Set
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Small_Areas
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Disabled_Sides
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Inner
@@ -21,8 +27,14 @@ package Test_Block is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Title_Clipping
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Titles_Per_Side
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Titles_Styled_UTF8
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Styles
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Snapshot
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Snapshot_Variants
      (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Block;

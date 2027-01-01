@@ -105,7 +105,8 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
   scroll)
 - Constraint layout solver (`Tui.Layout.Split`) with Length, Percentage, Min, Max, Ratio, Fill and
   all seven Flex modes
-- Widget interface with `Clear`, `Block` (borders, titles, padding, styles) and `Paragraph`
+- Widget interface with `Clear`, `Block` (plain/rounded/double/thick/dashed/quadrant/custom borders,
+  styled top/bottom titles with per-side alignment, padding, styles) and `Paragraph`
 - Non-stateful widgets: `Tabs`, `Gauge`, `LineGauge`, `Sparkline` and `Chart` (Scatter/Line/Bar/
   Area datasets, axes, labels, titles, legends, blocks, markers and styles), each with a block,
   styles and display-width clipping
@@ -117,7 +118,7 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
   `Scrollbar` widget with four orientations, symbol sets, optional arrows/track, styles and
   content-proportional thumb math that fills the track when all content is visible
 - `Tui.Canvas` marker rasters (Braille, Block, Bar, Dot, HalfBlock, Quadrant) with clipped line,
-  rectangle and circle shapes, plus `Tui.Symbols` scrollbar symbol sets
+  rectangle and circle shapes; `Tui.Symbols` border/line/bar/block/scrollbar symbol sets
 - ANSI backend with SGR colors, CUP moves, clear/clear-region sequences and tracked cursor position;
   per-OS POSIX termios with layouts verified against glibc and the macOS SDK
 - Terminal cursor position (persistent and per-frame, clamped), screen clear, automatic and explicit
@@ -140,7 +141,7 @@ local commands, and [tests/fuzz/README.md](tests/fuzz/README.md) for fuzzing.
 
 ## What is coming
 
-- Remaining symbol sets (quadrant/dashed borders, Sextant/Octant/Custom markers)
+- Remaining canvas markers (Sextant/Octant/Custom)
 - SPARK proofs for Buffer and Canvas cores
 - Full Unicode width data table and grapheme segmentation beyond the compact range table
 

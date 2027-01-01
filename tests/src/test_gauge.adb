@@ -289,7 +289,7 @@ package body Test_Gauge is
                  "gauge bar clipped to block inner width");
          Assert (Sym (Tui.Buffer.Get (BBuf, 15, 2))
                  = Tui.Symbols.Img
-                   (Tui.Symbols.Border_Rounded.Vertical),
+                   (Tui.Symbols.Border_Rounded.Vertical_Right),
                  "block right border preserved");
          Cell := Tui.Buffer.Get (BBuf, 2, 2);
          Assert (Cell.Style.Bg.Set
