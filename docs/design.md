@@ -106,38 +106,50 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   a request for one draw that overrides the persistent one. `Terminal.Clear` calls `Backend.Clear`,
   resets both buffers to blank cells and clears the cursor request. ANSI `Clear` emits
   `ESC[2J ESC[1;1H` and resets its tracked cursor to the origin.
-- `TUI.Layout`: solver (`Tui.Layout`, Preelaborate pure, no heap; SPARK candidate): `Direction`
+- `TUI.Layout`: solver (`Tui.Layout`, Preelaborate pure, no heap; SPARK core proved): `Direction`
   (Horizontal, Vertical), `Flex` (Legacy, Start, End_Align, Center, Space_Between, Space_Around,
   Space_Evenly; maps to ratatui Flex, `End_Align` is ratatui `End` since `End` is an Ada reserved
   word), `Constraint_Kind` (Length, Percentage, Min, Max, Ratio, Fill), public `Constraint` record
   with constructors `Length`, `Percentage` (0..100 precondition), `Min`, `Max`, `Ratio`, `Fill`,
-  `Constraint_Array`, `Rect_Array`, `Max_Constraints = 16`, and
-  `Split (Area, Constraints, Direction := Vertical, Spacing := 0, Flex_Mode := Legacy)`. Result
-  index `I` matches constraint `I` (bounds `1 .. N`); `N = 0` returns an empty array; `N > 16`
-  raises `Constraint_Error`. Main-axis total `L` is width for Horizontal and height for Vertical;
-  the perpendicular origin and extent stay full. `usable = max (0, L - Spacing*(N - 1))`. Initial
-  sizes from usable: Length = cells, Percentage = floor (usable*percent / 100), Ratio = floor
-  (usable*numerator / denominator), Min = cells, Max = cells, Fill = 0. A left-to-right pass
-  allocates min (desired, remaining usable), so later constraints get zero once exhausted. If
-  remaining > 0 and Fill constraints exist, each Fill gets floor (remaining*weight / total_weight),
-  then leftover cells go one each to the earliest Fill constraints in declaration order, leaving
-  zero leftover. Without Fill the unallocated remaining is the leftover. Flex places leftover:
-  `Legacy` (default, exact B1) appends it to the last segment; `Start` keeps it empty after the last
-  segment with the first segment at the origin; `End_Align` shifts all starts right/down by
-  leftover; `Center` shifts starts by floor (leftover / 2); `Space_Between` spreads leftover over
-  `N - 1` extra gaps (base = leftover div (N - 1), earliest leftover mod (N - 1) gaps get +1;
-  `N <= 1` acts like Start); `Space_Around` models 2N half-units (unit = leftover div 2N, rem =
-  leftover mod 2N, half-gap `i` = unit + (i < rem); leading = half-gap 0, between segment `i` and
-  `i + 1` = half-gaps `2i + 1` and `2i + 2` plus Spacing, trailing = half-gap `2N - 1`);
+  `Constraint_Array`, `Rect_Array`, `Max_Constraints = 16`,
+  `Split (Area, Constraints, Direction := Vertical, Spacing := 0, Flex_Mode := Legacy)`,
+  `Spacers (...)` returning the `N + 1` gap rects (leading, between, trailing, indexed
+  `1 .. N + 1`), and `Split_With_Spacers (...; Segments, Spacer_Rects)` mapping ratatui
+  `split_with_spacers`. Result index `I` matches constraint `I` (bounds `1 .. N`); `N = 0` returns
+  an empty segment array and one full-area spacer; `N > 16` raises `Constraint_Error`. Main-axis
+  total `L` is width for Horizontal and height for Vertical; the perpendicular origin and extent
+  stay full. `usable = max (0, L - Spacing*(N - 1))`. Relative targets use the full main axis `L`
+  (ratatui area, not usable): Percentage = round half-up `L*percent / 100`, Ratio = round half-up
+  `L*numerator / denominator`, capped at `L`; `Denom` is Positive so zero denominators are rejected
+  by the type instead of ratatui's `den.max(1)`. Priority passes over usable: Min lower bounds
+  (`Min >= cells`, declaration order, capped by remaining), then Length exact targets, then
+  Percentage, then Ratio, then Max preferred targets; Max also caps its segment against absorbing
+  leftover, and within a pass declaration order wins. Remaining space goes to the Fill group: Fill
+  weights are `Value` (zero directly in the record is zero weight beside positive weights; an
+  all-zero group splits equally), and for `Flex_Mode /= Legacy` Min constraints join the group with
+  weight 1 after their reserved lower bound (approximation: combined Min+Fill weights do not
+  renormalize around the Min floor as kasuari does). Group remainder cells go one each to the
+  earliest positive-weight group members in declaration order; zero-weight Fill is skipped. Without
+  a Fill group, `Legacy` leftover goes to the last declaration among the weakest preferred tier
+  present (Min/Max target, then Ratio, Percentage, Length), skipping Max segments at their upper cap
+  unless every segment is capped, then the last segment absorbs; other Flex modes place leftover:
+  `Start` keeps it empty after the last segment with the first at the origin; `End_Align` shifts
+  starts by leftover; `Center` shifts starts by floor (leftover / 2); `Space_Between` spreads
+  leftover over `N - 1` extra gaps (base = leftover div (N - 1), earliest leftover mod (N - 1) gaps
+  get +1; `N <= 1` acts like Start); `Space_Around` models 2N half-units (unit = leftover div 2N,
+  rem = leftover mod 2N, half-gap `i` = unit + (i < rem); leading = half-gap 0, between segment `i`
+  and `i + 1` = half-gaps `2i + 1` and `2i + 2` plus Spacing, trailing = half-gap `2N - 1`);
   `Space_Evenly` spreads leftover over `N + 1` gaps (base = leftover div (N + 1), earliest leftover
   mod (N + 1) gaps get +1; segment 1 starts after gap 0, later segments after size + Spacing + next
   gap). With leftover zero every Flex mode equals Start. Extra gaps add to Spacing; base starts
   begin at Area.X/Area.Y and advance by size + Spacing for every segment except the last, even when
   size is zero. Zero area or exhausted usable space yields zero-size rects with starts clamped to
-  the main-axis end (nonnegative coordinates, inside Area). Min and Max are still base size kinds,
-  not bounds on other constraints; bounds interpolation, priorities, Ratio edge-case parity with
-  kasuari, Margin helpers, and `areas`/`split_with_spacers` remain planned. Pure logic, SPARK
-  candidate.
+  the main-axis end (nonnegative coordinates, inside Area). Margins use `Tui.Geometry.Margin` with
+  `Inner`/`Outer` before `Split`; ratatui `Layout.margin` maps to `Inner` on the area. Remaining
+  deviations from kasuari (deterministic integer priority passes instead of weighted constraint
+  solving; equal-tier conflict and rounding tie-breaks; non-Legacy Min+Fill floor renormalization;
+  Ratio multiple over-subscription and Fill zero-weight epsilon) are documented in `docs/parity.md`.
+  Pure logic, SPARK core proved.
 - `TUI.Widgets`: `Widget` interface, `Render (Self; Area; B : in out Buffer)` plus a class-wide
   `Draw` helper; widgets draw into a buffer area and perform no terminal IO. `Widget_State` tagged
   null-record base for caller-owned state and `StatefulWidget` interface with

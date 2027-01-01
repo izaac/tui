@@ -125,8 +125,8 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
   resize with zero-size safety
 - Key input (`Tui.Input`): key event types and an allocation-free incremental UTF-8/escape decoder
   with headless tests
-- SPARK-proved Geometry, Style, Layout, Unicode and drawing arithmetic cores (437 total rows: 337
-  proved checks plus 100 flow rows, 0 unproved, 0 justified, no pragma Assume; proved in CI by the
+- SPARK-proved Geometry, Style, Layout, Unicode and drawing arithmetic cores (529 total rows: 423
+  proved checks plus 106 flow rows, 0 unproved, 0 justified, no pragma Assume; proved in CI by the
   Prove workflow and locally with `just prove` on Linux)
 - Headless AUnit tests plus the pty integration harness, green on macOS and Linux
 

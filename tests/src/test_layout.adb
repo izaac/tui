@@ -33,7 +33,7 @@ package body Test_Layout is
          "Ratio computes floor of usable fraction");
       Register_Routine
         (T, Test_Min_Max_Base'Access,
-         "Min and Max are base size constraints");
+         "Min and Max bounds and preferred sizes");
       Register_Routine
         (T, Test_Zero_Area'Access,
          "Zero area and spacing saturation");
@@ -67,6 +67,30 @@ package body Test_Layout is
       Register_Routine
         (T, Test_Flex_Spacing'Access,
          "Flex extra gaps add to Spacing");
+      Register_Routine
+        (T, Test_Priority_Order'Access,
+         "Constraint priority order and Max upper caps");
+      Register_Routine
+        (T, Test_Min_Max_Bounds_Nonlegacy'Access,
+         "Min and Max bounds under non-Legacy Flex");
+      Register_Routine
+        (T, Test_Percentage_Ratio_Rounding'Access,
+         "Percentage and Ratio half-up rounding and edges");
+      Register_Routine
+        (T, Test_Fill_Zero_Weights'Access,
+         "Fill weight zero and all-zero fallback");
+      Register_Routine
+        (T, Test_Legacy_Absorber_Priority'Access,
+         "Legacy leftover goes to weakest eligible constraint");
+      Register_Routine
+        (T, Test_Relative_Base_With_Spacing'Access,
+         "Percentage and Ratio use full main axis with Spacing");
+      Register_Routine
+        (T, Test_Min_Overflow_Bounds'Access,
+         "Min lower bounds saturate in declaration order");
+      Register_Routine
+        (T, Test_Spacers'Access,
+         "Spacers and Split_With_Spacers match segment gaps");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -509,4 +533,434 @@ package body Test_Layout is
       Assert (R_Ar (2) = (X => 0, Y => 9, Width => 10, Height => 2),
               "Space_Around between 3 + Spacing 2 starts at 9");
    end Test_Flex_Spacing;
+
+   procedure Test_Priority_Order
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Rect :=
+        (X => 0, Y => 0, Width => 100, Height => 1);
+      R_Len_Pct : constant Rect_Array :=
+        Split
+          (Area,
+           (Percentage (25), Length (25)),
+           Direction => Horizontal);
+      R_Min_Len : constant Rect_Array :=
+        Split
+          (Area,
+           (Min (10), Length (1000)),
+           Direction => Horizontal);
+      R_Len_Max : constant Rect_Array :=
+        Split
+          (Area,
+           (Length (25), Max (0)),
+           Direction => Horizontal);
+      R_Min : constant Rect_Array :=
+        Split
+          (Area,
+           (Min (25), Length (25), Max (25)),
+           Direction => Horizontal);
+      R_Max : constant Rect_Array :=
+        Split
+          (Area,
+           (Max (25), Length (25), Min (25)),
+           Direction => Horizontal);
+   begin
+      Assert (R_Len_Pct (1).Width = 75
+              and then R_Len_Pct (2).X = 75
+              and then R_Len_Pct (2).Width = 25,
+              "Length takes 25 before Percentage gets leftover");
+      Assert (R_Min_Len (1).Width = 10
+              and then R_Min_Len (2).X = 10
+              and then R_Min_Len (2).Width = 90,
+              "Min lower bound precedes Length");
+      Assert (R_Len_Max (1).Width = 100
+              and then R_Len_Max (1).X = 0
+              and then R_Len_Max (2).X = 100
+              and then R_Len_Max (2).Width = 0,
+              "Max upper bound sends leftover to first Length");
+      Assert (R_Min (1).Width = 50
+              and then R_Min (2).X = 50
+              and then R_Min (2).Width = 25
+              and then R_Min (3).X = 75
+              and then R_Min (3).Width = 25,
+              "Min absorbs leftover before Length");
+      Assert (R_Max (1).Width = 25
+              and then R_Max (2).X = 25
+              and then R_Max (2).Width = 25
+              and then R_Max (3).X = 50
+              and then R_Max (3).Width = 50,
+              "Min after Max still absorbs leftover");
+   end Test_Priority_Order;
+
+   procedure Test_Min_Max_Bounds_Nonlegacy
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Rect :=
+        (X => 0, Y => 0, Width => 100, Height => 1);
+      R_Min_Only : constant Rect_Array :=
+        Split
+          (Area, (1 => Min (50)),
+           Direction => Horizontal, Flex_Mode => Start);
+      R_Max_Only : constant Rect_Array :=
+        Split
+          (Area, (1 => Max (50)),
+           Direction => Horizontal, Flex_Mode => Start);
+      R_Min_Len : constant Rect_Array :=
+        Split
+          (Area, (Min (10), Length (10)),
+           Direction => Horizontal, Flex_Mode => Start);
+      R_All : constant Rect_Array :=
+        Split
+          (Area, (Min (25), Length (25), Max (25)),
+           Direction => Horizontal, Flex_Mode => Start);
+      R_Min_Max : constant Rect_Array :=
+        Split
+          (Area, (Min (10), Max (20)),
+           Direction => Horizontal, Flex_Mode => Start);
+   begin
+      Assert (R_Min_Only (1).Width = 100,
+              "Start Min grows to fill entire main axis");
+      Assert (R_Max_Only (1).Width = 50
+              and then R_Max_Only (1).X = 0,
+              "Start Max stays at its upper bound");
+      Assert (R_Min_Len (1).Width = 90
+              and then R_Min_Len (2).X = 90
+              and then R_Min_Len (2).Width = 10,
+              "Start Min grows around Length");
+      Assert (R_All (1).Width = 50
+              and then R_All (2).X = 50
+              and then R_All (2).Width = 25
+              and then R_All (3).X = 75
+              and then R_All (3).Width = 25,
+              "Start Min plus Length plus Max matches priorities");
+      Assert (R_Min_Max (1).Width = 80
+              and then R_Min_Max (2).X = 80
+              and then R_Min_Max (2).Width = 20,
+              "Start Min fills around Max preferred size");
+   end Test_Min_Max_Bounds_Nonlegacy;
+
+   procedure Test_Percentage_Ratio_Rounding
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area10 : constant Rect :=
+        (X => 0, Y => 0, Width => 10, Height => 1);
+      Area2 : constant Rect :=
+        (X => 0, Y => 0, Width => 2, Height => 1);
+      Area4 : constant Rect :=
+        (X => 0, Y => 0, Width => 4, Height => 1);
+      R_Ratio_Fill : constant Rect_Array :=
+        Split
+          (Area10, (Ratio (1, 4), Fill),
+           Direction => Horizontal);
+      R_Ratio_Pair : constant Rect_Array :=
+        Split
+          (Area10, (Ratio (1, 4), Ratio (1, 2)),
+           Direction => Horizontal);
+      R_Ratio_Big : constant Rect_Array :=
+        Split
+          (Area10, (1 => Ratio (3, 2)),
+           Direction => Horizontal, Flex_Mode => Start);
+      R_Ratio_Zero : constant Rect_Array :=
+        Split
+          (Area10, (Ratio (0, 1), Fill),
+           Direction => Horizontal);
+      R_Pct_Half : constant Rect_Array :=
+        Split
+          (Area2, (Percentage (25), Percentage (0)),
+           Direction => Horizontal);
+      R_Pct_Third : constant Rect_Array :=
+        Split
+          (Area4, (Percentage (33), Percentage (33)),
+           Direction => Horizontal);
+   begin
+      Assert (R_Ratio_Fill (1).Width = 3
+              and then R_Ratio_Fill (2).X = 3
+              and then R_Ratio_Fill (2).Width = 7,
+              "Ratio 1/4 of 10 rounds half-up to 3");
+      Assert (R_Ratio_Pair (1).Width = 3
+              and then R_Ratio_Pair (2).X = 3
+              and then R_Ratio_Pair (2).Width = 7,
+              "Ratio pair rounds targets then Legacy stretches last");
+      Assert (R_Ratio_Big (1).Width = 10,
+              "Ratio numerator above denominator clamps to area");
+      Assert (R_Ratio_Zero (1).Width = 0
+              and then R_Ratio_Zero (2).X = 0
+              and then R_Ratio_Zero (2).Width = 10,
+              "Ratio zero leaves all space to Fill");
+      Assert (R_Pct_Half (1).Width = 1
+              and then R_Pct_Half (2).X = 1
+              and then R_Pct_Half (2).Width = 1,
+              "Percentage 25 of 2 rounds half-up to 1");
+      Assert (R_Pct_Third (1).Width = 1
+              and then R_Pct_Third (2).X = 1
+              and then R_Pct_Third (2).Width = 3,
+              "Percentage 33 of 4 rounds to 1 and Legacy stretches");
+   end Test_Percentage_Ratio_Rounding;
+
+   procedure Test_Fill_Zero_Weights
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Zero_Fill : constant Constraint :=
+        (Kind => Fill, Value => 0, Denom => 1);
+      Area : constant Rect :=
+        (X => 0, Y => 0, Width => 100, Height => 1);
+      R_Mixed : constant Rect_Array :=
+        Split
+          (Area, (Zero_Fill, Fill (1), Zero_Fill),
+           Direction => Horizontal);
+      R_All_Zero : constant Rect_Array :=
+        Split
+          (Area, (Zero_Fill, Length (1), Zero_Fill),
+           Direction => Horizontal);
+      R_With_Min : constant Rect_Array :=
+        Split
+          (Area, (Zero_Fill, Min (20)),
+           Direction => Horizontal);
+      Area1 : constant Rect :=
+        (X => 0, Y => 0, Width => 1, Height => 1);
+      Area2 : constant Rect :=
+        (X => 0, Y => 0, Width => 2, Height => 1);
+      R_Odd : constant Rect_Array :=
+        Split
+          (Area1, (Zero_Fill, Fill (1), Fill (1)),
+           Direction => Horizontal);
+      R_Two_Rem : constant Rect_Array :=
+        Split
+          (Area2,
+           (Zero_Fill, Fill (1), Fill (1), Fill (1)),
+           Direction => Horizontal);
+      R_Len_Odd : constant Rect_Array :=
+        Split
+          (Area2,
+           (Length (1), Zero_Fill, Fill (1), Fill (1)),
+           Direction => Horizontal);
+   begin
+      Assert (R_Mixed (1).Width = 0
+              and then R_Mixed (2).X = 0
+              and then R_Mixed (2).Width = 100
+              and then R_Mixed (3).X = 100
+              and then R_Mixed (3).Width = 0,
+              "zero Fill weight gets no share beside positive weight");
+      Assert (R_All_Zero (1).Width = 50
+              and then R_All_Zero (2).X = 50
+              and then R_All_Zero (2).Width = 1
+              and then R_All_Zero (3).X = 51
+              and then R_All_Zero (3).Width = 49,
+              "all-zero Fills split equally with earliest remainder");
+      Assert (R_With_Min (1).Width = 80
+              and then R_With_Min (2).X = 80
+              and then R_With_Min (2).Width = 20,
+              "zero weight Fill still takes space left by Min");
+      Assert (R_Odd (1).Width = 0
+              and then R_Odd (2).X = 0
+              and then R_Odd (2).Width = 1
+              and then R_Odd (3).X = 1
+              and then R_Odd (3).Width = 0,
+              "odd remainder skips zero-weight Fill");
+      Assert (R_Two_Rem (1).Width = 0
+              and then R_Two_Rem (2).X = 0
+              and then R_Two_Rem (2).Width = 1
+              and then R_Two_Rem (3).X = 1
+              and then R_Two_Rem (3).Width = 1
+              and then R_Two_Rem (4).X = 2
+              and then R_Two_Rem (4).Width = 0,
+              "two remainder cells go to earliest positive Fills");
+      Assert (R_Len_Odd (1).Width = 1
+              and then R_Len_Odd (2).Width = 0
+              and then R_Len_Odd (3).X = 1
+              and then R_Len_Odd (3).Width = 1
+              and then R_Len_Odd (4).Width = 0,
+              "Length leaves odd remainder for positive Fill only");
+   end Test_Fill_Zero_Weights;
+
+   procedure Test_Legacy_Absorber_Priority
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Rect :=
+        (X => 0, Y => 0, Width => 100, Height => 1);
+      R_Ratio : constant Rect_Array :=
+        Split
+          (Area,
+           (Length (25), Ratio (1, 4), Percentage (25)),
+           Direction => Horizontal);
+      R_Max_Max : constant Rect_Array :=
+        Split
+          (Area, (Max (25), Max (25)),
+           Direction => Horizontal);
+      R_Len_Max : constant Rect_Array :=
+        Split
+          (Area, (Length (0), Max (10)),
+           Direction => Horizontal);
+      R_Max_Pct : constant Rect_Array :=
+        Split
+          (Area, (Max (0), Percentage (20)),
+           Direction => Horizontal);
+   begin
+      Assert (R_Ratio (1).Width = 25
+              and then R_Ratio (2).X = 25
+              and then R_Ratio (2).Width = 50
+              and then R_Ratio (3).X = 75
+              and then R_Ratio (3).Width = 25,
+              "Legacy leftover goes to weakest Ratio, not last");
+      Assert (R_Max_Max (1).Width = 25
+              and then R_Max_Max (2).X = 25
+              and then R_Max_Max (2).Width = 75,
+              "all Max at upper cap fall back to last segment");
+      Assert (R_Len_Max (1).Width = 90
+              and then R_Len_Max (1).X = 0
+              and then R_Len_Max (2).X = 90
+              and then R_Len_Max (2).Width = 10,
+              "capped Max is ineligible so earlier Length absorbs");
+      Assert (R_Max_Pct (1).Width = 0
+              and then R_Max_Pct (2).X = 0
+              and then R_Max_Pct (2).Width = 100,
+              "Max upper cap zero makes Percentage absorb leftover");
+   end Test_Legacy_Absorber_Priority;
+
+   procedure Test_Relative_Base_With_Spacing
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Rect :=
+        (X => 0, Y => 0, Width => 20, Height => 1);
+      R_Pct : constant Rect_Array :=
+        Split
+          (Area, (Percentage (25), Fill),
+           Direction => Horizontal, Spacing => 4);
+      R_Ratio : constant Rect_Array :=
+        Split
+          (Area, (Ratio (1, 4), Fill),
+           Direction => Horizontal, Spacing => 4);
+   begin
+      Assert (R_Pct (1).Width = 5
+              and then R_Pct (2).X = 9
+              and then R_Pct (2).Width = 11,
+              "Percentage uses full width 20, not usable 16");
+      Assert (R_Ratio (1).Width = 5
+              and then R_Ratio (2).X = 9
+              and then R_Ratio (2).Width = 11,
+              "Ratio uses full width 20, not usable 16");
+   end Test_Relative_Base_With_Spacing;
+
+   procedure Test_Min_Overflow_Bounds
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Rect :=
+        (X => 0, Y => 0, Width => 3, Height => 1);
+      R_Legacy : constant Rect_Array :=
+        Split
+          (Area, (Min (2), Min (2)),
+           Direction => Horizontal, Flex_Mode => Legacy);
+      R_Start : constant Rect_Array :=
+        Split
+          (Area, (Min (2), Min (2)),
+           Direction => Horizontal, Flex_Mode => Start);
+      Area100 : constant Rect :=
+        (X => 0, Y => 0, Width => 100, Height => 1);
+      R_Len_Min : constant Rect_Array :=
+        Split
+          (Area100, (Min (20), Length (1), Length (100)),
+           Direction => Horizontal, Flex_Mode => Start);
+   begin
+      Assert (R_Legacy (1).Width = 2
+              and then R_Legacy (2).X = 2
+              and then R_Legacy (2).Width = 1,
+              "Min bounds saturate left to right under Legacy");
+      Assert (R_Start (1).Width = 2
+              and then R_Start (2).X = 2
+              and then R_Start (2).Width = 1,
+              "Min bounds saturate left to right under Start");
+      Assert (R_Len_Min (1).Width = 20
+              and then R_Len_Min (2).X = 20
+              and then R_Len_Min (2).Width = 1
+              and then R_Len_Min (3).X = 21
+              and then R_Len_Min (3).Width = 79,
+              "Min precedes Length and short Length fits before long");
+   end Test_Min_Overflow_Bounds;
+
+   procedure Test_Spacers
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Rect :=
+        (X => 0, Y => 0, Width => 100, Height => 1);
+      C : constant Constraint_Array := (Length (10), Length (10));
+      S_Leg : constant Rect_Array :=
+        Spacers (Area, C, Direction => Horizontal, Flex_Mode => Legacy);
+      S_Start : constant Rect_Array :=
+        Spacers (Area, C, Direction => Horizontal, Flex_Mode => Start);
+      S_Center : constant Rect_Array :=
+        Spacers (Area, C, Direction => Horizontal, Flex_Mode => Center);
+      S_Between : constant Rect_Array :=
+        Spacers
+          (Area, C, Direction => Horizontal,
+           Flex_Mode => Space_Between);
+      S_Around : constant Rect_Array :=
+        Spacers
+          (Area, C, Direction => Horizontal,
+           Flex_Mode => Space_Around);
+      S_End : constant Rect_Array :=
+        Spacers
+          (Area, C, Direction => Horizontal, Spacing => 5,
+           Flex_Mode => End_Align);
+      Empty : constant Constraint_Array (1 .. 0) :=
+        [others => (Kind => Length, Value => 0, Denom => 1)];
+      S_Empty : constant Rect_Array := Spacers (Area, Empty);
+      Seg_Out : Rect_Array (1 .. 2);
+      Sp_Out : Rect_Array (1 .. 3);
+   begin
+      Split_With_Spacers
+        (Area, C, Direction => Horizontal, Flex_Mode => Start,
+         Segments => Seg_Out, Spacer_Rects => Sp_Out);
+      Assert (S_Leg'Length = 3, "N + 1 spacers");
+      Assert (S_Leg (1).X = 0 and then S_Leg (1).Width = 0
+              and then S_Leg (2).X = 10
+              and then S_Leg (2).Width = 0
+              and then S_Leg (3).X = 100
+              and then S_Leg (3).Width = 0,
+              "Legacy spacers are empty gaps at boundaries");
+      Assert (S_Start (1).X = 0 and then S_Start (1).Width = 0
+              and then S_Start (2).X = 10 and then S_Start (2).Width = 0
+              and then S_Start (3).X = 20
+              and then S_Start (3).Width = 80,
+              "Start trailing spacer takes leftover");
+      Assert (S_Center (1).X = 0 and then S_Center (1).Width = 40
+              and then S_Center (2).X = 50
+              and then S_Center (2).Width = 0
+              and then S_Center (3).X = 60
+              and then S_Center (3).Width = 40,
+              "Center splits leftover into leading and trailing spacers");
+      Assert (S_Between (2).X = 10
+              and then S_Between (2).Width = 80
+              and then S_Between (1).Width = 0
+              and then S_Between (3).Width = 0,
+              "Space_Between puts leftover in middle spacer");
+      Assert (S_Around (1).Width = 20
+              and then S_Around (2).X = 30
+              and then S_Around (2).Width = 40
+              and then S_Around (3).X = 80
+              and then S_Around (3).Width = 20,
+              "Space_Around half gaps form spacers");
+      Assert (S_End (1).Width = 75
+              and then S_End (2).X = 85
+              and then S_End (2).Width = 5
+              and then S_End (3).X = 100
+              and then S_End (3).Width = 0,
+              "End_Align leading spacer plus Spacing gap");
+      Assert (S_Empty'Length = 1
+              and then S_Empty (1) = Area,
+              "zero constraints yields one full-area spacer");
+      Assert (Seg_Out (1) = (X => 0, Y => 0, Width => 10, Height => 1)
+              and then Seg_Out (2) = (X => 10, Y => 0, Width => 10,
+                                      Height => 1),
+              "Split_With_Spacers returns segments");
+      Assert (Sp_Out = S_Start,
+              "Split_With_Spacers spacers match Spacers");
+   end Test_Spacers;
 end Test_Layout;

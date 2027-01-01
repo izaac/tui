@@ -648,8 +648,8 @@ package body Test_Table is
          Area := (X => 0, Y => 0, Width => 12, Height => 1);
          Buf := Tui.Buffer.Create (Area);
          Tui.Widgets.Draw (Tbl, Area, Buf);
-         Assert (Tui.Testing.To_Text (Buf) = "aaa bbbbb" & LF,
-                 "Min and Max constraints split columns");
+         Assert (Tui.Testing.To_Text (Buf) = "aaa    bbbbb" & LF,
+                 "Min fills around Max under Start Flex");
       end;
       declare
          W : constant Tui.Layout.Constraint_Array :=

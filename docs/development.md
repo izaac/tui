@@ -92,12 +92,13 @@ SPARK proofs cover the pure cores listed in `prove.gpr`: `Tui.Geometry`, `Tui.St
 `pragma SPARK_Mode (On)` in spec and body. Geometry carries arithmetic preconditions for overflow
 freedom (`Right`, `Bottom`, `Area`, `Contains`, `Inner`, `Outer`). Style proves `Patch` plus the
 modifier `"or"` postcondition with a loop invariant in the body. Layout proves the solver core
-`Split_Impl` (138 checks), `Mul_Div_Clamped` (5 checks) and `Fill_Weight` (1 check): all 64-bit
-intermediates are bounded, fill distribution stays within remaining usable space, segment sizes and
-starts stay inside `Area`, and the flex placement loops carry loop invariants. `Tui.Unicode` proves
-UTF-8 decode range safety, width table postconditions, and `Display_Width` with loop invariants and
-a decreases variant; its public length precondition `S'Length <= Natural'Last / 2` keeps the Natural
-width sum overflow-free.
+`Split_Impl` (211 checks), `Mul_Div_Clamped` (5 checks), `Round_Div_Clamped` (11 checks),
+`Group_Weight` (1 check), `Effective_Weight` (1 check) and `Tier` (1 check): all 64-bit
+intermediates are bounded, priority passes stay within usable space, fill distribution stays within
+remaining usable space, segment sizes and starts stay inside `Area`, and the flex placement loops
+carry loop invariants. `Tui.Unicode` proves UTF-8 decode range safety, width table postconditions,
+and `Display_Width` with loop invariants and a decreases variant; its public length precondition
+`S'Length <= Natural'Last / 2` keeps the Natural width sum overflow-free.
 
 The drawing arithmetic helpers are proved and called by the widgets with identical behavior:
 `Tui.Scrollbar_Math` proves saturating `Mul_Div`, `Thumb_Length` clamped to `1 .. Track` and
@@ -110,12 +111,13 @@ centered label width/offset (15 proof checks). `Tui.Sparkline_Math` proves floor
 clamped to `1 .. 8`, visible count and direction index mapping (8 proof checks). The integer helpers
 total 101 proof checks; the widget wrappers keep their non-SPARK heap, string and float handling.
 
-The current `gnatprove -P prove.gpr --level=2` run reports 437 total rows (101 new over the previous
-285: 337 prover results: 240 run-time checks, 50 assertions, 46 functional contracts and 1
-termination check proved; plus 100 flow results: 41 initialization and 59 termination flow), all
-proved, 0 unproved, 0 justified and no `pragma Assume`. Unicode adds 65 rows (51 proof checks plus
-14 flow/termination checks) over its earlier 220 baseline; the drawing arithmetic helpers add 152
-rows (101 proof checks plus 51 flow rows) over the previous 285.
+The current `gnatprove -P prove.gpr --level=2` run reports 529 total rows (92 new over the previous
+437: 423 prover results: 287 run-time checks, 86 assertions, 49 functional contracts and 1
+termination check proved; plus 106 flow results: 43 initialization and 63 termination flow), all
+proved, 0 unproved, 0 justified and no `pragma Assume`. Layout adds 86 checks to 230 (Split_Impl
+211, Mul_Div_Clamped 5, Round_Div_Clamped 11, Group_Weight 1, Effective_Weight 1, Tier 1). Unicode
+adds 65 rows (51 proof checks plus 14 flow/termination checks) over its earlier 220 baseline; the
+drawing arithmetic helpers add 152 rows (101 proof checks plus 51 flow rows) over the previous 285.
 
 Layout contracts added for proof and overflow freedom: `Split` requires `Area.X + Area.Width` and
 `Area.Y + Area.Height` to fit in `Coordinate`, and `Constraints` bounds to lie in `Positive`.
@@ -123,10 +125,12 @@ Split's documented `Constraint_Error` when `Constraints'Length > Max_Constraints
 public `Split` wrapper, which is `SPARK_Mode => Off` because GNAT 15 does not allow
 `Exceptional_Cases` on functions and explicit raises in SPARK functions become unproved "unexpected
 exception" obligations. The wrapper checks the count and calls the proved `Split_Impl`, whose
-additional precondition bounds `Constraints'Length` by `Max_Constraints`. Behavior, API results and
-the constraint cap are unchanged. `Mul_Div_Clamped` uses the fact that its operands are bounded by
-`Natural'Last` (product below `2**62`) to compute the same floor-and-saturate result directly,
-avoiding the hard-to-prove bit-serial loop.
+additional precondition bounds `Constraints'Length` by `Max_Constraints`. Public `Spacers` and
+`Split_With_Spacers` wrappers plus the `Spacers_For` gap derivation over segment rects stay
+`SPARK_Mode => Off` for the same guards and saturating spacer bounds. `Mul_Div_Clamped` and
+`Round_Div_Clamped` use the fact that their operands are bounded by `Natural'Last` (product below
+`2**62`) to compute floor and half-up division directly; `Round_Div_Clamped` doubles the remainder
+instead of adding half to the product so no extra overflow proof is needed.
 
 `Tui.Buffer`, the `Tui.Canvas` owner, `Tui.Text`, `Tui.Wrap`, `Tui.Widgets.List`,
 `Tui.Widgets.Table` and the remaining widget float/string rendering were evaluated and remain

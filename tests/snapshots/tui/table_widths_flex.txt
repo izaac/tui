@@ -1,5 +1,5 @@
-ID       Name       Share        Not
-1        web        50%          pro
-2        db         25%          sta
-3        cache      25%          dev
+ID   Name    Share     Note
+1    web     50%       prod
+2    db      25%       staging
+3    cache   25%       dev
 

@@ -47,4 +47,20 @@ package Test_Layout is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Flex_Spacing
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Priority_Order
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Min_Max_Bounds_Nonlegacy
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Percentage_Ratio_Rounding
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fill_Zero_Weights
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Legacy_Absorber_Priority
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Relative_Base_With_Spacing
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Min_Overflow_Bounds
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Spacers
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Layout;

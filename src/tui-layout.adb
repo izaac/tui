@@ -60,12 +60,151 @@ package body Tui.Layout is
       return Q;
    end Mul_Div_Clamped;
 
-   --  A Fill whose public Value is zero is treated as weight 1.
-   function Fill_Weight (C : Constraint) return Long_Nat is
-     (if C.Value = 0 then 1 else Long_Nat (C.Value))
-   with Post =>
-     Fill_Weight'Result >= 1
-     and then Fill_Weight'Result <= Natural_Max;
+   --  round half-up (A * B / C), saturated at Cap. Same overflow bounds
+   --  as Mul_Div_Clamped plus C bounded by Natural'Last so the doubled
+   --  remainder cannot overflow.
+   function Round_Div_Clamped
+     (A, B, C, Cap : Long_Nat) return Long_Nat
+   with Pre =>
+     A <= Natural_Max
+     and then B <= Natural_Max
+     and then C >= 1
+     and then C <= Natural_Max
+     and then Cap <= Natural_Max,
+     Post => Round_Div_Clamped'Result <= Cap;
+
+   function Round_Div_Clamped
+     (A, B, C, Cap : Long_Nat) return Long_Nat
+   is
+      P : Long_Nat;
+      Q : Long_Nat;
+      R : Long_Nat;
+   begin
+      if A = 0 or else B = 0 or else Cap = 0 then
+         return 0;
+      end if;
+      pragma Assert (A * B <= Long_Nat'Last);
+      P := A * B;
+      Q := P / C;
+      R := P mod C;
+      if Q >= Cap then
+         return Cap;
+      end if;
+      pragma Assert (R <= Natural_Max);
+      pragma Assert (R + R <= Long_Nat'Last);
+      if R + R >= C then
+         Q := Q + 1;
+         if Q >= Cap then
+            return Cap;
+         end if;
+      end if;
+      return Q;
+   end Round_Div_Clamped;
+
+   --  Raw weight of a member of the Fill growth group: Fill uses its
+   --  Value (zero allowed directly in the record), Min uses weight 1.
+   function Group_Weight (C : Constraint) return Long_Nat is
+     (if C.Kind = Fill then Long_Nat (C.Value) else 1)
+     with Post => Group_Weight'Result <= Natural_Max;
+
+   --  Effective weight after the all-zero Fill group fallback.
+   function Effective_Weight
+     (C        : Constraint;
+      All_Zero : Boolean) return Long_Nat
+   is
+     (if All_Zero then 1
+      elsif C.Kind = Fill then Long_Nat (C.Value)
+      else 1)
+     with Post => Effective_Weight'Result <= Natural_Max;
+
+   --  Legacy excess absorber rank: larger tier is weaker and absorbs
+   --  leftover first; ties go to the last declaration.
+   function Tier (C : Constraint) return Long_Nat is
+     (case C.Kind is
+         when Length     => 1,
+         when Percentage => 2,
+         when Ratio      => 3,
+         when Min | Max  => 4,
+         when Fill       => 5)
+     with Post => Tier'Result <= 5;
+
+   --  Fill group includes Fill always, and Min for non-Legacy Flex.
+   function In_Fill_Group
+     (C         : Constraint;
+      Flex_Mode : Flex) return Boolean
+   is
+     (C.Kind = Fill
+      or else (Flex_Mode /= Legacy and then C.Kind = Min));
+
+   function Spacers_For
+     (Area      : Rect;
+      Segments  : Rect_Array;
+      Direction : Tui.Layout.Direction) return Rect_Array
+   with SPARK_Mode => Off;
+
+   function Spacers_For
+     (Area      : Rect;
+      Segments  : Rect_Array;
+      Direction : Tui.Layout.Direction) return Rect_Array
+   is
+      pragma SPARK_Mode (Off);
+      N : constant Natural := Segments'Length;
+
+      function Main_Start (R : Rect) return Long_Nat is
+        (if Direction = Horizontal
+         then Long_Nat (R.X)
+         else Long_Nat (R.Y));
+
+      function Main_Size (R : Rect) return Long_Nat is
+        (if Direction = Horizontal
+         then Long_Nat (R.Width)
+         else Long_Nat (R.Height));
+
+      Area_Start : constant Long_Nat :=
+        Long_Nat (if Direction = Horizontal then Area.X else Area.Y);
+      Area_Len : constant Long_Nat :=
+        Long_Nat (if Direction = Horizontal then Area.Width else Area.Height);
+      Area_End : constant Long_Nat := Area_Start + Area_Len;
+   begin
+      return Result : Rect_Array (1 .. N + 1) do
+         for K in 0 .. N loop
+            declare
+               Prev_End : constant Long_Nat :=
+                 (if K = 0
+                  then Area_Start
+                  else Long_Nat'Min
+                    (Area_End,
+                     Main_Start (Segments (K))
+                       + Main_Size (Segments (K))));
+               Next_Start : constant Long_Nat :=
+                 (if K = N
+                  then Area_End
+                  else Long_Nat'Min
+                    (Area_End, Main_Start (Segments (K + 1))));
+               Start_Pos : constant Long_Nat :=
+                 Long_Nat'Min (Area_End, Prev_End);
+               End_Pos : constant Long_Nat :=
+                 Long_Nat'Min
+                   (Area_End, Long_Nat'Max (Start_Pos, Next_Start));
+               Size : constant Long_Nat := End_Pos - Start_Pos;
+            begin
+               if Direction = Horizontal then
+                  Result (K + 1) :=
+                    (X => Coordinate (Start_Pos),
+                     Y => Area.Y,
+                     Width => Coordinate (Size),
+                     Height => Area.Height);
+               else
+                  Result (K + 1) :=
+                    (X => Area.X,
+                     Y => Coordinate (Start_Pos),
+                     Width => Area.Width,
+                     Height => Coordinate (Size));
+               end if;
+            end;
+         end loop;
+      end return;
+   end Spacers_For;
 
    function Split_Impl
      (Area        : Rect;
@@ -110,7 +249,7 @@ package body Tui.Layout is
                Total_Sizes : Long_Nat := 0;
                Leftover : Long_Nat := 0;
             begin
-               --  Initial left-to-right allocation, capped by remaining.
+               --  Priority pass 1: Min lower bounds (Min >= cells).
                for I in 1 .. N loop
                   pragma Loop_Invariant (Total_Sizes <= Usable);
                   pragma Loop_Invariant
@@ -121,61 +260,167 @@ package body Tui.Layout is
                   declare
                      C : constant Constraint :=
                        Constraints (First + (I - 1));
-                     Desired : Long_Nat;
                   begin
-                     case C.Kind is
-                        when Length | Min | Max =>
-                           Desired := Long_Nat (C.Value);
-                        when Percentage =>
-                           Desired := Mul_Div_Clamped
-                             (Usable, Long_Nat (C.Value), 100, Usable);
-                        when Ratio =>
-                           Desired := Mul_Div_Clamped
-                             (Usable, Long_Nat (C.Value),
-                              Long_Nat (C.Denom), Usable);
-                        when Fill =>
-                           Desired := 0;
-                     end case;
-                     declare
-                        Alloc : constant Long_Nat :=
-                          (if Desired < Remaining
-                           then Desired else Remaining);
-                     begin
-                        Sizes (I) := Alloc;
-                        Total_Sizes := Total_Sizes + Alloc;
-                        Remaining := Remaining - Alloc;
-                     end;
+                     if C.Kind = Min then
+                        declare
+                           Desired : constant Long_Nat :=
+                             Long_Nat (C.Value);
+                           Alloc : constant Long_Nat :=
+                             Long_Nat'Min (Desired, Remaining);
+                        begin
+                           Sizes (I) := Alloc;
+                           Total_Sizes := Total_Sizes + Alloc;
+                           Remaining := Remaining - Alloc;
+                        end;
+                     end if;
+                  end;
+               end loop;
+
+               --  Priority pass 2: Length exact sizes.
+               for I in 1 .. N loop
+                  pragma Loop_Invariant (Total_Sizes <= Usable);
+                  pragma Loop_Invariant
+                    (Remaining = Usable - Total_Sizes);
+                  pragma Loop_Invariant
+                    (for all J in 1 .. N =>
+                       Sizes (J) <= Total_Sizes);
+                  declare
+                     C : constant Constraint :=
+                       Constraints (First + (I - 1));
+                  begin
+                     if C.Kind = Length then
+                        declare
+                           Desired : constant Long_Nat :=
+                             Long_Nat (C.Value);
+                           Alloc : constant Long_Nat :=
+                             Long_Nat'Min (Desired, Remaining);
+                        begin
+                           Sizes (I) := Alloc;
+                           Total_Sizes := Total_Sizes + Alloc;
+                           Remaining := Remaining - Alloc;
+                        end;
+                     end if;
+                  end;
+               end loop;
+
+               --  Priority pass 3: Percentage of full main axis L.
+               for I in 1 .. N loop
+                  pragma Loop_Invariant (Total_Sizes <= Usable);
+                  pragma Loop_Invariant
+                    (Remaining = Usable - Total_Sizes);
+                  pragma Loop_Invariant
+                    (for all J in 1 .. N =>
+                       Sizes (J) <= Total_Sizes);
+                  declare
+                     C : constant Constraint :=
+                       Constraints (First + (I - 1));
+                  begin
+                     if C.Kind = Percentage then
+                        declare
+                           Desired : constant Long_Nat :=
+                             Round_Div_Clamped
+                               (L, Long_Nat (C.Value), 100, L);
+                           Alloc : constant Long_Nat :=
+                             Long_Nat'Min (Desired, Remaining);
+                        begin
+                           Sizes (I) := Alloc;
+                           Total_Sizes := Total_Sizes + Alloc;
+                           Remaining := Remaining - Alloc;
+                        end;
+                     end if;
+                  end;
+               end loop;
+
+               --  Priority pass 4: Ratio of full main axis L.
+               for I in 1 .. N loop
+                  pragma Loop_Invariant (Total_Sizes <= Usable);
+                  pragma Loop_Invariant
+                    (Remaining = Usable - Total_Sizes);
+                  pragma Loop_Invariant
+                    (for all J in 1 .. N =>
+                       Sizes (J) <= Total_Sizes);
+                  declare
+                     C : constant Constraint :=
+                       Constraints (First + (I - 1));
+                  begin
+                     if C.Kind = Ratio then
+                        declare
+                           Desired : constant Long_Nat :=
+                             Round_Div_Clamped
+                               (L, Long_Nat (C.Value),
+                                Long_Nat (C.Denom), L);
+                           Alloc : constant Long_Nat :=
+                             Long_Nat'Min (Desired, Remaining);
+                        begin
+                           Sizes (I) := Alloc;
+                           Total_Sizes := Total_Sizes + Alloc;
+                           Remaining := Remaining - Alloc;
+                        end;
+                     end if;
+                  end;
+               end loop;
+
+               --  Priority pass 5: Max preferred sizes, after Length,
+               --  Percentage and Ratio.
+               for I in 1 .. N loop
+                  pragma Loop_Invariant (Total_Sizes <= Usable);
+                  pragma Loop_Invariant
+                    (Remaining = Usable - Total_Sizes);
+                  pragma Loop_Invariant
+                    (for all J in 1 .. N =>
+                       Sizes (J) <= Total_Sizes);
+                  declare
+                     C : constant Constraint :=
+                       Constraints (First + (I - 1));
+                  begin
+                     if C.Kind = Max then
+                        declare
+                           Desired : constant Long_Nat :=
+                             Long_Nat (C.Value);
+                           Alloc : constant Long_Nat :=
+                             Long_Nat'Min (Desired, Remaining);
+                        begin
+                           Sizes (I) := Alloc;
+                           Total_Sizes := Total_Sizes + Alloc;
+                           Remaining := Remaining - Alloc;
+                        end;
+                     end if;
                   end;
                end loop;
 
                if Remaining > 0 then
                   declare
-                     Fill_Count : Natural := 0;
+                     Group_Count : Natural := 0;
                      Total_Weight : Long_Nat := 0;
                   begin
                      for I in 1 .. N loop
-                        pragma Loop_Invariant (Fill_Count <= I);
-                        pragma Loop_Invariant
-                          (Total_Weight >= Long_Nat (Fill_Count));
+                        pragma Loop_Invariant (Group_Count <= I);
                         pragma Loop_Invariant
                           (Total_Weight <=
-                             Long_Nat (Fill_Count) * Natural_Max);
+                             Long_Nat (Group_Count) * Natural_Max);
                         declare
                            C : constant Constraint :=
                              Constraints (First + (I - 1));
                         begin
-                           if C.Kind = Fill then
-                              Fill_Count := Fill_Count + 1;
+                           if In_Fill_Group (C, Flex_Mode) then
+                              Group_Count := Group_Count + 1;
                               Total_Weight :=
-                                Total_Weight + Fill_Weight (C);
+                                Total_Weight + Group_Weight (C);
                            end if;
                         end;
                      end loop;
 
-                     if Fill_Count > 0 then
+                     if Group_Count > 0 then
                         declare
+                           All_Zero : constant Boolean :=
+                             Total_Weight = 0;
+                           Eff_Total : constant Long_Nat :=
+                             (if All_Zero
+                              then Long_Nat (Group_Count)
+                              else Total_Weight);
                            Assigned : Long_Nat := 0;
                         begin
+                           pragma Assert (Eff_Total >= 1);
                            for I in 1 .. N loop
                               pragma Loop_Invariant (Assigned <= Remaining);
                               pragma Loop_Invariant (Total_Sizes <= Usable);
@@ -189,18 +434,23 @@ package body Tui.Layout is
                                  C : constant Constraint :=
                                    Constraints (First + (I - 1));
                               begin
-                                 if C.Kind = Fill then
+                                 if In_Fill_Group (C, Flex_Mode) then
                                     declare
+                                       W : constant Long_Nat :=
+                                         Effective_Weight
+                                           (C, All_Zero);
                                        Raw : constant Long_Nat :=
                                          Mul_Div_Clamped
-                                           (Remaining, Fill_Weight (C),
-                                            Total_Weight, Remaining);
+                                           (Remaining, W, Eff_Total,
+                                            Remaining);
                                        Part : constant Long_Nat :=
                                          Long_Nat'Min
                                            (Raw, Remaining - Assigned);
                                     begin
-                                       Sizes (I) := Part;
-                                       Total_Sizes := Total_Sizes + Part;
+                                       Sizes (I) :=
+                                         Sizes (I) + Part;
+                                       Total_Sizes :=
+                                         Total_Sizes + Part;
                                        Assigned := Assigned + Part;
                                     end;
                                  end if;
@@ -211,7 +461,8 @@ package body Tui.Layout is
                                 Remaining - Assigned;
                            begin
                               for I in 1 .. N loop
-                                 pragma Loop_Invariant (Total_Sizes <= Usable);
+                                 pragma Loop_Invariant
+                                   (Total_Sizes <= Usable);
                                  pragma Loop_Invariant
                                    (Total_Sizes + Remaining_Fill =
                                       Usable);
@@ -223,21 +474,69 @@ package body Tui.Layout is
                                     C : constant Constraint :=
                                       Constraints (First + (I - 1));
                                  begin
-                                    if C.Kind = Fill then
+                                    --  Remainder cells only go to
+                                    --  positive-weight members; zero-weight
+                                    --  Fill never receives a tie cell.
+                                    if In_Fill_Group (C, Flex_Mode)
+                                      and then
+                                        Effective_Weight (C, All_Zero) > 0
+                                    then
                                        Sizes (I) := Sizes (I) + 1;
                                        Total_Sizes := Total_Sizes + 1;
-                                       Remaining_Fill := Remaining_Fill - 1;
+                                       Remaining_Fill :=
+                                         Remaining_Fill - 1;
                                     end if;
                                  end;
                               end loop;
                            end;
                         end;
+                     elsif Flex_Mode = Legacy then
+                        declare
+                           Best : Natural := 0;
+                           Best_Tier : Long_Nat := 0;
+                        begin
+                           for I in 1 .. N loop
+                              pragma Loop_Invariant (Best <= I);
+                              pragma Loop_Invariant (Best <= N);
+                              pragma Loop_Invariant (Best_Tier <= 5);
+                              declare
+                                 C : constant Constraint :=
+                                   Constraints (First + (I - 1));
+                              begin
+                                 if not
+                                   (C.Kind = Max
+                                    and then
+                                      Sizes (I) >=
+                                        Long_Nat (C.Value))
+                                 then
+                                    declare
+                                       T : constant Long_Nat :=
+                                         Tier (C);
+                                    begin
+                                       if Best = 0
+                                         or else T >= Best_Tier
+                                       then
+                                          Best := I;
+                                          Best_Tier := T;
+                                       end if;
+                                    end;
+                                 end if;
+                              end;
+                           end loop;
+                           if Best = 0 then
+                              Best := N;
+                           end if;
+                           pragma Assert (Best in 1 .. N);
+                           pragma Assert
+                             (Sizes (Best) <= Total_Sizes);
+                           pragma Assert
+                             (Remaining = Usable - Total_Sizes);
+                           pragma Assert
+                             (Sizes (Best) + Remaining <= Usable);
+                           Sizes (Best) := Sizes (Best) + Remaining;
+                        end;
                      else
-                        if Flex_Mode = Legacy then
-                           Sizes (N) := Sizes (N) + Remaining;
-                        else
-                           Leftover := Remaining;
-                        end if;
+                        Leftover := Remaining;
                      end if;
                   end;
                end if;
@@ -397,5 +696,36 @@ package body Tui.Layout is
       end if;
       return Split_Impl (Area, Constraints, Direction, Spacing, Flex_Mode);
    end Split;
+
+   function Spacers
+     (Area        : Rect;
+      Constraints : Constraint_Array;
+      Direction   : Tui.Layout.Direction := Vertical;
+      Spacing     : Natural := 0;
+      Flex_Mode   : Flex := Legacy) return Rect_Array
+   is
+      pragma SPARK_Mode (Off);
+      Segs : constant Rect_Array :=
+        Split (Area, Constraints, Direction, Spacing, Flex_Mode);
+   begin
+      return Spacers_For (Area, Segs, Direction);
+   end Spacers;
+
+   procedure Split_With_Spacers
+     (Area         : Rect;
+      Constraints  : Constraint_Array;
+      Direction    : Tui.Layout.Direction := Vertical;
+      Spacing      : Natural := 0;
+      Flex_Mode    : Flex := Legacy;
+      Segments     : out Rect_Array;
+      Spacer_Rects : out Rect_Array)
+   is
+      pragma SPARK_Mode (Off);
+      Segs : constant Rect_Array :=
+        Split (Area, Constraints, Direction, Spacing, Flex_Mode);
+   begin
+      Segments := Segs;
+      Spacer_Rects := Spacers_For (Area, Segs, Direction);
+   end Split_With_Spacers;
 
 end Tui.Layout;

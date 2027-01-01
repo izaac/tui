@@ -21,9 +21,9 @@
 --  when nothing is selected.
 --
 --  Deliberate differences from ratatui (documented in docs/parity.md):
---  column solving uses Tui.Layout.Split semantics (base sizes, Fill and
---  Flex) instead of ratatui's kasuari solver; empty column widths default to
---  equal Fill (1) constraints; more than Tui.Layout.Max_Constraints
+--  column solving uses Tui.Layout.Split priority bounds, Fill and Flex
+--  semantics instead of ratatui's kasuari solver; empty column widths
+--  default to equal Fill (1) constraints; more than Tui.Layout.Max_Constraints
 --  constraints fall back to equal-width columns instead of raising; drawing
 --  is clipped to the table content area; a row taller than the rows area
 --  is clipped to the viewport instead of blanking it; Row.Height is a
