@@ -73,9 +73,11 @@ package Tui.Widgets.State is
    --  @param S List state to reset.
    procedure Reset (S : in out List_State);
 
-   --  Caller-owned state for the deferred Table widget. Row and column
-   --  selections are independent; a cell selection exists only when both
-   --  are set, matching ratatui TableState.selected_cell.
+   --  Caller-owned state for Tui.Widgets.Table. Row and column selections
+   --  are independent (each optional: test Has_Row_Selection or
+   --  Has_Column_Selection); a cell selection exists only when both are
+   --  set, matching ratatui TableState.selected_cell. Offset is the
+   --  zero-based index of the first displayed row.
    type Table_State is new Widget_State with private;
 
    --  Index of the first displayed row.
@@ -155,6 +157,78 @@ package Tui.Widgets.State is
    --  matching ratatui TableState.select_cell(None).
    --  @param S Table state to update.
    procedure Clear_Cell_Selection (S : in out Table_State);
+
+   --  Selects the next row, or row 0 when no row is selected. Saturates at
+   --  Natural'Last (the ratatui usize::MAX sentinel) until Table.Render
+   --  clamps it to the last real row. Offset is unchanged.
+   --  @param S Table state to update.
+   procedure Select_Next (S : in out Table_State);
+
+   --  Selects the previous row, or Natural'Last (the ratatui usize::MAX
+   --  sentinel, clamped by render) when no row is selected. Saturates at 0.
+   --  Offset is unchanged.
+   --  @param S Table state to update.
+   procedure Select_Previous (S : in out Table_State);
+
+   --  Selects row 0 without changing offset or column selection.
+   --  @param S Table state to update.
+   procedure Select_First (S : in out Table_State);
+
+   --  Selects the last row using the Natural'Last sentinel, clamped to the
+   --  last real row when the table renders.
+   --  @param S Table state to update.
+   procedure Select_Last (S : in out Table_State);
+
+   --  Selects the next column, or column 0 when none is selected. Saturates
+   --  at Natural'Last until Table.Render clamps it to the last column.
+   --  @param S Table state to update.
+   procedure Select_Next_Column (S : in out Table_State);
+
+   --  Selects the previous column, or Natural'Last when none is selected.
+   --  Saturates at 0.
+   --  @param S Table state to update.
+   procedure Select_Previous_Column (S : in out Table_State);
+
+   --  Selects column 0.
+   --  @param S Table state to update.
+   procedure Select_First_Column (S : in out Table_State);
+
+   --  Selects the last column using the Natural'Last sentinel.
+   --  @param S Table state to update.
+   procedure Select_Last_Column (S : in out Table_State);
+
+   --  Moves the selected row down by Amount, saturating at Natural'Last. A
+   --  missing row selection starts from row 0, matching ratatui
+   --  TableState.scroll_down_by.
+   --  @param S Table state to update.
+   --  @param Amount Rows to move down.
+   procedure Scroll_Down_By
+     (S      : in out Table_State;
+      Amount : Natural);
+
+   --  Moves the selected row up by Amount, saturating at 0 and starting
+   --  from row 0 when no row is selected.
+   --  @param S Table state to update.
+   --  @param Amount Rows to move up.
+   procedure Scroll_Up_By
+     (S      : in out Table_State;
+      Amount : Natural);
+
+   --  Moves the selected column right by Amount, saturating at
+   --  Natural'Last and starting from column 0 when none is selected.
+   --  @param S Table state to update.
+   --  @param Amount Columns to move right.
+   procedure Scroll_Right_By
+     (S      : in out Table_State;
+      Amount : Natural);
+
+   --  Moves the selected column left by Amount, saturating at 0 and
+   --  starting from column 0 when no column is selected.
+   --  @param S Table state to update.
+   --  @param Amount Columns to move left.
+   procedure Scroll_Left_By
+     (S      : in out Table_State;
+      Amount : Natural);
 
    --  Resets to the default state: no selections and offset 0.
    --  @param S Table state to reset.

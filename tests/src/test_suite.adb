@@ -14,6 +14,7 @@ with Test_Sparkline;
 with Test_State;
 with Test_Style;
 with Test_Symbols;
+with Test_Table;
 with Test_Tabs;
 with Test_Terminal;
 with Test_Testing;
@@ -66,6 +67,8 @@ package body Test_Suite is
         new Test_State.Test_Case;
       List_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_List.Test_Case;
+      Table_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Table.Test_Case;
       Input_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Input.Test_Case;
       Terminal_Case : constant AUnit.Test_Cases.Test_Case_Access :=
@@ -91,6 +94,7 @@ package body Test_Suite is
       Ret.Add_Test (Sparkline_Case);
       Ret.Add_Test (State_Case);
       Ret.Add_Test (List_Case);
+      Ret.Add_Test (Table_Case);
       Ret.Add_Test (Input_Case);
       Ret.Add_Test (Terminal_Case);
       return Ret;

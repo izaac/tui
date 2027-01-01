@@ -54,6 +54,9 @@ package body Test_State is
         (T, Test_Table_State'Access,
          "Table_State row, column, cell and offset");
       Register_Routine
+        (T, Test_Table_State_Navigation'Access,
+         "Table_State navigation and scroll helpers");
+      Register_Routine
         (T, Test_Scrollbar_State'Access,
          "Scrollbar_State fields and navigation");
       Register_Routine
@@ -203,6 +206,127 @@ package body Test_State is
               and then not Has_Column_Selection (S),
               "table Reset restores defaults");
    end Test_Table_State;
+
+   procedure Test_Table_State_Navigation
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S : Table_State;
+      S2 : Table_State;
+   begin
+      --  Row navigation mirrors ratatui TableState with sentinels.
+      Select_Next (S);
+      Assert (Has_Row_Selection (S) and then Selected_Row (S) = 0,
+              "Select_Next with none selects row 0");
+      Select_Next (S);
+      Assert (Selected_Row (S) = 1, "Select_Next advances row");
+      Select_Previous (S);
+      Assert (Selected_Row (S) = 0, "Select_Previous moves row back");
+      Select_Previous (S);
+      Assert (Selected_Row (S) = 0,
+              "Select_Previous saturates at 0");
+      Select_First (S);
+      Assert (Selected_Row (S) = 0, "Select_First selects row 0");
+      Select_Last (S);
+      Assert (Selected_Row (S) = Natural'Last,
+              "Select_Last uses usize max sentinel");
+      Select_Next (S);
+      Assert (Selected_Row (S) = Natural'Last,
+              "Select_Next saturates at sentinel");
+      Select_Previous (S);
+      Assert (Selected_Row (S) = Natural'Last - 1,
+              "Select_Previous moves off sentinel");
+      Select_Previous (S2);
+      Assert (Has_Row_Selection (S2)
+              and then Selected_Row (S2) = Natural'Last,
+              "Select_Previous with none selects sentinel");
+
+      --  Navigation leaves offset and column selection alone.
+      Reset (S);
+      Set_Offset (S, 4);
+      Select_Column (S, 2);
+      Select_Next (S);
+      Assert (Offset (S) = 4 and then Has_Column_Selection (S)
+              and then Selected_Column (S) = 2,
+              "row navigation keeps offset and column");
+
+      --  Column navigation mirrors ratatui select_*_column.
+      Reset (S);
+      Select_Next_Column (S);
+      Assert (Has_Column_Selection (S)
+              and then Selected_Column (S) = 0,
+              "Select_Next_Column with none selects column 0");
+      Select_Next_Column (S);
+      Assert (Selected_Column (S) = 1,
+              "Select_Next_Column advances column");
+      Select_Previous_Column (S);
+      Assert (Selected_Column (S) = 0,
+              "Select_Previous_Column moves column back");
+      Select_Previous_Column (S);
+      Assert (Selected_Column (S) = 0,
+              "Select_Previous_Column saturates at 0");
+      Select_First_Column (S);
+      Assert (Selected_Column (S) = 0,
+              "Select_First_Column selects column 0");
+      Select_Last_Column (S);
+      Assert (Selected_Column (S) = Natural'Last,
+              "Select_Last_Column uses sentinel");
+      Select_Next_Column (S);
+      Assert (Selected_Column (S) = Natural'Last,
+              "Select_Next_Column saturates at sentinel");
+      Select_Previous_Column (S);
+      Assert (Selected_Column (S) = Natural'Last - 1,
+              "Select_Previous_Column moves off sentinel");
+      Select_Previous_Column (S2);
+      Assert (Has_Column_Selection (S2)
+              and then Selected_Column (S2) = Natural'Last,
+              "Select_Previous_Column with none selects sentinel");
+
+      --  Scroll helpers mirror scroll_*_by saturation.
+      Reset (S);
+      Scroll_Down_By (S, 4);
+      Assert (Has_Row_Selection (S) and then Selected_Row (S) = 4,
+              "Scroll_Down_By from none selects amount");
+      Scroll_Down_By (S, 3);
+      Assert (Selected_Row (S) = 7, "Scroll_Down_By advances row");
+      Scroll_Down_By (S, Natural'Last);
+      Assert (Selected_Row (S) = Natural'Last,
+              "Scroll_Down_By saturates at sentinel");
+      Reset (S);
+      Scroll_Down_By (S, 6);
+      Scroll_Up_By (S, 4);
+      Assert (Selected_Row (S) = 2, "Scroll_Up_By moves row up");
+      Scroll_Up_By (S, 4);
+      Assert (Selected_Row (S) = 0, "Scroll_Up_By saturates at 0");
+      Reset (S2);
+      Scroll_Up_By (S2, 3);
+      Assert (Has_Row_Selection (S2) and then Selected_Row (S2) = 0,
+              "Scroll_Up_By from none selects row 0");
+
+      Reset (S);
+      Set_Offset (S, 5);
+      Scroll_Right_By (S, 4);
+      Assert (Has_Column_Selection (S)
+              and then Selected_Column (S) = 4
+              and then Offset (S) = 5,
+              "Scroll_Right_By selects column and keeps offset");
+      Scroll_Right_By (S, Natural'Last);
+      Assert (Selected_Column (S) = Natural'Last,
+              "Scroll_Right_By saturates at sentinel");
+      Reset (S);
+      Scroll_Right_By (S, 12);
+      Scroll_Left_By (S, 4);
+      Assert (Selected_Column (S) = 8,
+              "Scroll_Left_By moves column left");
+      Scroll_Left_By (S, 20);
+      Assert (Selected_Column (S) = 0,
+              "Scroll_Left_By saturates at 0");
+      Reset (S2);
+      Scroll_Left_By (S2, 3);
+      Assert (Has_Column_Selection (S2)
+              and then Selected_Column (S2) = 0,
+              "Scroll_Left_By from none selects column 0");
+   end Test_Table_State_Navigation;
 
    procedure Test_Scrollbar_State
      (T : in out AUnit.Test_Cases.Test_Case'Class)

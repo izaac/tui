@@ -1,0 +1,5 @@
+  Service   running
+  Service   degraded
+> Service   stopped
+  Service   starting
+

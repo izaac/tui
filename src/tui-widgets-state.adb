@@ -188,6 +188,114 @@ package body Tui.Widgets.State is
       S.Offset := 0;
    end Clear_Cell_Selection;
 
+   function Add_Sat (A, B : Natural) return Natural is
+     (if B > Natural'Last - A then Natural'Last else A + B);
+
+   function Sub_Sat (A, B : Natural) return Natural is
+     (if B >= A then 0 else A - B);
+
+   procedure Select_Next (S : in out Table_State) is
+      Next : constant Natural :=
+        (if S.Has_Row then Add_Sat (S.Row_Selected, 1) else 0);
+   begin
+      S.Row_Selected := Next;
+      S.Has_Row := True;
+   end Select_Next;
+
+   procedure Select_Previous (S : in out Table_State) is
+      Previous : constant Natural :=
+        (if S.Has_Row then Sub_Sat (S.Row_Selected, 1)
+         else Natural'Last);
+   begin
+      S.Row_Selected := Previous;
+      S.Has_Row := True;
+   end Select_Previous;
+
+   procedure Select_First (S : in out Table_State) is
+   begin
+      S.Row_Selected := 0;
+      S.Has_Row := True;
+   end Select_First;
+
+   procedure Select_Last (S : in out Table_State) is
+   begin
+      S.Row_Selected := Natural'Last;
+      S.Has_Row := True;
+   end Select_Last;
+
+   procedure Select_Next_Column (S : in out Table_State) is
+      Next : constant Natural :=
+        (if S.Has_Column then Add_Sat (S.Column_Selected, 1) else 0);
+   begin
+      S.Column_Selected := Next;
+      S.Has_Column := True;
+   end Select_Next_Column;
+
+   procedure Select_Previous_Column (S : in out Table_State) is
+      Previous : constant Natural :=
+        (if S.Has_Column then Sub_Sat (S.Column_Selected, 1)
+         else Natural'Last);
+   begin
+      S.Column_Selected := Previous;
+      S.Has_Column := True;
+   end Select_Previous_Column;
+
+   procedure Select_First_Column (S : in out Table_State) is
+   begin
+      S.Column_Selected := 0;
+      S.Has_Column := True;
+   end Select_First_Column;
+
+   procedure Select_Last_Column (S : in out Table_State) is
+   begin
+      S.Column_Selected := Natural'Last;
+      S.Has_Column := True;
+   end Select_Last_Column;
+
+   procedure Scroll_Down_By
+     (S      : in out Table_State;
+      Amount : Natural)
+   is
+      Base : constant Natural :=
+        (if S.Has_Row then S.Row_Selected else 0);
+   begin
+      S.Row_Selected := Add_Sat (Base, Amount);
+      S.Has_Row := True;
+   end Scroll_Down_By;
+
+   procedure Scroll_Up_By
+     (S      : in out Table_State;
+      Amount : Natural)
+   is
+      Base : constant Natural :=
+        (if S.Has_Row then S.Row_Selected else 0);
+   begin
+      S.Row_Selected := Sub_Sat (Base, Amount);
+      S.Has_Row := True;
+   end Scroll_Up_By;
+
+   procedure Scroll_Right_By
+     (S      : in out Table_State;
+      Amount : Natural)
+   is
+      Base : constant Natural :=
+        (if S.Has_Column then S.Column_Selected else 0);
+   begin
+      S.Column_Selected := Add_Sat (Base, Amount);
+      S.Has_Column := True;
+   end Scroll_Right_By;
+
+   procedure Scroll_Left_By
+     (S      : in out Table_State;
+      Amount : Natural)
+   is
+      Base : constant Natural :=
+        (if S.Has_Column then S.Column_Selected else 0);
+   begin
+      S.Column_Selected := Sub_Sat (Base, Amount);
+      S.Has_Column := True;
+   end Scroll_Left_By;
+
    procedure Reset (S : in out Table_State) is
    begin
       S.Row_Selected := 0;

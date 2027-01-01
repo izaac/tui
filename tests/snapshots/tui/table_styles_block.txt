@@ -1,0 +1,9 @@
+╭─────────Table Demo─────────╮
+│                            │
+│ Name     State    Note     │
+│ alpha    ok       ready    │
+│ merged summary    done     │
+│ empty                 warn │
+│ Total    3 rows   footer   │
+│                            │
+╰──────styles and block──────╯

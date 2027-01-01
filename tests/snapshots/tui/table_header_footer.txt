@@ -1,0 +1,6 @@
+Service  State    Count
+
+alpha    ok       1
+beta     warn     2
+
+Total    3        rows

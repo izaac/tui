@@ -1,0 +1,4 @@
+界界界 éz    cdef
+界界界 abcde 5678
+ab界   界界  ok
+

@@ -149,40 +149,41 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   selection-gutter widgets. `Tui.Widgets.State` holds derived state types: `List_State` (selection
   with Has_Selection, zero-based index, offset, Set_Selected, Clear_Selection,
   Select_Next/Previous/First/Last using Natural'Last as the ratatui usize::MAX sentinel, Set_Offset,
-  Reset), `Table_State` (row, column and cell selections plus offset; a cell exists when both row
-  and column are selected) and `Scrollbar_State` (content length, position, viewport length,
-  Prev/Next/First/Last). Table_State and Scrollbar_State are state types only; their widgets are
-  still pending. Landed children: `Tui.Widgets.Clear` (resets the buffer intersection),
-  `Tui.Widgets.Block` (private record with `Make`/`Set_*` builders, Plain/Rounded/Double/Thick
-  borders, sides, top/bottom titles, padding, styles, `Inner`, `Has_Border`, `Render`) and
-  `Tui.Widgets.Paragraph` (private record with `Make`/`Set_*` builders: Content, base Style,
-  optional Block defaulting to `Block.Make (Kind => None)`, Wrap_Mode, alignment override,
-  Scroll_Row/Scroll_Col. Render draws the block when it has a border, computes
-  `Block.Inner (Area, block)`, clears the content area to blank cells patched with the base style
-  (Block style, then Paragraph style, then Text style), wraps to content width, applies vertical
-  scroll by skipping lines and horizontal scroll by shifting/clipping cells, aligns each line by
-  display width, and draws via `Set_Line_Clipped` clipped to the content area. Alignment precedence:
-  paragraph override, else non-Left `Line.Align`, else `Text.Align`. Empty text still clears the
-  content area with the base style. `Tui.Widgets.Tabs` builds from `Title_Vectors` of Lines with
-  zero-based selected index, clear selection, base and highlight styles (default reversed), divider
-  (default vertical line), left/right padding (default space), optional Block, and one inner row of
-  display-width clipped titles and dividers with highlight patched on selected cells.
-  `Tui.Widgets.Gauge` clamps ratio to 0..1 (NaN maps to 0), fills every inner row with rounded cell
-  counts (or Unicode floor of total eighths split into full cells and one partial eighth block)
-  using filled and empty glyphs (full block and light shade by default), gauge style over the bar,
-  label style over base and gauge styles, optional Block, and a rounded-percent or custom label
-  centered and clipped to the inner width on the middle inner row (`height / 2`).
-  `Tui.Widgets.LineGauge` clamps ratio, draws a left-aligned width-3 padded percent (matching
-  `{:3.0}%`) or custom label on the top inner row, one blank gap cell, then filled and unfilled
-  symbols (heavy and light horizontal by default) with their styles and an optional Block.
-  `Tui.Widgets.Sparkline` takes Optional_Value data (`No_Value` gaps), automatic or explicit max,
-  floor scaled bar levels clamped 1..8 in a configurable bar set (zero max or zero value is the
-  lowest bar), absent glyph/style, direction, style, optional Block, keeps the first min(count,
-  width) values in both directions, and draws on the bottom inner row clipped to width.
-  `Tui.Widgets.List` is both a `Widget` and a `StatefulWidget`: `ListItem` holds `Text` content plus
-  an item style, `Item_Vectors` stores items, and builders cover items, base style, optional Block,
-  Highlight_Style (default reversed), Highlight_Symbol (plain String, default empty),
-  Repeat_Highlight_Symbol (default False), Highlight_Spacing (default When_Selected) and
+  Reset), `Table_State` (optional row and column selections plus offset, a cell exists when both row
+  and column are selected, row and column Select_Next/Previous/First/Last with the Natural'Last
+  sentinel, Scroll_Down/Up/Right/Left_By saturation helpers, Reset) and `Scrollbar_State` (content
+  length, position, viewport length, Prev/Next/First/Last). List_State and Table_State are consumed
+  by List and Table; Scrollbar_State is still a state type only with its widget deferred. Landed
+  children: `Tui.Widgets.Clear` (resets the buffer intersection), `Tui.Widgets.Block` (private
+  record with `Make`/`Set_*` builders, Plain/Rounded/Double/Thick borders, sides, top/bottom titles,
+  padding, styles, `Inner`, `Has_Border`, `Render`) and `Tui.Widgets.Paragraph` (private record with
+  `Make`/`Set_*` builders: Content, base Style, optional Block defaulting to
+  `Block.Make (Kind => None)`, Wrap_Mode, alignment override, Scroll_Row/Scroll_Col. Render draws
+  the block when it has a border, computes `Block.Inner (Area, block)`, clears the content area to
+  blank cells patched with the base style (Block style, then Paragraph style, then Text style),
+  wraps to content width, applies vertical scroll by skipping lines and horizontal scroll by
+  shifting/clipping cells, aligns each line by display width, and draws via `Set_Line_Clipped`
+  clipped to the content area. Alignment precedence: paragraph override, else non-Left `Line.Align`,
+  else `Text.Align`. Empty text still clears the content area with the base style.
+  `Tui.Widgets.Tabs` builds from `Title_Vectors` of Lines with zero-based selected index, clear
+  selection, base and highlight styles (default reversed), divider (default vertical line),
+  left/right padding (default space), optional Block, and one inner row of display-width clipped
+  titles and dividers with highlight patched on selected cells. `Tui.Widgets.Gauge` clamps ratio to
+  0..1 (NaN maps to 0), fills every inner row with rounded cell counts (or Unicode floor of total
+  eighths split into full cells and one partial eighth block) using filled and empty glyphs (full
+  block and light shade by default), gauge style over the bar, label style over base and gauge
+  styles, optional Block, and a rounded-percent or custom label centered and clipped to the inner
+  width on the middle inner row (`height / 2`). `Tui.Widgets.LineGauge` clamps ratio, draws a
+  left-aligned width-3 padded percent (matching `{:3.0}%`) or custom label on the top inner row, one
+  blank gap cell, then filled and unfilled symbols (heavy and light horizontal by default) with
+  their styles and an optional Block. `Tui.Widgets.Sparkline` takes Optional_Value data (`No_Value`
+  gaps), automatic or explicit max, floor scaled bar levels clamped 1..8 in a configurable bar set
+  (zero max or zero value is the lowest bar), absent glyph/style, direction, style, optional Block,
+  keeps the first min(count, width) values in both directions, and draws on the bottom inner row
+  clipped to width. `Tui.Widgets.List` is both a `Widget` and a `StatefulWidget`: `ListItem` holds
+  `Text` content plus an item style, `Item_Vectors` stores items, and builders cover items, base
+  style, optional Block, Highlight_Style (default reversed), Highlight_Symbol (plain String, default
+  empty), Repeat_Highlight_Symbol (default False), Highlight_Spacing (default When_Selected) and
   `List_Direction` (Top_To_Bottom, Bottom_To_Top). Render draws the optional block, clears the inner
   area with the base style (Block then List), clamps an out-of-range selection to the last item (an
   empty list clears selection and offset), computes visible item bounds by line height so the
@@ -193,7 +194,27 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   line when Repeat_Highlight_Symbol is True, patches highlight style over selected item rows
   including the gutter, and clips wide and combining glyphs to the content area. Stateless Render
   uses a fresh default List_State. An item taller than the content area is clipped to the content
-  area instead of blanking the viewport. Remaining child: `Table`.
+  area instead of blanking the viewport. `Tui.Widgets.Table` is also both a `Widget` and a
+  `StatefulWidget`: `Cell` holds `Tui.Text.Text` content, style and `Column_Span` (0 skips without
+  consuming a column); `Row` holds cells, positive height, top and bottom margins, and style;
+  `Cell_Vectors` and `Row_Vectors` store values; `Make_Cell`/`Make_Row` and `Make`/`Set_*`/`Add_Row`
+  builders cover rows, optional header and footer, column widths (Layout constraints; empty means
+  equal Fill (1) columns), column spacing (default 1), optional Block, base/header/footer styles,
+  row/column/cell highlight styles, highlight symbol (String or styled Text), highlight spacing
+  (default When_Selected) and Flex mode (default Start). Render draws the optional block, clears the
+  inner area with the Block then Table base style, clamps out-of-range row and column selections
+  (empty rows clear row selection and offset; zero columns clear column selection), computes column
+  widths with `Tui.Layout.Split` over the column area after the selection gutter (equal-width
+  fallback above `Max_Constraints`), splits header/rows/footer vertically with row margins, renders
+  header and footer rows and the visible scrolled data rows with cell column spans, clips text to
+  column width and row height with display-width alignment (centered or right aligned long lines
+  truncate on the left), reserves the highlight symbol gutter per Highlight_Spacing and draws the
+  symbol Text clipped to the gutter, patches row then column then cell highlight styles, and clips
+  all drawing to the content area. A row taller than the rows area is clipped to the viewport; an
+  empty area or empty inner leaves state untouched; stateless Render uses a fresh Table_State.
+  Deliberate differences from ratatui (documented in docs/parity.md): column solving uses
+  Tui.Layout.Split semantics, empty widths use equal Fill (1) instead of Length(max_width /
+  column_count), and more than 16 constraints fall back to equal widths instead of raising.
 - `TUI.Symbols`: Preelaborate pure constants: `UTF8` helper, fixed 3-byte `Glyph` (`Glyph_Of`,
   `Img`), border sets (plain, rounded, double, thick), line sets (normal, rounded, double, thick),
   and bar sets (full, half, empty, eight-level, nine-level, three-level). Braille lives in
@@ -261,8 +282,7 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   lifecycle. Examples: hello box, then the ping monitor (chosen test vehicle: spawn system ping,
   parse latency, live chart + stats table; quit key arrives with Input at M3).
 - M2: Layout solver (semantics pinned + golden tests), Block, Paragraph (done).
-- M3: List/Table + caller-owned state, Input keys, Symbols (List and state types landed; Table
-  pending).
+- M3: List/Table + caller-owned state, Input keys, Symbols (List, Table and state types landed).
 - M4: SPARK proofs (Geometry, Style, Layout and Unicode width landed; Buffer and Canvas remain),
   display-width support (compact range table in `Tui.Unicode`, full unicode-width table deferred),
   docs polish.

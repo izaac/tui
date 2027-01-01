@@ -13,6 +13,8 @@ package Test_State is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Table_State
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Table_State_Navigation
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Scrollbar_State
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Stateful_Dispatch
