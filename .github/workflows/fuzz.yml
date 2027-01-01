@@ -29,15 +29,25 @@ jobs:
           TUI_PROFILE=validation alr -n build
           TUI_PROFILE=validation alr exec -- gprbuild -p -P tests/fuzz/tui_fuzz.gpr
 
-      - name: Run AFL++ QEMU fuzzing
+      - name: Run AFL++ dumb-mode fuzzing
         run: |
           set -euo pipefail
-          nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 20 --no-build --afl-out /tmp/tui-fuzz-out
+          nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20 --no-build --afl-out /tmp/tui-fuzz-out
+
+      - name: Archive fuzz artifacts
+        if: failure()
+        run: |
+          set -euo pipefail
+          if [ -d /tmp/tui-fuzz-out ]; then
+            tar czf /tmp/tui-fuzz-artifacts.tgz -C /tmp tui-fuzz-out
+          else
+            echo "No fuzz output directory to archive"
+          fi
 
       - name: Upload fuzz artifacts
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: fuzz-artifacts
-          path: /tmp/tui-fuzz-out
+          path: /tmp/tui-fuzz-artifacts.tgz
           if-no-files-found: warn

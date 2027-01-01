@@ -1,6 +1,7 @@
 #!/bin/sh
 # Build and run the tui AFL++ harnesses.
-# Linux: coverage-guided AFL++ QEMU mode on the uninstrumented Ada binaries.
+# Linux: coverage-guided AFL++ QEMU mode on the uninstrumented Ada binaries
+# by default; --dumb selects AFL++ dumb mode (-n) without QEMU.
 # macOS: AFL++ QEMU is Linux-only, so the seed smoke runs instead.
 set -eu
 
@@ -10,6 +11,7 @@ SECONDS_PER_HARNESS=30
 OUT=/tmp/tui-fuzz-out
 OUT_SET=0
 SMOKE=0
+DUMB=0
 BUILD=1
 SELECTED=""
 
@@ -19,16 +21,19 @@ Usage: tests/fuzz/run_fuzz.sh [options]
 
   --seconds N       AFL++ seconds per harness (default 30)
   --harness NAME    Run one harness: input, unicode, wrap, render, buffer
-                    (repeatable; default all)
+                    (accepts fuzz_input style too; repeatable; default all)
   --afl-out DIR     AFL++ output root (default /tmp/tui-fuzz-out)
   --smoke           Run every seed through the harnesses, no AFL needed
+  --dumb            Use AFL++ dumb mode (afl-fuzz -n, no QEMU or
+                    afl-qemu-trace); default is QEMU mode (-Q) on Linux
   --build           Build library and harnesses (default)
   --no-build        Skip the build
   -h, --help        Show this help
 
-On Linux, put afl-fuzz and afl-qemu-trace from nixpkgs#aflplusplus on
-PATH, for example:
+On Linux, put afl-fuzz (and afl-qemu-trace for QEMU mode) from
+nixpkgs#aflplusplus on PATH, for example:
   nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 20
+  nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20
 On macOS the seed smoke runs instead, with a note.
 EOF
 }
@@ -42,7 +47,8 @@ while [ $# -gt 0 ]; do
          ;;
       --harness)
          [ $# -ge 2 ] || { echo "--harness needs a name" >&2; exit 2; }
-         SELECTED="$SELECTED $2"
+         HNAME=${2#fuzz_}
+         SELECTED="$SELECTED $HNAME"
          shift 2
          ;;
       --afl-out)
@@ -53,6 +59,10 @@ while [ $# -gt 0 ]; do
          ;;
       --smoke)
          SMOKE=1
+         shift
+         ;;
+      --dumb)
+         DUMB=1
          shift
          ;;
       --build)
@@ -167,6 +177,43 @@ stat_val() {
       }' "$1"
 }
 
+plot_val() {
+   # $1 plot_data file, $2 column name; reads the last data row.
+   awk -F, -v k="$2" '
+      NR == 1 {
+         for (i = 1; i <= NF; i++) {
+            name = $i
+            gsub(/^#[[:space:]]*/, "", name)
+            gsub(/^[[:space:]]+/, "", name)
+            gsub(/[[:space:]]+$/, "", name)
+            if (name == k) {
+               col = i
+            }
+         }
+         next
+      }
+      /^#/ { next }
+      NF > 0 { last = $0 }
+      END {
+         if (col && last != "") {
+            n = split(last, a, ",")
+            if (col <= n) {
+               v = a[col]
+               gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+               print v
+            }
+         }
+      }' "$1"
+}
+
+count_artifacts() {
+   if [ -d "$1" ]; then
+      find "$1" -type f ! -name README.txt | wc -l | tr -d ' '
+   else
+      echo 0
+   fi
+}
+
 run_afl_one() {
    H=$1
    BIN="$ROOT/tests/fuzz/bin/fuzz_$H"
@@ -176,9 +223,15 @@ run_afl_one() {
    LOG="$OUT/afl-$H.log"
    rm -rf "$HOUT"
    mkdir -p "$OUT"
-   echo "== AFL++ QEMU $H (${SECONDS_PER_HARNESS}s) =="
-   set -- afl-fuzz -Q -m none -V "$SECONDS_PER_HARNESS" \
-      -i "$SEEDS" -o "$HOUT"
+   if [ "$DUMB" = 1 ]; then
+      echo "== AFL++ dumb $H (${SECONDS_PER_HARNESS}s) =="
+      set -- afl-fuzz -n -m none -V "$SECONDS_PER_HARNESS" \
+         -i "$SEEDS" -o "$HOUT"
+   else
+      echo "== AFL++ QEMU $H (${SECONDS_PER_HARNESS}s) =="
+      set -- afl-fuzz -Q -m none -V "$SECONDS_PER_HARNESS" \
+         -i "$SEEDS" -o "$HOUT"
+   fi
    if [ -f "$DICT" ]; then
       set -- "$@" -x "$DICT"
    fi
@@ -190,29 +243,55 @@ run_afl_one() {
       tail -40 "$LOG" >&2 || true
       return 1
    fi
-   STATS="$HOUT/default/fuzzer_stats"
-   if [ ! -f "$STATS" ]; then
+   ART_DIR="$HOUT/default"
+   [ -d "$ART_DIR" ] || ART_DIR="$HOUT"
+   STATS="$ART_DIR/fuzzer_stats"
+   PLOT="$ART_DIR/plot_data"
+   EDGES=""
+   CVG=""
+   CRASHES=""
+   HANGS=""
+   EXECS=""
+   CORPUS=""
+   if [ -f "$STATS" ]; then
+      EDGES=$(stat_val "$STATS" edges_found || true)
+      CVG=$(stat_val "$STATS" bitmap_cvg || true)
+      CRASHES=$(stat_val "$STATS" saved_crashes || true)
+      HANGS=$(stat_val "$STATS" saved_hangs || true)
+      EXECS=$(stat_val "$STATS" execs_done || true)
+      CORPUS=$(stat_val "$STATS" corpus_count || true)
+   elif [ "$DUMB" = 1 ] && [ -f "$PLOT" ]; then
+      #  AFL++ dumb mode writes plot_data but no fuzzer_stats.
+      EDGES=$(plot_val "$PLOT" edges_found || true)
+      CVG=$(plot_val "$PLOT" map_size || true)
+      CRASHES=$(plot_val "$PLOT" saved_crashes || true)
+      HANGS=$(plot_val "$PLOT" saved_hangs || true)
+      EXECS=$(plot_val "$PLOT" total_execs || true)
+      CORPUS=$(plot_val "$PLOT" corpus_count || true)
+   else
       echo "AFL produced no fuzzer_stats for $H (log: $LOG)" >&2
       tail -40 "$LOG" >&2 || true
       return 1
    fi
-   EDGES=$(stat_val "$STATS" edges_found || true)
+   DIR_CRASHES=$(count_artifacts "$ART_DIR/crashes")
+   DIR_HANGS=$(count_artifacts "$ART_DIR/hangs")
    [ -n "$EDGES" ] || EDGES=n/a
-   CVG=$(stat_val "$STATS" bitmap_cvg || true)
-   CRASHES=$(stat_val "$STATS" saved_crashes || true)
-   HANGS=$(stat_val "$STATS" saved_hangs || true)
-   EXECS=$(stat_val "$STATS" execs_done || true)
-   CORPUS=$(stat_val "$STATS" corpus_count || true)
    [ -n "$CVG" ] || CVG=n/a
-   [ -n "$CRASHES" ] || CRASHES=0
-   [ -n "$HANGS" ] || HANGS=0
+   [ -n "$CRASHES" ] || CRASHES="$DIR_CRASHES"
+   [ -n "$HANGS" ] || HANGS="$DIR_HANGS"
+   if [ "$DIR_CRASHES" -gt "$CRASHES" ] 2>/dev/null; then
+      CRASHES=$DIR_CRASHES
+   fi
+   if [ "$DIR_HANGS" -gt "$HANGS" ] 2>/dev/null; then
+      HANGS=$DIR_HANGS
+   fi
    [ -n "$EXECS" ] || EXECS=n/a
    [ -n "$CORPUS" ] || CORPUS=n/a
    echo "stats $H: edges_found=$EDGES bitmap_cvg=$CVG crashes=$CRASHES hangs=$HANGS corpus=$CORPUS execs=$EXECS"
    case "$CRASHES:$HANGS" in
       0:0) return 0 ;;
       *)
-         echo "AFL found crashes/hangs for $H under $HOUT/default/" >&2
+         echo "AFL found crashes/hangs for $H under $ART_DIR/" >&2
          return 3
          ;;
    esac
@@ -238,8 +317,10 @@ if ! command -v afl-fuzz >/dev/null 2>&1; then
    echo "  nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh ..." >&2
    exit 1
 fi
-if ! command -v afl-qemu-trace >/dev/null 2>&1; then
+if [ "$DUMB" = 0 ] \
+   && ! command -v afl-qemu-trace >/dev/null 2>&1; then
    echo "ERROR: afl-qemu-trace not found; AFL++ QEMU mode unavailable" >&2
+   echo "Hint: pass --dumb to use AFL++ dumb mode without QEMU" >&2
    exit 1
 fi
 

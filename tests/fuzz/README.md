@@ -32,19 +32,24 @@ sh tests/fuzz/run_fuzz.sh --smoke
 
 # Coverage-guided AFL++ QEMU mode on Linux (AFL++ from nixpkgs).
 nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 30
+
+# AFL++ dumb mode (-n, no QEMU) where QEMU mode is unavailable.
+nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20
 ```
 
-Options: `--seconds N` (default 30 per harness), `--harness NAME` (repeatable; default all),
-`--afl-out DIR` (default `/tmp/tui-fuzz-out`, per-harness output is cleaned before each run),
-`--smoke`, `--build` (default), `--no-build`. The script builds the library with
+Options: `--seconds N` (default 30 per harness), `--harness NAME` (repeatable; accepts `input` or
+`fuzz_input`; default all), `--afl-out DIR` (default `/tmp/tui-fuzz-out`, per-harness output is
+cleaned before each run), `--smoke`, `--dumb` (AFL++ dumb mode `-n`, needs only `afl-fuzz`),
+`--build` (default), `--no-build`. The script builds the library with
 `TUI_PROFILE=validation alr -n build` and
 `TUI_PROFILE=validation gprbuild -p -P tests/fuzz/tui_fuzz.gpr`.
 
-On Linux the script requires `afl-fuzz` and `afl-qemu-trace` on `PATH` and runs
+On Linux the default requires `afl-fuzz` and `afl-qemu-trace` on `PATH` and runs
 `afl-fuzz -Q -m none -V <seconds> -i seeds/<h> -o <out>/<h> [-x dict] -- bin/fuzz_<h>` with the
 environment below. QEMU mode is needed because the Ada harnesses are built with GNAT/GPRbuild, not
-an AFL compiler wrapper. The harness binaries are deterministic, bounded and make no heap growth
-loops.
+an AFL compiler wrapper. `--dumb` runs the same command with `-n` instead of `-Q` and does not
+require `afl-qemu-trace`; dumb mode has no coverage bitmap guidance, so it mainly exercises crash
+and hang detection. The harness binaries are deterministic, bounded and make no heap growth loops.
 
 ```text
 AFL_SKIP_CPUFREQ=1
@@ -61,5 +66,7 @@ to the seed smoke. `just fuzz` runs the smoke.
 
 `.github/workflows/fuzz.yml` runs on pushes to `main`, pull requests, manual dispatch and a weekly
 schedule on `ubuntu-latest` (timeout 20 minutes). It installs Alire, builds the harnesses with the
-validation profile, runs `tests/fuzz/run_fuzz.sh --seconds 20` inside
-`nix shell nixpkgs#aflplusplus`, and uploads `/tmp/tui-fuzz-out` when the job fails.
+validation profile, runs `tests/fuzz/run_fuzz.sh --dumb --seconds 20` inside
+`nix shell nixpkgs#aflplusplus` (QEMU mode crashes its fork server on the GitHub runner), and on
+failure tars `/tmp/tui-fuzz-out` to `/tmp/tui-fuzz-artifacts.tgz` before uploading it, avoiding AFL
+queue filenames containing colons.
