@@ -193,9 +193,11 @@ The same script run also invokes `python3 tools/apply_gnatdoc_theme.py docs/api`
 stylesheet link, deferred script, and fixed top-right toggle button into every generated page. The
 picker follows `prefers-color-scheme` by default and persists a manual light or dark choice in
 `localStorage` under `gnatdoc-theme`; the CSS media query keeps pages readable without JavaScript.
-Both post-processors are idempotent and require `python3`. Their deterministic tests run with
-`python3 tools/test_fix_gnatdoc_links.py` and `python3 tools/test_gnatdoc_theme.py` (also in the
-Docs workflow).
+Unit pages load in the GNATdoc content iframe, so the script also mirrors the parent page's
+`data-theme` and broadcasts theme changes with `postMessage`; `body.content` carries the theme
+colours explicitly. Both post-processors are idempotent and require `python3`. Their deterministic
+tests run with `python3 tools/test_fix_gnatdoc_links.py` and `python3 tools/test_gnatdoc_theme.py`
+(also in the Docs workflow).
 
 Annotations are leading Markdown comments in the public `src/*.ads` specs: a short summary before
 the declaration, `@param Name Description` for every parameter, `@return Description` for function

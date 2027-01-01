@@ -80,7 +80,8 @@ html[data-theme="dark"]
 }
 
 html,
-body
+body,
+body.content
 {
   background-color: var(--gd-bg);
   color: var(--gd-fg);

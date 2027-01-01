@@ -107,6 +107,7 @@ class ApplyGnatdocThemeTest(unittest.TestCase):
             "--gd-fg",
             "--gd-link",
             "#gnatdoc-theme-toggle",
+            "body.content",
         ):
             self.assertIn(token, css)
         for token in (
@@ -117,6 +118,10 @@ class ApplyGnatdocThemeTest(unittest.TestCase):
             "prefers-color-scheme: dark",
             "storage",
             "aria-label",
+            "postMessage",
+            "gnatdoc-theme-state",
+            "parentTheme",
+            "IN_FRAME",
         ):
             self.assertIn(token, js)
         for text in (css, js):
