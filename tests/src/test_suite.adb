@@ -3,11 +3,15 @@ with Test_ANSI;
 with Test_Block;
 with Test_Buffer;
 with Test_Canvas;
+with Test_Gauge;
 with Test_Geometry;
 with Test_Layout;
+with Test_LineGauge;
 with Test_Paragraph;
+with Test_Sparkline;
 with Test_Style;
 with Test_Symbols;
+with Test_Tabs;
 with Test_Testing;
 with Test_Text;
 with Test_Tui;
@@ -46,6 +50,14 @@ package body Test_Suite is
         new Test_Wrap.Test_Case;
       Paragraph_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Paragraph.Test_Case;
+      Tabs_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Tabs.Test_Case;
+      Gauge_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Gauge.Test_Case;
+      LineGauge_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_LineGauge.Test_Case;
+      Sparkline_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Sparkline.Test_Case;
    begin
       Ret.Add_Test (Tui_Case);
       Ret.Add_Test (Style_Case);
@@ -61,6 +73,10 @@ package body Test_Suite is
       Ret.Add_Test (Unicode_Case);
       Ret.Add_Test (Wrap_Case);
       Ret.Add_Test (Paragraph_Case);
+      Ret.Add_Test (Tabs_Case);
+      Ret.Add_Test (Gauge_Case);
+      Ret.Add_Test (LineGauge_Case);
+      Ret.Add_Test (Sparkline_Case);
       return Ret;
    end Suite;
 end Test_Suite;

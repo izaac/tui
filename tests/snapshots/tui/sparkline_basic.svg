@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="20" viewBox="0 0 240 20" font-family="monospace" font-size="16">
+  <rect width="240" height="20" fill="#1e1e1e"/>
+  <text x="0" y="15" fill="#00ff00">▁</text>
+  <text x="10" y="15" fill="#00ff00">▃</text>
+  <text x="20" y="15" fill="#00ff00">▅</text>
+  <text x="30" y="15" fill="#00ff00">▇</text>
+  <text x="40" y="15" fill="#00ff00">█</text>
+  <text x="50" y="15" fill="#00ff00">▆</text>
+  <text x="60" y="15" fill="#00ff00">▄</text>
+  <text x="70" y="15" fill="#00ff00">▂</text>
+  <text x="80" y="15" fill="#00ff00">▁</text>
+  <text x="100" y="15" fill="#00ff00">▂</text>
+  <text x="110" y="15" fill="#00ff00">▄</text>
+  <text x="120" y="15" fill="#00ff00">▆</text>
+  <text x="130" y="15" fill="#00ff00">█</text>
+</svg>

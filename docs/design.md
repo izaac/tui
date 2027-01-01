@@ -136,8 +136,23 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   scroll by skipping lines and horizontal scroll by shifting/clipping cells, aligns each line by
   display width, and draws via `Set_Line_Clipped` clipped to the content area. Alignment precedence:
   paragraph override, else non-Left `Line.Align`, else `Text.Align`. Empty text still clears the
-  content area with the base style. Remaining children: `List`, `Table`, `Gauge`, `Sparkline`,
-  `Tabs`.
+  content area with the base style. `Tui.Widgets.Tabs` builds from `Title_Vectors` of Lines with
+  zero-based selected index, clear selection, base and highlight styles (default reversed), divider
+  (default vertical line), left/right padding (default space), optional Block, and one inner row of
+  display-width clipped titles and dividers with highlight patched on selected cells.
+  `Tui.Widgets.Gauge` clamps ratio to 0..1 (NaN maps to 0), fills every inner row with rounded cell
+  counts (or Unicode floor of total eighths split into full cells and one partial eighth block)
+  using filled and empty glyphs (full block and light shade by default), gauge style over the bar,
+  label style over base and gauge styles, optional Block, and a rounded-percent or custom label
+  centered and clipped to the inner width on the middle inner row (`height / 2`).
+  `Tui.Widgets.LineGauge` clamps ratio, draws a left-aligned width-3 padded percent (matching
+  `{:3.0}%`) or custom label on the top inner row, one blank gap cell, then filled and unfilled
+  symbols (heavy and light horizontal by default) with their styles and an optional Block.
+  `Tui.Widgets.Sparkline` takes Optional_Value data (`No_Value` gaps), automatic or explicit max,
+  floor scaled bar levels clamped 1..8 in a configurable bar set (zero max or zero value is the
+  lowest bar), absent glyph/style, direction, style, optional Block, keeps the first min(count,
+  width) values in both directions, and draws on the bottom inner row clipped to width. Remaining
+  children: `List`, `Table`.
 - `TUI.Symbols`: Preelaborate pure constants: `UTF8` helper, fixed 3-byte `Glyph` (`Glyph_Of`,
   `Img`), border sets (plain, rounded, double, thick), line sets (normal, rounded, double, thick),
   and bar sets (full, half, empty, eight-level, nine-level, three-level). Braille lives in

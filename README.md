@@ -14,10 +14,10 @@ that model; see the roadmap below.
 Early development. The core is in place and tested: geometry, styles, text with Unicode display
 width, wrapping and style helpers, buffers with frame diffing and wide-glyph cells, an ANSI backend,
 raw terminal mode, and a controlled Terminal type that restores your shell even when exceptions fly.
-The widget interface (Clear, Block, Paragraph), the constraint layout solver with Flex modes, and
-SPARK proofs for the Geometry, Style, Layout and Unicode cores have landed. See
-[docs/design.md](docs/design.md) for the architecture and [docs/parity.md](docs/parity.md) for a
-feature-by-feature tracker against ratatui.
+The widget interface (Clear, Block, Paragraph, Tabs, Gauge, LineGauge, Sparkline), the constraint
+layout solver with Flex modes, and SPARK proofs for the Geometry, Style, Layout and Unicode cores
+have landed. See [docs/design.md](docs/design.md) for the architecture and
+[docs/parity.md](docs/parity.md) for a feature-by-feature tracker against ratatui.
 
 ## Quick start
 
@@ -103,6 +103,8 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
 - Constraint layout solver (`Tui.Layout.Split`) with Length, Percentage, Min, Max, Ratio, Fill and
   all seven Flex modes
 - Widget interface with `Clear`, `Block` (borders, titles, padding, styles) and `Paragraph`
+- Non-stateful widgets: `Tabs`, `Gauge`, `LineGauge` and `Sparkline`, each with a block, styles and
+  display-width clipping
 - ANSI backend, per-OS POSIX termios with layouts verified against glibc and the macOS SDK
 - SPARK-proved Geometry, Style, Layout and Unicode cores (285 total rows: 236 proved checks plus 49
   flow/termination checks, 0 unproved; proved in CI by the Prove workflow and locally with
@@ -118,7 +120,7 @@ Benchmarks workflow runs on `v*` tags and manual dispatch. See
 
 ## What is coming
 
-- Widgets: list, table, tabs, gauge, sparkline, chart
+- Widgets: list, table, chart and scrollbar
 - Key input decoding and symbol sets
 - SPARK proofs for Buffer and Canvas cores
 - Full Unicode width data table and grapheme segmentation beyond the compact range table
