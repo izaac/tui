@@ -76,6 +76,11 @@ project builds (`alr build` generates the config projects ALS reads).
 - Terminal lifecycle: tests/interactive pty bridge plus driver, asserting header, braille output,
   exit status, alt-screen/cursor restore, and orphan teardown with red-green evidence in
   docs/redgreen/.
+- Untrusted input: tests/fuzz/ holds AFL++ harnesses for the input decoder, Unicode/Text, wrapping,
+  widgets rendering and Buffer operations. `just fuzz` builds the validation harnesses and runs the
+  seed smoke on macOS and Linux; on Linux run
+  `nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 30` for coverage-guided
+  AFL++ QEMU mode. See tests/fuzz/README.md for options, seeds and dictionaries.
 - Builds are reproducible with `nix build .` (tui-ping flake) and `alr build` (with the sibling tui
   checkout).
 

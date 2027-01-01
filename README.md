@@ -119,9 +119,11 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
 ## Verification
 
 CI runs on every push to `main` and pull request: AUnit and pty tests plus build and validation on
-Linux and macOS, the Markdown format and lint gate, and the SPARK proof job (`prove.yml`). The
-Benchmarks workflow runs on `v*` tags and manual dispatch. See
-[docs/development.md](docs/development.md#proofs) for the proof details and local commands.
+Linux and macOS, the Markdown format and lint gate, and the SPARK proof job (`prove.yml`). The Fuzz
+workflow runs AFL++ QEMU mode on `main` pushes, pull requests, manual dispatch and weekly
+(`fuzz.yml`); `just fuzz` runs the seed smoke locally. The Benchmarks workflow runs on `v*` tags and
+manual dispatch. See [docs/development.md](docs/development.md#proofs) for the proof details and
+local commands, and [tests/fuzz/README.md](tests/fuzz/README.md) for fuzzing.
 
 ## What is coming
 

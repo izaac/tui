@@ -16,6 +16,10 @@ validate:
 test:
     alr test
 
+# Run the fuzz seed smoke through every harness (AFL++ QEMU runs on Linux).
+fuzz:
+    sh tests/fuzz/run_fuzz.sh --smoke
+
 # Prove the Geometry, Style, Layout and Unicode SPARK cores (needs x86_64-linux or plex).
 prove:
     nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2
@@ -45,3 +49,4 @@ clean:
     alr -C tests clean
     alr -C tests/interactive clean
     alr -C benchmarks clean
+    rm -rf tests/fuzz/obj tests/fuzz/bin

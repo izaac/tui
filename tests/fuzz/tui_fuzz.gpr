@@ -1,0 +1,22 @@
+with "../../tui.gpr";
+project Tui_Fuzz is
+   for Source_Dirs use ("src/");
+   for Object_Dir use "obj/";
+   for Exec_Dir use "bin/";
+   for Main use
+     ("fuzz_input.adb",
+      "fuzz_unicode.adb",
+      "fuzz_wrap.adb",
+      "fuzz_render.adb",
+      "fuzz_buffer.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnato", "-gnatVa", "-gnata",
+         "-gnaty3", "-gnatyM79", "-gnaty");
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-Es");
+   end Binder;
+end Tui_Fuzz;

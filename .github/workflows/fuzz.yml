@@ -1,0 +1,43 @@
+name: Fuzz
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: alire-project/setup-alire@v6
+
+      - uses: DeterminateSystems/nix-installer-action@v23 # v23
+
+      - name: Build fuzz harnesses
+        run: |
+          set -euo pipefail
+          TUI_PROFILE=validation alr -n build
+          TUI_PROFILE=validation alr exec -- gprbuild -p -P tests/fuzz/tui_fuzz.gpr
+
+      - name: Run AFL++ QEMU fuzzing
+        run: |
+          set -euo pipefail
+          nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 20 --no-build --afl-out /tmp/tui-fuzz-out
+
+      - name: Upload fuzz artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-artifacts
+          path: /tmp/tui-fuzz-out
+          if-no-files-found: warn

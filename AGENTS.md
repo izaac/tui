@@ -52,7 +52,8 @@ Target layout; directories appear as milestones land (at M0 only src/ exists):
 - Deterministic and idempotent: no timing races, no external network (loopback 127.0.0.1 only),
   rerunnable, children and temp state cleaned up.
 - Pure logic: headless AUnit. Terminal lifecycle: pty integration harness (GNAT.Expect) wired into
-  alr test and CI on both OSes.
+  alr test and CI on both OSes. Untrusted input surfaces have AFL++ harnesses in tests/fuzz/
+  (`just fuzz` smoke; run_fuzz.sh QEMU mode on Linux).
 - Never skip or weaken tests to go green. Done/parity rows need test links.
 
 ## Hard rules

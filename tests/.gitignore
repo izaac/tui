@@ -6,3 +6,5 @@
 /interactive/bin/
 /interactive/alire/
 /interactive/config/
+/fuzz/obj/
+/fuzz/bin/
