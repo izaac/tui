@@ -101,14 +101,17 @@ package body Tui.Testing is
          begin
             for Col in R.X .. Tui.Geometry.Right (R) - 1 loop
                declare
+                  Cell : constant Tui.Buffer.Cell :=
+                    Tui.Buffer.Get (B, Col, Row);
                   Sym : constant String :=
-                    Tui.Buffer.Symbol_Strings.To_String
-                      (Tui.Buffer.Get (B, Col, Row).Symbol);
+                    Tui.Buffer.Symbol_Strings.To_String (Cell.Symbol);
                begin
-                  if Sym'Length = 0 then
-                     Append (Line, ' ');
-                  else
-                     Append (Line, Sym);
+                  if not Cell.Skip then
+                     if Sym'Length = 0 then
+                        Append (Line, ' ');
+                     else
+                        Append (Line, Sym);
+                     end if;
                   end if;
                end;
             end loop;

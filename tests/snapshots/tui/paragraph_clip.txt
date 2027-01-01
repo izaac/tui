@@ -1,0 +1,6 @@
+╭───Clip───╮
+│abcdefghij│
+│123456789 │
+│centered t│
+│right alig│
+╰──────────╯

@@ -1,5 +1,6 @@
 with Ada.Strings.Unbounded;
 with Ada.Unchecked_Deallocation;
+with Tui.Unicode;
 
 package body Tui.Buffer is
 
@@ -15,6 +16,14 @@ package body Tui.Buffer is
 
    function IY (B : Buffer; Y : Tui.Geometry.Coordinate) return Natural is
      (Natural (Y - B.Region.Y) + 1);
+
+   function Blank_Cell (Style : Tui.Style.Style) return Cell is
+     ((Symbol => Symbol_Strings.To_Bounded_String (" "),
+       Style  => Style,
+       Skip   => False));
+
+   function Blank_Cell return Cell is
+     (Blank_Cell (Tui.Style.Default_Style));
 
    overriding procedure Initialize (B : in out Buffer) is
    begin
@@ -58,6 +67,8 @@ package body Tui.Buffer is
       return B.Region;
    end Area;
 
+   procedure Normalize_Wide_Edges (B : in out Buffer);
+
    procedure Resize (B : in out Buffer; Area : Tui.Geometry.Rect) is
       Old_Region : constant Tui.Geometry.Rect := B.Region;
       Old_Cells  : Cell_Array_Access := B.Cells;
@@ -89,7 +100,67 @@ package body Tui.Buffer is
       if Old_Cells /= null then
          Free (Old_Cells);
       end if;
+      Normalize_Wide_Edges (B);
    end Resize;
+
+   procedure Normalize_Wide_Edges (B : in out Buffer) is
+      W    : constant Natural := Natural (B.Region.Width);
+      H    : constant Natural := Natural (B.Region.Height);
+      Prev : Cell;
+   begin
+      if B.Cells = null or else W = 0 or else H = 0 then
+         return;
+      end if;
+      for Y in 1 .. H loop
+         for X in 1 .. W loop
+            declare
+               C : Cell := B.Cells (X, Y);
+            begin
+               if C.Skip then
+                  if X > 1 then
+                     Prev := B.Cells (X - 1, Y);
+                     declare
+                        S : constant String :=
+                          Symbol_Strings.To_String (Prev.Symbol);
+                     begin
+                        if not Prev.Skip
+                          and then Tui.Unicode.Glyph_Width (S) = 2
+                        then
+                           --  Valid continuation; keep it blank and Skip.
+                           if Symbol_Strings.To_String (C.Symbol) /= " " then
+                              C.Symbol := Symbol_Strings.To_Bounded_String
+                                (" ");
+                              B.Cells (X, Y) := C;
+                           end if;
+                        else
+                           B.Cells (X, Y) := Blank_Cell;
+                        end if;
+                     end;
+                  else
+                     B.Cells (X, Y) := Blank_Cell;
+                  end if;
+               else
+                  declare
+                     S : constant String :=
+                       Symbol_Strings.To_String (C.Symbol);
+                  begin
+                     if Tui.Unicode.Glyph_Width (S) = 2 then
+                        if X = W then
+                           B.Cells (X, Y) := Blank_Cell;
+                        elsif not B.Cells (X + 1, Y).Skip then
+                           B.Cells (X + 1, Y) :=
+                             (Symbol => Symbol_Strings.To_Bounded_String
+                                (" "),
+                              Style  => C.Style,
+                              Skip   => True);
+                        end if;
+                     end if;
+                  end;
+               end if;
+            end;
+         end loop;
+      end loop;
+   end Normalize_Wide_Edges;
 
    function Get
      (B : Buffer;
@@ -100,14 +171,76 @@ package body Tui.Buffer is
       return B.Cells (IX (B, X), IY (B, Y));
    end Get;
 
+   procedure Put_Raw
+     (B    : in out Buffer;
+      X, Y : Tui.Geometry.Coordinate;
+      C    : Cell);
+
+   procedure Put_Raw
+     (B    : in out Buffer;
+      X, Y : Tui.Geometry.Coordinate;
+      C    : Cell)
+   is
+   begin
+      B.Cells (IX (B, X), IY (B, Y)) := C;
+   end Put_Raw;
+
    procedure Set
      (B : in out Buffer;
       X : Tui.Geometry.Coordinate;
       Y : Tui.Geometry.Coordinate;
       C : Cell)
    is
+      Right : constant Tui.Geometry.Coordinate :=
+        Tui.Geometry.Right (B.Region);
+      Sym   : constant String :=
+        Symbol_Strings.To_String (C.Symbol);
+      W     : constant Natural :=
+        (if C.Skip or else Sym'Length = 0
+         then 1
+         else Tui.Unicode.Glyph_Width (Sym));
+      Old   : Cell;
+      Left  : Cell;
+      Next  : Cell;
+      Next2 : Cell;
    begin
-      B.Cells (IX (B, X), IY (B, Y)) := C;
+      if not C.Skip and then W = 2 and then X + 1 >= Right then
+         return;
+      end if;
+
+      Old := B.Cells (IX (B, X), IY (B, Y));
+      if Old.Skip then
+         if X > B.Region.X then
+            Left := B.Cells (IX (B, X - 1), IY (B, Y));
+            if not Left.Skip
+              and then Tui.Unicode.Glyph_Width
+                (Symbol_Strings.To_String (Left.Symbol)) = 2
+            then
+               Put_Raw (B, X - 1, Y, Blank_Cell);
+            end if;
+         end if;
+      elsif X + 1 < Right then
+         Next := B.Cells (IX (B, X + 1), IY (B, Y));
+         if Next.Skip then
+            Put_Raw (B, X + 1, Y, Blank_Cell);
+         end if;
+      end if;
+
+      if not C.Skip and then W = 2 and then X + 2 < Right then
+         Next2 := B.Cells (IX (B, X + 2), IY (B, Y));
+         if Next2.Skip then
+            Put_Raw (B, X + 2, Y, Blank_Cell);
+         end if;
+      end if;
+
+      Put_Raw (B, X, Y, C);
+
+      if not C.Skip and then W = 2 then
+         Put_Raw (B, X + 1, Y,
+                  (Symbol => Symbol_Strings.To_Bounded_String (" "),
+                   Style  => C.Style,
+                   Skip   => True));
+      end if;
    end Set;
 
    procedure Fill (B : in out Buffer; C : Cell) is
@@ -173,101 +306,203 @@ package body Tui.Buffer is
       for Y in B.Region.Y .. Tui.Geometry.Bottom (B.Region) - 1 loop
          for X in B.Region.X .. Tui.Geometry.Right (B.Region) - 1 loop
             if Tui.Geometry.Contains (Area, X, Y) then
-               B.Cells (IX (B, X), IY (B, Y)) :=
-                 (Symbol => Symbol_Strings.To_Bounded_String (" "),
-                  Style  => Tui.Style.Default_Style,
-                  Skip   => False);
+               B.Cells (IX (B, X), IY (B, Y)) := Blank_Cell;
             end if;
          end loop;
       end loop;
    end Clear_Area;
 
-   function Is_Continuation (C : Character) return Boolean is
-     (Character'Pos (C) in 16#80# .. 16#BF#);
+   procedure Append_Combining
+     (B    : in out Buffer;
+      X, Y : Tui.Geometry.Coordinate;
+      Bytes : String);
 
-   --  Length in bytes of the UTF-8 sequence starting at S (I); a malformed
-   --  lead or truncated sequence counts as one byte.
-   function UTF8_Sequence_Length
-     (S : String;
-      I : Positive) return Natural;
-
-   function UTF8_Sequence_Length
-     (S : String;
-      I : Positive) return Natural
+   procedure Append_Combining
+     (B    : in out Buffer;
+      X, Y : Tui.Geometry.Coordinate;
+      Bytes : String)
    is
-      B0 : constant Natural := Character'Pos (S (I));
+      C   : constant Cell := B.Cells (IX (B, X), IY (B, Y));
+      Sym : constant String := Symbol_Strings.To_String (C.Symbol);
    begin
-      if B0 < 16#80# then
-         return 1;
-      elsif B0 in 16#C2# .. 16#DF#
-        and then I < S'Last
-        and then Is_Continuation (S (I + 1))
-      then
-         return 2;
-      elsif B0 in 16#E0# .. 16#EF#
-        and then I + 2 <= S'Last
-        and then Is_Continuation (S (I + 1))
-        and then Is_Continuation (S (I + 2))
-      then
-         return 3;
-      elsif B0 in 16#F0# .. 16#F4#
-        and then I + 3 <= S'Last
-        and then Is_Continuation (S (I + 1))
-        and then Is_Continuation (S (I + 2))
-        and then Is_Continuation (S (I + 3))
-      then
-         return 4;
-      else
-         return 1;
+      if C.Skip or else Sym'Length + Bytes'Length > 32 then
+         return;
       end if;
-   end UTF8_Sequence_Length;
+      B.Cells (IX (B, X), IY (B, Y)) :=
+        (Symbol => Symbol_Strings.To_Bounded_String (Sym & Bytes),
+         Style  => C.Style,
+         Skip   => False);
+   end Append_Combining;
 
-   function Put_Span
-     (B         : in out Buffer;
-      X         : Tui.Geometry.Coordinate;
-      Y         : Tui.Geometry.Coordinate;
-      Content   : String;
-      Style     : Tui.Style.Style;
-      Max_Cells : Natural) return Natural;
+   procedure Put_Span
+     (B          : in out Buffer;
+      X          : Tui.Geometry.Coordinate;
+      Y          : Tui.Geometry.Coordinate;
+      Content    : String;
+      Style      : Tui.Style.Style;
+      Clip       : Tui.Geometry.Rect;
+      Max_Cells  : Natural;
+      Skip       : in out Natural;
+      Last_X     : in out Tui.Geometry.Coordinate;
+      Has_Last   : in out Boolean;
+      Advance    : out Natural;
+      Clipped    : out Boolean);
 
-   function Put_Span
-     (B         : in out Buffer;
-      X         : Tui.Geometry.Coordinate;
-      Y         : Tui.Geometry.Coordinate;
-      Content   : String;
-      Style     : Tui.Style.Style;
-      Max_Cells : Natural) return Natural
+   procedure Put_Span
+     (B          : in out Buffer;
+      X          : Tui.Geometry.Coordinate;
+      Y          : Tui.Geometry.Coordinate;
+      Content    : String;
+      Style      : Tui.Style.Style;
+      Clip       : Tui.Geometry.Rect;
+      Max_Cells  : Natural;
+      Skip       : in out Natural;
+      Last_X     : in out Tui.Geometry.Coordinate;
+      Has_Last   : in out Boolean;
+      Advance    : out Natural;
+      Clipped    : out Boolean)
    is
-      Right  : constant Tui.Geometry.Coordinate :=
-        Tui.Geometry.Right (B.Region);
-      Bottom : constant Tui.Geometry.Coordinate :=
-        Tui.Geometry.Bottom (B.Region);
-      Cur_X  : Tui.Geometry.Coordinate := X;
-      Count  : Natural := 0;
-      I      : Positive := Content'First;
-      Len    : Natural;
+      Right   : constant Tui.Geometry.Coordinate :=
+        Tui.Geometry.Right (Clip);
+      Pos_X   : Tui.Geometry.Coordinate := X;
+      Written : Natural := 0;
+      I       : Positive;
+      Len     : Natural;
+      Code    : Natural;
+      W       : Natural;
+      Rest    : Natural;
    begin
-      if B.Cells = null or else Content'Length = 0
-        or else Y < B.Region.Y or else Y >= Bottom
-      then
-         return 0;
+      Advance := 0;
+      Clipped := False;
+      if Content'Length = 0 then
+         return;
       end if;
-      while I <= Content'Last and then Count < Max_Cells loop
-         Len := UTF8_Sequence_Length (Content, I);
-         exit when Cur_X >= Right;
-         if Cur_X >= B.Region.X then
-            B.Cells (IX (B, Cur_X), IY (B, Y)) :=
-              (Symbol => Symbol_Strings.To_Bounded_String
-                 (Content (I .. I + Len - 1)),
-               Style  => Style,
-               Skip   => False);
-            Count := Count + 1;
+
+      I := Content'First;
+      while I <= Content'Last loop
+         Len := Tui.Unicode.UTF8_Length (Content, I);
+         Code := Tui.Unicode.Decode_At (Content, I);
+         W := Tui.Unicode.Code_Point_Width (Code);
+
+         if W = 0 then
+            if Has_Last then
+               Append_Combining
+                 (B, Last_X, Y, Content (I .. I + Len - 1));
+            end if;
+         elsif Skip >= W then
+            Skip := Skip - W;
+            Has_Last := False;
+         elsif Skip > 0 then
+            Rest := W - Skip;
+            if Pos_X >= Right
+              or else Natural (Right - Pos_X) < Rest
+            then
+               Clipped := True;
+               exit;
+            end if;
+            if Written + Rest > Max_Cells then
+               Clipped := True;
+               exit;
+            end if;
+            Pos_X := Pos_X + Tui.Geometry.Coordinate (Rest);
+            Written := Written + Rest;
+            Skip := 0;
+            Has_Last := False;
+         else
+            if Pos_X >= Right
+              or else Natural (Right - Pos_X) < W
+            then
+               Clipped := True;
+               exit;
+            end if;
+            if Written + W > Max_Cells then
+               Clipped := True;
+               exit;
+            end if;
+            Set
+              (B, Pos_X, Y,
+               (Symbol => Symbol_Strings.To_Bounded_String
+                  (Content (I .. I + Len - 1)),
+                Style  => Style,
+                Skip   => False));
+            Last_X := Pos_X;
+            Has_Last := True;
+            Pos_X := Pos_X + Tui.Geometry.Coordinate (W);
+            Written := Written + W;
          end if;
-         Cur_X := Cur_X + 1;
+
+         if Len >= Content'Last - I + 1 then
+            exit;
+         end if;
          I := I + Len;
       end loop;
-      return Count;
+      Advance := Written;
    end Put_Span;
+
+   procedure Set_Line_Clipped
+     (B          : in out Buffer;
+      X, Y       : Tui.Geometry.Coordinate;
+      L          : Tui.Text.Line;
+      Clip       : Tui.Geometry.Rect;
+      Max_Width  : Natural := Natural'Last;
+      Skip_Cells : Natural := 0)
+   is
+      Left   : Tui.Geometry.Coordinate;
+      Right  : Tui.Geometry.Coordinate;
+      Buf_R  : Tui.Geometry.Coordinate;
+      Buf_B  : Tui.Geometry.Coordinate;
+      Eff    : Tui.Geometry.Rect;
+      Cur_X  : Tui.Geometry.Coordinate;
+      Count  : Natural := 0;
+      Skip   : Natural;
+      Last_X : Tui.Geometry.Coordinate := 0;
+      Has_Last : Boolean := False;
+      Clipped : Boolean := False;
+      N      : Natural;
+      Style  : Tui.Style.Style;
+   begin
+      if B.Cells = null or else Tui.Geometry.Is_Empty (Clip) then
+         return;
+      end if;
+
+      Buf_R := Tui.Geometry.Right (B.Region);
+      Buf_B := Tui.Geometry.Bottom (B.Region);
+      if Y < B.Region.Y or else Y >= Buf_B
+        or else Y < Clip.Y or else Y >= Tui.Geometry.Bottom (Clip)
+      then
+         return;
+      end if;
+
+      Left := (if Clip.X > B.Region.X then Clip.X else B.Region.X);
+      Right :=
+        (if Tui.Geometry.Right (Clip) < Buf_R
+         then Tui.Geometry.Right (Clip)
+         else Buf_R);
+      if Right <= Left then
+         return;
+      end if;
+
+      Eff :=
+        (X      => Left,
+         Y      => Y,
+         Width  => Right - Left,
+         Height => 1);
+      Cur_X := (if X < Left then Left else X);
+      Skip := Skip_Cells
+        + (if X < Left then Natural (Left - X) else 0);
+
+      for S of L.Spans loop
+         exit when Clipped or else Count >= Max_Width;
+         Style := Tui.Style.Patch (L.Style, S.Style);
+         Put_Span
+           (B, Cur_X, Y,
+            Ada.Strings.Unbounded.To_String (S.Content),
+            Style, Eff, Max_Width - Count, Skip,
+            Last_X, Has_Last, N, Clipped);
+         Cur_X := Cur_X + Tui.Geometry.Coordinate (N);
+         Count := Count + N;
+      end loop;
+   end Set_Line_Clipped;
 
    procedure Set_Span
      (B : in out Buffer;
@@ -275,14 +510,10 @@ package body Tui.Buffer is
       Y : Tui.Geometry.Coordinate;
       S : Tui.Text.Span)
    is
-      Written : constant Natural :=
-        Put_Span
-          (B, X, Y,
-           Ada.Strings.Unbounded.To_String (S.Content),
-           S.Style, Natural'Last);
-      pragma Unreferenced (Written);
+      L : Tui.Text.Line;
    begin
-      null;
+      L.Spans.Append (S);
+      Set_Line (B, X, Y, L);
    end Set_Span;
 
    procedure Set_Line
@@ -291,22 +522,9 @@ package body Tui.Buffer is
       L         : Tui.Text.Line;
       Max_Width : Natural := Natural'Last)
    is
-      Cur_X   : Tui.Geometry.Coordinate := X;
-      Written : Natural := 0;
    begin
-      for S of L.Spans loop
-         exit when Written >= Max_Width;
-         declare
-            N : constant Natural :=
-              Put_Span
-                (B, Cur_X, Y,
-                 Ada.Strings.Unbounded.To_String (S.Content),
-                 S.Style, Max_Width - Written);
-         begin
-            Cur_X := Cur_X + Tui.Geometry.Coordinate (N);
-            Written := Written + N;
-         end;
-      end loop;
+      Set_Line_Clipped
+        (B, X, Y, L, B.Region, Max_Width => Max_Width);
    end Set_Line;
 
    function Diff
@@ -315,11 +533,13 @@ package body Tui.Buffer is
       Result : Change_Vectors.Vector;
       W      : constant Natural := Natural (Current.Region.Width);
       H      : constant Natural := Natural (Current.Region.Height);
+      Forced : Boolean;
    begin
       if W = 0 or else H = 0 then
          return Result;
       end if;
       for Y in 0 .. H - 1 loop
+         Forced := False;
          for X in 0 .. W - 1 loop
             declare
                GX : constant Tui.Geometry.Coordinate :=
@@ -330,12 +550,17 @@ package body Tui.Buffer is
                Old : constant Cell := Previous.Cells (X + 1, Y + 1);
             begin
                if not Cur.Skip
-                 and then (Cur.Symbol /= Old.Symbol
+                 and then (Forced
+                           or else Cur.Symbol /= Old.Symbol
                            or else Cur.Style /= Old.Style)
                then
                   Result.Append
                     (Change'(X => GX, Y => GY, Value => Cur));
                end if;
+               Forced :=
+                 not Old.Skip
+                 and then Tui.Unicode.Glyph_Width
+                   (Symbol_Strings.To_String (Old.Symbol)) = 2;
             end;
          end loop;
       end loop;

@@ -13,4 +13,8 @@ package Test_Text is
    procedure Test_Trailing_Lf
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Width (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Style_Helpers
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Display_Width
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Text;

@@ -81,16 +81,20 @@ project builds (`alr build` generates the config projects ALS reads).
 
 ## Proofs
 
-SPARK proofs cover the pure cores listed in `prove.gpr`: `Tui.Geometry`, `Tui.Style` and
-`Tui.Layout`. All three packages carry package-level `pragma SPARK_Mode (On)` in spec and body.
+SPARK proofs cover the pure cores listed in `prove.gpr`: `Tui.Geometry`, `Tui.Style`, `Tui.Layout`
+and `Tui.Unicode`. All four packages carry package-level `pragma SPARK_Mode (On)` in spec and body.
 Geometry carries arithmetic preconditions for overflow freedom (`Right`, `Bottom`, `Area`,
 `Contains`, `Inner`, `Outer`). Style proves `Patch` plus the modifier `"or"` postcondition with a
 loop invariant in the body. Layout proves the solver core `Split_Impl` (138 checks),
 `Mul_Div_Clamped` (5 checks) and `Fill_Weight` (1 check): all 64-bit intermediates are bounded, fill
 distribution stays within remaining usable space, segment sizes and starts stay inside `Area`, and
-the flex placement loops carry loop invariants. The current `gnatprove -P prove.gpr --level=2` run
-reports 220 total rows (185 proof obligations: 132 run-time checks, 44 assertions and 9 functional
-contracts; plus 35 flow and termination checks), all proved, 0 unproved and no `pragma Assume`.
+the flex placement loops carry loop invariants. `Tui.Unicode` proves UTF-8 decode range safety,
+width table postconditions, and `Display_Width` with loop invariants and a decreases variant; its
+public length precondition `S'Length <= Natural'Last / 2` keeps the Natural width sum overflow-free.
+The current `gnatprove -P prove.gpr --level=2` run reports 285 total rows (236 proved checks: 168
+run-time checks, 50 assertions and 18 functional/termination checks proved by provers; plus 49 flow
+and termination checks), all proved, 0 unproved and no `pragma Assume`. Unicode adds 65 rows (51
+proof checks plus 14 flow/termination checks) over the previous 220.
 
 Layout contracts added for proof and overflow freedom: `Split` requires `Area.X + Area.Width` and
 `Area.Y + Area.Height` to fit in `Coordinate`, and `Constraints` bounds to lie in `Positive`.
@@ -145,9 +149,10 @@ developers rely on this CI job because the nixpkgs gnatprove toolchain is not av
 aarch64-darwin; `just prove` is the local route on x86_64-linux (or plex).
 
 `prove.gpr` lists only the proven sources (`tui.ads`, `tui-geometry.ads`, `tui-style.ads`,
-`tui-style.adb`, `tui-layout.ads`, `tui-layout.adb`), uses `obj/prove`, and needs no Alire `config/`
-project. `gnatprove` is pinned to the `gnat15Packages` set because the default nixpkgs gnat16 set
-has `gnatprove = null`; z3 and cvc5 supply the provers (alt-ergo is unfree in nixpkgs and omitted).
+`tui-style.adb`, `tui-layout.ads`, `tui-layout.adb`, `tui-unicode.ads`, `tui-unicode.adb`), uses
+`obj/prove`, and needs no Alire `config/` project. `gnatprove` is pinned to the `gnat15Packages` set
+because the default nixpkgs gnat16 set has `gnatprove = null`; z3 and cvc5 supply the provers
+(alt-ergo is unfree in nixpkgs and omitted).
 
 ## Benchmarks
 

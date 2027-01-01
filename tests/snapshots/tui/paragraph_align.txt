@@ -1,0 +1,5 @@
+            Left aligned
+              Centered
+                       Right aligned
+           Text centered
+

@@ -20,7 +20,8 @@ package Tui.Testing is
       return Tui.Buffer.Buffer;
 
    --  One LF-terminated line per row; trailing spaces are trimmed, empty
-   --  cell symbols render as a single space, UTF-8 bytes pass through.
+   --  cell symbols render as a single space, Skip continuation cells emit
+   --  nothing (wide glyphs occupy two columns themselves), UTF-8 bytes pass.
    function To_Text (B : Tui.Buffer.Buffer) return String;
 
    --  Standalone SVG using a fixed 10x20 monospace grid, default background

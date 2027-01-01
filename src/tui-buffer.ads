@@ -1,8 +1,10 @@
 --  Buffer: the cell grid and frame diffing. Immediate mode renders into a
 --  Buffer; Diff emits only changed cells so the backend writes minimally.
 --  Whole-cell equality (symbol + full style). Cells marked Skip in Current
---  are never emitted. Guard for the multi-column diff skip bug (ratatui
---  #2685) lands with display-width support in M4. SPARK candidate (M4).
+--  are never emitted; a Previous wide glyph forces the next cell to emit so
+--  clearing it cannot leave a ghost column. Set_Span/Set_Line use Unicode
+--  display width: wide glyphs occupy two cells (second Skip), combining
+--  marks attach to the previous written cell. SPARK candidate (M4).
 
 with Ada.Finalization;
 with Ada.Strings.Bounded;
@@ -40,6 +42,10 @@ package Tui.Buffer is
       Y : Tui.Geometry.Coordinate) return Cell with
       Pre => Tui.Geometry.Contains (Area (B), X, Y);
 
+   --  Writes C at (X, Y). Wide glyphs (display width 2) own the next cell
+   --  as a Skip continuation; a wide glyph that does not fit at the right
+   --  edge is not written. Overwriting half of an existing wide glyph clears
+   --  its partner cell so no stale Skip continuation remains.
    procedure Set
      (B : in out Buffer;
       X : Tui.Geometry.Coordinate;
@@ -70,10 +76,12 @@ package Tui.Buffer is
    --  single-space cell with Default_Style and Skip False.
    procedure Clear_Area (B : in out Buffer; Area : Tui.Geometry.Rect);
 
-   --  Writes S.Content starting at (X, Y), decoding UTF-8 sequences into
-   --  single cells (a malformed byte becomes one cell byte), with style
-   --  S.Style and Skip False. Clips at the right edge and buffer bounds.
-   --  Unlike Set_String, which is byte-per-cell ASCII.
+   --  Writes S.Content starting at (X, Y) with Unicode display width.
+   --  Wide glyphs take two cells (second Skip=True with a blank symbol);
+   --  a wide glyph that does not fit at the clip edge is not written.
+   --  Combining marks attach to the previous written cell's symbol when
+   --  they fit in 32 bytes, otherwise they are ignored; leading combining
+   --  marks are ignored. Clips at the right edge and buffer bounds.
    procedure Set_Span
      (B : in out Buffer;
       X : Tui.Geometry.Coordinate;
@@ -81,13 +89,25 @@ package Tui.Buffer is
       S : Tui.Text.Span);
 
    --  Writes L.Spans left to right at row Y starting at X, each span via
-   --  Set_Span's UTF-8 cell rule, stopping after Max_Width cells or at the
-   --  right edge. Alignment is not applied here (raw left-to-right).
+   --  Set_Span's Unicode rule, patching L.Style into span styles, stopping
+   --  after Max_Width display cells or at the right edge. Alignment is not
+   --  applied here (raw left-to-right).
    procedure Set_Line
      (B         : in out Buffer;
       X, Y      : Tui.Geometry.Coordinate;
       L         : Tui.Text.Line;
       Max_Width : Natural := Natural'Last);
+
+   --  Set_Line clipped to Clip and optionally skipping the first Skip_Cells
+   --  display cells of L (for horizontal scroll). Only rows inside Clip are
+   --  written and only cells intersecting Clip are touched.
+   procedure Set_Line_Clipped
+     (B          : in out Buffer;
+      X, Y       : Tui.Geometry.Coordinate;
+      L          : Tui.Text.Line;
+      Clip       : Tui.Geometry.Rect;
+      Max_Width  : Natural := Natural'Last;
+      Skip_Cells : Natural := 0);
 
    type Change is record
       X, Y  : Tui.Geometry.Coordinate;
@@ -99,6 +119,8 @@ package Tui.Buffer is
       Element_Type => Change);
 
    --  Emits cells of Current that differ from Previous and are not Skip.
+   --  A non-Skip cell following a Previous wide glyph is emitted even if
+   --  equal, so overwriting a wide glyph clears both terminal columns.
    function Diff (Previous, Current : Buffer) return Change_Vectors.Vector with
       Pre => Area (Previous) = Area (Current);
 

@@ -1,5 +1,5 @@
---  SPARK proof project for the proven cores (Geometry and Style).
---  Standalone: no Alire config project, no main, no runtime IO.
+--  SPARK proof project for the proven cores (Geometry, Style, Layout and
+--  Unicode width). Standalone: no Alire config project, no main, no IO.
 project Prove is
 
    for Source_Dirs use ("src");
@@ -8,7 +8,8 @@ project Prove is
    for Languages use ("Ada");
    for Source_Files use
      ("tui.ads", "tui-geometry.ads", "tui-style.ads", "tui-style.adb",
-      "tui-layout.ads", "tui-layout.adb");
+      "tui-layout.ads", "tui-layout.adb",
+      "tui-unicode.ads", "tui-unicode.adb");
 
    package Compiler is
       for Default_Switches ("Ada") use ("-gnat2022");

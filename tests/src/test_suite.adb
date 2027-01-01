@@ -5,11 +5,14 @@ with Test_Buffer;
 with Test_Canvas;
 with Test_Geometry;
 with Test_Layout;
+with Test_Paragraph;
 with Test_Style;
 with Test_Symbols;
 with Test_Testing;
 with Test_Text;
 with Test_Tui;
+with Test_Unicode;
+with Test_Wrap;
 
 package body Test_Suite is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -37,6 +40,12 @@ package body Test_Suite is
         new Test_Testing.Test_Case;
       Block_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Block.Test_Case;
+      Unicode_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Unicode.Test_Case;
+      Wrap_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Wrap.Test_Case;
+      Paragraph_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Paragraph.Test_Case;
    begin
       Ret.Add_Test (Tui_Case);
       Ret.Add_Test (Style_Case);
@@ -49,6 +58,9 @@ package body Test_Suite is
       Ret.Add_Test (Symbols_Case);
       Ret.Add_Test (Testing_Case);
       Ret.Add_Test (Block_Case);
+      Ret.Add_Test (Unicode_Case);
+      Ret.Add_Test (Wrap_Case);
+      Ret.Add_Test (Paragraph_Case);
       return Ret;
    end Suite;
 end Test_Suite;

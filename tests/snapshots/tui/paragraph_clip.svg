@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" font-family="monospace" font-size="16">
+  <rect width="120" height="120" fill="#1e1e1e"/>
+  <text x="0" y="15" fill="#00ffff">╭</text>
+  <text x="10" y="15" fill="#00ffff">─</text>
+  <text x="20" y="15" fill="#00ffff">─</text>
+  <text x="30" y="15" fill="#00ffff">─</text>
+  <text x="40" y="15" fill="#ffff00" font-weight="bold">C</text>
+  <text x="50" y="15" fill="#ffff00" font-weight="bold">l</text>
+  <text x="60" y="15" fill="#ffff00" font-weight="bold">i</text>
+  <text x="70" y="15" fill="#ffff00" font-weight="bold">p</text>
+  <text x="80" y="15" fill="#00ffff">─</text>
+  <text x="90" y="15" fill="#00ffff">─</text>
+  <text x="100" y="15" fill="#00ffff">─</text>
+  <text x="110" y="15" fill="#00ffff">╮</text>
+  <text x="0" y="35" fill="#00ffff">│</text>
+  <text x="10" y="35" fill="#00ff00">a</text>
+  <text x="20" y="35" fill="#00ff00">b</text>
+  <text x="30" y="35" fill="#00ff00">c</text>
+  <text x="40" y="35" fill="#00ff00">d</text>
+  <text x="50" y="35" fill="#00ff00">e</text>
+  <text x="60" y="35" fill="#00ff00">f</text>
+  <text x="70" y="35" fill="#00ff00">g</text>
+  <text x="80" y="35" fill="#00ff00">h</text>
+  <text x="90" y="35" fill="#00ff00">i</text>
+  <text x="100" y="35" fill="#00ff00">j</text>
+  <text x="110" y="35" fill="#00ffff">│</text>
+  <text x="0" y="55" fill="#00ffff">│</text>
+  <text x="10" y="55" fill="#ffff00">1</text>
+  <text x="20" y="55" fill="#ffff00">2</text>
+  <text x="30" y="55" fill="#ffff00">3</text>
+  <text x="40" y="55" fill="#ffff00">4</text>
+  <text x="50" y="55" fill="#ffff00">5</text>
+  <text x="60" y="55" fill="#ffff00">6</text>
+  <text x="70" y="55" fill="#ffff00">7</text>
+  <text x="80" y="55" fill="#ffff00">8</text>
+  <text x="90" y="55" fill="#ffff00">9</text>
+  <text x="110" y="55" fill="#00ffff">│</text>
+  <text x="0" y="75" fill="#00ffff">│</text>
+  <text x="10" y="75" fill="#00ffff">c</text>
+  <text x="20" y="75" fill="#00ffff">e</text>
+  <text x="30" y="75" fill="#00ffff">n</text>
+  <text x="40" y="75" fill="#00ffff">t</text>
+  <text x="50" y="75" fill="#00ffff">e</text>
+  <text x="60" y="75" fill="#00ffff">r</text>
+  <text x="70" y="75" fill="#00ffff">e</text>
+  <text x="80" y="75" fill="#00ffff">d</text>
+  <text x="100" y="75" fill="#00ffff">t</text>
+  <text x="110" y="75" fill="#00ffff">│</text>
+  <text x="0" y="95" fill="#00ffff">│</text>
+  <text x="10" y="95" fill="#ff0000">r</text>
+  <text x="20" y="95" fill="#ff0000">i</text>
+  <text x="30" y="95" fill="#ff0000">g</text>
+  <text x="40" y="95" fill="#ff0000">h</text>
+  <text x="50" y="95" fill="#ff0000">t</text>
+  <text x="70" y="95" fill="#ff0000">a</text>
+  <text x="80" y="95" fill="#ff0000">l</text>
+  <text x="90" y="95" fill="#ff0000">i</text>
+  <text x="100" y="95" fill="#ff0000">g</text>
+  <text x="110" y="95" fill="#00ffff">│</text>
+  <text x="0" y="115" fill="#00ffff">╰</text>
+  <text x="10" y="115" fill="#00ffff">─</text>
+  <text x="20" y="115" fill="#00ffff">─</text>
+  <text x="30" y="115" fill="#00ffff">─</text>
+  <text x="40" y="115" fill="#00ffff">─</text>
+  <text x="50" y="115" fill="#00ffff">─</text>
+  <text x="60" y="115" fill="#00ffff">─</text>
+  <text x="70" y="115" fill="#00ffff">─</text>
+  <text x="80" y="115" fill="#00ffff">─</text>
+  <text x="90" y="115" fill="#00ffff">─</text>
+  <text x="100" y="115" fill="#00ffff">─</text>
+  <text x="110" y="115" fill="#00ffff">╯</text>
+</svg>

@@ -125,6 +125,16 @@ package body Tui.Widgets.Block is
       return Result;
    end Set_Title_Align;
 
+   function Has_Border (Self : Block) return Boolean is
+   begin
+      return Self.Kind /= None;
+   end Has_Border;
+
+   function Style (Self : Block) return Tui.Style.Style is
+   begin
+      return Self.Style;
+   end Style;
+
    function Inner
      (Self : Block;
       Area : Tui.Geometry.Rect) return Tui.Geometry.Rect

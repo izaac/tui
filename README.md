@@ -11,10 +11,11 @@ that model; see the roadmap below.
 
 ## Status
 
-Early development. The core is in place and tested: geometry, styles, text, buffers with frame
-diffing, an ANSI backend, raw terminal mode, and a controlled Terminal type that restores your shell
-even when exceptions fly. The widget interface (Clear, Block), the constraint layout solver with
-Flex modes, and SPARK proofs for the Geometry, Style and Layout cores have landed. See
+Early development. The core is in place and tested: geometry, styles, text with Unicode display
+width, wrapping and style helpers, buffers with frame diffing and wide-glyph cells, an ANSI backend,
+raw terminal mode, and a controlled Terminal type that restores your shell even when exceptions fly.
+The widget interface (Clear, Block, Paragraph), the constraint layout solver with Flex modes, and
+SPARK proofs for the Geometry, Style, Layout and Unicode cores have landed. See
 [docs/design.md](docs/design.md) for the architecture and [docs/parity.md](docs/parity.md) for a
 feature-by-feature tracker against ratatui.
 
@@ -94,15 +95,18 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
 
 ## What works today
 
-- Cell buffers with whole-cell diffing and skip flags
+- Cell buffers with whole-cell diffing, skip flags and wide-glyph/combining cell handling
 - Styles: 16 named colors, 256 indexed, truecolor, modifiers, field-wise patch
-- Spans, lines, and text with alignment
+- Spans, lines, and text with alignment, style fields/helpers and Unicode display width
+- Word wrapping (`None`, `Trim`, `No_Trim`) and a `Paragraph` widget (block, alignment, wrap,
+  scroll)
 - Constraint layout solver (`Tui.Layout.Split`) with Length, Percentage, Min, Max, Ratio, Fill and
   all seven Flex modes
-- Widget interface with `Clear` and `Block` (borders, titles, padding, styles)
+- Widget interface with `Clear`, `Block` (borders, titles, padding, styles) and `Paragraph`
 - ANSI backend, per-OS POSIX termios with layouts verified against glibc and the macOS SDK
-- SPARK-proved Geometry, Style and Layout cores (185 proof obligations, 0 unproved; proved in CI by
-  the Prove workflow and locally with `just prove` on Linux)
+- SPARK-proved Geometry, Style, Layout and Unicode cores (285 total rows: 236 proved checks plus 49
+  flow/termination checks, 0 unproved; proved in CI by the Prove workflow and locally with
+  `just prove` on Linux)
 - Headless AUnit tests plus the pty integration harness, green on macOS and Linux
 
 ## Verification
@@ -114,9 +118,10 @@ Benchmarks workflow runs on `v*` tags and manual dispatch. See
 
 ## What is coming
 
-- Widgets: paragraph, list, table, tabs, gauge, sparkline, chart
+- Widgets: list, table, tabs, gauge, sparkline, chart
 - Key input decoding and symbol sets
-- SPARK proofs for Buffer and Canvas cores, Unicode display width
+- SPARK proofs for Buffer and Canvas cores
+- Full Unicode width data table and grapheme segmentation beyond the compact range table
 
 ## Requirements
 

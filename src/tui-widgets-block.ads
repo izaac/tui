@@ -50,6 +50,12 @@ package Tui.Widgets.Block is
    function Set_Title_Align
      (Self : Block; Align : Tui.Text.Alignment) return Block;
 
+   --  True when Kind is not None.
+   function Has_Border (Self : Block) return Boolean;
+
+   --  Base style applied to the block area before borders and titles.
+   function Style (Self : Block) return Tui.Style.Style;
+
    --  Area minus borders actually drawn (Kind not None and side enabled)
    --  and Padding, saturating width and height at zero.
    function Inner

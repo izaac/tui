@@ -8,9 +8,11 @@ Goal: an idiomatic Ada 2022 library with ratatui's core model: immediate-mode re
 buffer, diff-based terminal updates, composable widgets, and a constraint-based layout engine. Pure
 Ada with a thin POSIX binding; no ncurses, no Rust, no runtime downloads.
 
-Non-goals for the initial release (M0-M3): Windows support, mouse input, full Unicode grapheme/width
-handling (ASCII plus single-codepoint UTF-8 first, documented), async runtime. M4 adds display-width
-support (unicode-width compatible table); grapheme segmentation stays out of scope unless noted.
+Non-goals for the initial release (M0-M3): Windows support, mouse input, full Unicode grapheme
+handling, async runtime. M4 adds display-width support: a compact pure range table in `Tui.Unicode`
+covers combining marks, zero-width controls, East Asian wide/fullwidth and common emoji blocks, with
+malformed bytes counted as width 1. Full grapheme segmentation and the complete unicode-width data
+table stay out of scope unless noted.
 
 ## 2. Prior art (verified)
 
@@ -33,15 +35,44 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   modifiers OR together. `With_Modifier` and `Remove_Modifier` add or clear a flag on a modifier set
   or a style; `Reset_Style` returns `Default_Style` (clears everything, distinct from an explicit
   Reset color). Rules documented and tested.
-- `TUI.Text`: `Span` (styled string, unbounded), `Line` (spans + alignment), `Text` (lines).
-  User-facing strings are unbounded; only cells are bounded.
+- `TUI.Text`: `Span` (styled string, unbounded), `Line` (spans + alignment + style), `Text` (lines +
+  alignment + style). User-facing strings are unbounded; only cells are bounded. Width uses
+  `Tui.Unicode` display width for Spans, Lines (sum) and Text (max line); `Height` counts lines.
+  `Patch_Style` and `Reset_Style` update the own style field of a Span, Line or Text, with style
+  layering Text, Line, then Span at render time. `Push_Span` and `Push_Line` append, and
+  `Empty_Text` is the zero-line constant.
+- `TUI.Unicode`: Preelaborate, SPARK-proved pure package: `UTF8_Length`, `Decode_At`,
+  `Code_Point_Width`, `Display_Width` and `Glyph_Width`. Valid UTF-8 decodes by range rules;
+  malformed leads, truncated sequences, overlongs and surrogates count one width per byte. Width 0
+  for combining marks, zero-width joiners/spaces, variation selectors and BOM; width 2 for CJK,
+  Hangul, kana, fullwidth forms and common emoji blocks; width 1 otherwise. `Display_Width` has the
+  length precondition `S'Length <= Natural'Last / 2` so the Natural sum is overflow-free for SPARK.
+- `TUI.Wrap`: pure-function package over Text. `Wrap_Mode` is `None`, `Trim` or `No_Trim`.
+  `Wrap_Line (Line, Max_Width, Mode)` and `Wrap_Text (Text, Max_Width, Mode)` wrap by display width
+  while keeping base/combining clusters and wide glyphs whole. Tokens group consecutive spaces and
+  words. Trim drops leading whitespace at every output line start and trailing whitespace at line
+  ends, dropping a space run at a wrap point as one break; No_Trim preserves every space, filling
+  the line and carrying an overflowing space run to the next line (a short word after wrapped spaces
+  fills the remaining cells). Long words split at display-width boundaries; a glyph wider than
+  Max_Width sits alone on its line rather than splitting. Empty lines yield one empty line,
+  Max_Width 0 yields one empty line, None returns the line unchanged, and line style/alignment and
+  span styles are preserved.
 - `TUI.Buffer`: `Cell` (symbol as small bounded string, style, Skip flag), `Buffer` (rect + cells),
   `Diff` returning changed cells. Whole-cell equality (symbol + all style fields). `Set_String`
-  stays ASCII byte-per-cell; `Set_Span` and `Set_Line` decode UTF-8 one codepoint per cell and clip
-  at the right edge. `Set_Style` patches an intersection area; `Clear_Area` resets one. M1 keeps a
-  boolean Skip; a richer Diff_Option (always-update, forced width) is a documented later extension.
-  Guard against the multi-column-symbol diff skip bug (ratatui #2685) when width lands. SPARK
-  candidate.
+  stays ASCII byte-per-cell. `Set_Span` and `Set_Line` use Unicode display width: a wide glyph
+  writes its symbol in the first cell and a blank `Skip=True` continuation in the second; a wide
+  glyph that does not fit at the clip edge is not written. Combining marks attach to the previous
+  written cell's symbol when they fit in 32 bytes, otherwise they are ignored; leading combining
+  marks are ignored. `Set` repairs a wide glyph's partner cell on overwrite, including wide-to-wide
+  shifts and direct overwrites. `Set_Line_Clipped` clips to a Rect and can skip leading display
+  cells for horizontal scroll. `Diff` skips Skip cells in Current and forces emission of the cell
+  after a Previous wide glyph so clearing cannot leave a ghost terminal column (ratatui #2685
+  guard). `Resize` copies overlapping cells by global coordinates and then normalizes wide edges: a
+  wide base at the new rightmost column is cleared, an orphan Skip cell (including a leftmost
+  continuation with no base) becomes a blank cell, any remaining wide base inside has a Skip
+  continuation, and new cells stay cleared. `Set_Style` patches an intersection area; `Clear_Area`
+  resets one. A richer Diff_Option (always-update, forced width) remains a documented later
+  extension. SPARK candidate.
 - `TUI.Backends`: abstract tagged `Backend` interface: `Size`, `Draw`, `Flush`, `Clear`, cursor ops.
   `TUI.Backends.ANSI`: pure-Ada escape-sequence backend over stdout.
 - `TUI.Posix`: thin `Interfaces.C` binding (Interfaces.C is not generic; it declares C types
@@ -95,9 +126,18 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   interface, `Render (W; Area; B : in out Buffer; State : in out Widget_State'Class)`: state is
   owned by the caller, passed in out, never stored in the widget (ratatui semantics; no generics
   needed, class-wide state dispatches fine). Landed children: `Tui.Widgets.Clear` (resets the buffer
-  intersection) and `Tui.Widgets.Block` (private record with `Make`/`Set_*` builders,
-  Plain/Rounded/Double/Thick borders, sides, top/bottom titles, padding, styles, `Inner`, `Render`).
-  Remaining children: `Paragraph`, `List`, `Table`, `Gauge`, `Sparkline`, `Tabs`.
+  intersection), `Tui.Widgets.Block` (private record with `Make`/`Set_*` builders,
+  Plain/Rounded/Double/Thick borders, sides, top/bottom titles, padding, styles, `Inner`,
+  `Has_Border`, `Render`) and `Tui.Widgets.Paragraph` (private record with `Make`/`Set_*` builders:
+  Content, base Style, optional Block defaulting to `Block.Make (Kind => None)`, Wrap_Mode,
+  alignment override, Scroll_Row/Scroll_Col. Render draws the block when it has a border, computes
+  `Block.Inner (Area, block)`, clears the content area to blank cells patched with the base style
+  (Block style, then Paragraph style, then Text style), wraps to content width, applies vertical
+  scroll by skipping lines and horizontal scroll by shifting/clipping cells, aligns each line by
+  display width, and draws via `Set_Line_Clipped` clipped to the content area. Alignment precedence:
+  paragraph override, else non-Left `Line.Align`, else `Text.Align`. Empty text still clears the
+  content area with the base style. Remaining children: `List`, `Table`, `Gauge`, `Sparkline`,
+  `Tabs`.
 - `TUI.Symbols`: Preelaborate pure constants: `UTF8` helper, fixed 3-byte `Glyph` (`Glyph_Of`,
   `Img`), border sets (plain, rounded, double, thick), line sets (normal, rounded, double, thick),
   and bar sets (full, half, empty, eight-level, nine-level, three-level). Braille lives in
@@ -150,14 +190,16 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
 - M1: Style/Text/Cell/Buffer + diff, ANSI backend, Posix raw mode (both OS), Terminal controlled
   lifecycle. Examples: hello box, then the ping monitor (chosen test vehicle: spawn system ping,
   parse latency, live chart + stats table; quit key arrives with Input at M3).
-- M2: Layout solver (semantics pinned + golden tests), Block, Paragraph.
+- M2: Layout solver (semantics pinned + golden tests), Block, Paragraph (done).
 - M3: List/Table + caller-owned state, Input keys, Symbols.
-- M4: SPARK proofs, display-width support (unicode-width-compatible table, Fenestra approach), docs
-  polish.
+- M4: SPARK proofs (Geometry, Style, Layout and Unicode width landed; Buffer and Canvas remain),
+  display-width support (compact range table in `Tui.Unicode`, full unicode-width table deferred),
+  docs polish.
 
 ## 8. Risks
 
 - GNAT 16 is new; pin toolchain in CI. We control our own crate.
 - termios layout delta handled by per-OS spec+body; CI on both OSes.
 - Layout tie-break semantics are the classic bug source; golden tests first.
-- Unicode width deferred to M4; documented limitation until then.
+- Unicode width uses a compact range table in `Tui.Unicode`; full unicode-width data and grapheme
+  segmentation remain documented limitations.

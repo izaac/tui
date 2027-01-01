@@ -39,4 +39,22 @@ package Test_Buffer is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Set_Line_Max_Width
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Span_Wide_Glyph
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Span_Combining
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Span_Wide_Edge_Clip
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Overwrite_Wide_Partners
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Diff_Wide_Cells
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Resize_Wide_Truncate_Right
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Resize_Wide_Orphan_Left
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Resize_Wide_Shift_Grow
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Resize_Wide_Diff
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Buffer;
