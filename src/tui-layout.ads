@@ -54,10 +54,22 @@ package Tui.Layout is
    pragma SPARK_Mode (On);
    pragma Preelaborate (Tui.Layout);
 
+   --  Constraint layout solver and Flex placement.
+
+   --  Split axis.
+   --  @enum Horizontal Split left to right.
+   --  @enum Vertical Split top to bottom.
    type Direction is (Horizontal, Vertical);
 
    --  Excess-space distribution; maps to ratatui Flex. End_Align is
    --  ratatui's Flex::End (End is an Ada reserved word).
+   --  @enum Legacy Append leftover space to the last segment.
+   --  @enum Start Leave leftover space after the last segment.
+   --  @enum End_Align Place leftover space before the first segment.
+   --  @enum Center Split leftover space evenly at both ends.
+   --  @enum Space_Between Spread leftover space between segments.
+   --  @enum Space_Around Add half-sized gaps around segments.
+   --  @enum Space_Evenly Spread leftover space over all gaps.
    type Flex is
      (Legacy, Start, End_Align, Center,
       Space_Between, Space_Around, Space_Evenly);
@@ -65,33 +77,74 @@ package Tui.Layout is
    --  Cap on constraints per Split call; more raise Constraint_Error.
    Max_Constraints : constant := 16;
 
+   --  Kind of size calculation for a layout constraint.
+   --  @enum Length Fixed number of cells.
+   --  @enum Percentage Percentage of the usable main axis.
+   --  @enum Min Minimum size in cells (base size in B1).
+   --  @enum Max Maximum size in cells (base size in B1).
+   --  @enum Ratio Fraction Numerator / Denominator of usable space.
+   --  @enum Fill Share of remaining space proportional to Weight.
    type Constraint_Kind is
      (Length, Percentage, Min, Max, Ratio, Fill);
 
+   --  One layout constraint.
+   --  @field Kind Size calculation kind.
+   --  @field Value Cell count, percentage, or ratio numerator.
+   --  @field Denom Ratio denominator (positive).
    type Constraint is record
       Kind  : Constraint_Kind := Length;
       Value : Natural := 0;
       Denom : Positive := 1;
    end record;
 
+   --  Array of constraints in declaration order.
    type Constraint_Array is array (Positive range <>) of Constraint;
+   --  Array of resulting segment rectangles, index-matched to constraints.
    type Rect_Array is array (Positive range <>) of Tui.Geometry.Rect;
 
+   --  Fixed-cell constraint.
+   --  @param Cells Number of cells.
+   --  @return Length constraint.
    function Length (Cells : Natural) return Constraint;
 
+   --  Percentage constraint.
+   --  @param Percent Percentage of usable space (0 .. 100).
+   --  @return Percentage constraint.
    function Percentage (Percent : Natural) return Constraint
      with Pre => Percent <= 100;
 
+   --  Minimum-cell constraint.
+   --  @param Cells Number of cells.
+   --  @return Min constraint.
    function Min (Cells : Natural) return Constraint;
 
+   --  Maximum-cell constraint.
+   --  @param Cells Number of cells.
+   --  @return Max constraint.
    function Max (Cells : Natural) return Constraint;
 
+   --  Ratio constraint.
+   --  @param Numerator Ratio numerator.
+   --  @param Denominator Ratio denominator (positive).
+   --  @return Ratio constraint.
    function Ratio
      (Numerator   : Natural;
       Denominator : Positive) return Constraint;
 
+   --  Fill constraint.
+   --  @param Weight Relative fill weight.
+   --  @return Fill constraint.
    function Fill (Weight : Positive := 1) return Constraint;
 
+   --  Splits Area into segments according to Constraints and Flex_Mode.
+   --  @param Area Area to split.
+   --  @param Constraints Segment constraints in declaration order.
+   --  @param Direction Split axis.
+   --  @param Spacing Cells between adjacent segments.
+   --  @param Flex_Mode Distribution of leftover main-axis space.
+   --  @return Segment rectangles indexed like Constraints.
+   --  @exception Constraint_Error Raised when there are more than
+   --     Max_Constraints constraints.
    function Split
      (Area        : Tui.Geometry.Rect;
       Constraints : Constraint_Array;

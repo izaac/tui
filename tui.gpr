@@ -56,4 +56,9 @@ project Tui is
       for Artifacts (".") use ("share");
    end Install;
 
+   package Documentation is
+      for Output_Dir ("html") use "docs/api";
+      for Excluded_Project_Files use ("config/tui_config.gpr");
+   end Documentation;
+
 end Tui;

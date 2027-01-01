@@ -20,6 +20,10 @@ test:
 fuzz:
     sh tests/fuzz/run_fuzz.sh --smoke
 
+# Generate the API reference with GNATdoc into docs/api.
+docs:
+    sh tools/gen_docs.sh
+
 # Prove the Geometry, Style, Layout and Unicode SPARK cores (needs x86_64-linux or plex).
 prove:
     nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2

@@ -13,6 +13,8 @@ milestones M0-M4.
 ## Commands
 
 - Build: `alr build` (profiles: --development, --release, --validation).
+- Docs: `just docs` runs GNATdoc into the ignored `docs/api` directory; CI publishes it to GitHub
+  Pages.
 - Tests: live in the nested tests/ crate; AUnit is a test-only dependency and must never appear in
   the root alire.toml depends-on.
 - Examples: `alr run` from an example crate or gprbuild directly.

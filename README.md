@@ -17,7 +17,8 @@ raw terminal mode, and a controlled Terminal type that restores your shell even 
 The widget interface (Clear, Block, Paragraph, Tabs, Gauge, LineGauge, Sparkline), the constraint
 layout solver with Flex modes, and SPARK proofs for the Geometry, Style, Layout and Unicode cores
 have landed. See [docs/design.md](docs/design.md) for the architecture and
-[docs/parity.md](docs/parity.md) for a feature-by-feature tracker against ratatui.
+[docs/parity.md](docs/parity.md) for a feature-by-feature tracker against ratatui. The generated API
+reference is at <https://izaac.github.io/tui/>.
 
 ## Quick start
 

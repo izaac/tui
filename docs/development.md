@@ -159,6 +159,34 @@ aarch64-darwin; `just prove` is the local route on x86_64-linux (or plex).
 because the default nixpkgs gnat16 set has `gnatprove = null`; z3 and cvc5 supply the provers
 (alt-ergo is unfree in nixpkgs and omitted).
 
+## Documentation
+
+The public API reference is generated with GNATdoc and published to <https://izaac.github.io/tui/>
+by the Docs workflow (`.github/workflows/docs.yml`). Every push to `main` and manual dispatch on
+`main` rebuilds and deploys the HTML to GitHub Pages; pull requests build the same output without
+deploying. The repository's Pages setting must use `build_type=workflow`.
+
+Locally, install GNATdoc from the Alire index into `~/.alire/bin` and run the recipe:
+
+    alr -n install gnatdoc_bin
+    export PATH="$HOME/.alire/bin:$PATH"
+    just docs
+
+`just docs` runs `tools/gen_docs.sh`, which builds the crate with `alr -n build`, clears `docs/api`,
+and runs:
+
+    gnatdoc -P tui.gpr -O docs/api --backend html --generate public \
+      --style leading --warnings
+
+Use `sh tools/gen_docs.sh --no-build` after a manual build. GNATdoc also reads the `Documentation`
+package in `tui.gpr` (`Output_Dir` `docs/api`, `Excluded_Project_Files` `config/tui_config.gpr`).
+The generated HTML in `docs/api` is ignored by git; do not commit it.
+
+Annotations are leading Markdown comments in the public `src/*.ads` specs: a short summary before
+the declaration, `@param Name Description` for every parameter, `@return Description` for function
+results, plus `@field` for record components and discriminants and `@enum` for enumeration literals.
+Keep lines within the 79-column style limit and leave contracts and behaviour untouched.
+
 ## Benchmarks
 
 `just bench` builds the library and the nested `benchmarks/` crate in release mode, then runs

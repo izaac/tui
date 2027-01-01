@@ -18,24 +18,38 @@ with Tui.Geometry;
 
 package Tui.Posix.Termios is
 
+   --  Raised when terminal attributes cannot be read or set.
    Termios_Error : exception;
 
+   --  Saved terminal attributes for raw-mode restore.
    type Saved_State is private;
 
    --  Saves the current attributes, then enters raw mode.
    --  Raises Termios_Error if the attributes cannot be read or set.
+   --  @param Saved Receives the saved terminal state.
+   --  @exception Termios_Error Raised when attributes cannot be changed.
    procedure Enter_Raw_Mode (Saved : out Saved_State);
 
    --  Restores saved attributes; safe to call when never entered.
+   --  @param Saved Saved state to restore.
    procedure Restore (Saved : in out Saved_State);
 
+   --  Current terminal window size.
+   --  @return Rectangle sized from TIOCGWINSZ.
    function Window_Size return Tui.Geometry.Rect;
 
+   --  Result of a stdin byte read.
+   --  @enum No_Data Poll timed out with no input.
+   --  @enum End_Of_File Stdin reached end of file.
+   --  @enum Io_Error Read or poll failed.
+   --  @enum Byte_Ready B holds one input byte.
    type Read_Status is (No_Data, End_Of_File, Io_Error, Byte_Ready);
 
    --  Reads one byte from stdin. No_Data: 100 ms poll timeout (raw mode
    --  uses VMIN=0, VTIME=0; poll separates timeout from hangup).
    --  End_Of_File: stdin closed; the caller should exit its loop.
+   --  @param B Receives the input byte when Byte_Ready.
+   --  @return Read outcome.
    function Read_Byte (B : out Character) return Read_Status;
 
 private

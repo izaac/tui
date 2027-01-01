@@ -6,8 +6,13 @@ with Tui.Geometry;
 
 package Tui.Widgets.Clear is
 
+   --  Widget that blanks its target area with default cells.
    type Clear is new Widget with null record;
 
+   --  Clears the intersection of Area and B.
+   --  @param Self Clear widget.
+   --  @param Area Rectangle to clear.
+   --  @param B Buffer to clear.
    overriding procedure Render
      (Self : Clear;
       Area : Tui.Geometry.Rect;
