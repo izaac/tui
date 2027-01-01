@@ -1,6 +1,6 @@
 # tui
 
-<p align="center"><img src="docs/icon.png" alt="tui icon" width="128"></p>
+<p align="center"><img src="docs/icon.png?v=2" alt="tui icon" width="128"></p>
 
 An Ada 2022 terminal user interface library inspired by Rust's ratatui.
 
