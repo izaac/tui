@@ -139,15 +139,25 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   kasuari, Margin helpers, and `areas`/`split_with_spacers` remain planned. Pure logic, SPARK
   candidate.
 - `TUI.Widgets`: `Widget` interface, `Render (Self; Area; B : in out Buffer)` plus a class-wide
-  `Draw` helper; widgets draw into a buffer area and perform no terminal IO. `Stateful_Widget`
-  interface, `Render (W; Area; B : in out Buffer; State : in out Widget_State'Class)`: state is
-  owned by the caller, passed in out, never stored in the widget (ratatui semantics; no generics
-  needed, class-wide state dispatches fine). Landed children: `Tui.Widgets.Clear` (resets the buffer
-  intersection), `Tui.Widgets.Block` (private record with `Make`/`Set_*` builders,
-  Plain/Rounded/Double/Thick borders, sides, top/bottom titles, padding, styles, `Inner`,
-  `Has_Border`, `Render`) and `Tui.Widgets.Paragraph` (private record with `Make`/`Set_*` builders:
-  Content, base Style, optional Block defaulting to `Block.Make (Kind => None)`, Wrap_Mode,
-  alignment override, Scroll_Row/Scroll_Col. Render draws the block when it has a border, computes
+  `Draw` helper; widgets draw into a buffer area and perform no terminal IO. `Widget_State` tagged
+  null-record base for caller-owned state and `StatefulWidget` interface with
+  `Render (Self; Area; B : in out Buffer; State : in out Widget_State'Class)` plus a class-wide
+  `Draw` overload: state is owned by the caller, passed in out, never stored in the widget (ratatui
+  semantics; no generics needed, class-wide state dispatches fine). Widgets downcast with a tag test
+  before touching concrete state and raise `Constraint_Error` with a clear message on a wrong state
+  type before drawing. `Highlight_Spacing` (Always, When_Selected, Never) is shared by
+  selection-gutter widgets. `Tui.Widgets.State` holds derived state types: `List_State` (selection
+  with Has_Selection, zero-based index, offset, Set_Selected, Clear_Selection,
+  Select_Next/Previous/First/Last using Natural'Last as the ratatui usize::MAX sentinel, Set_Offset,
+  Reset), `Table_State` (row, column and cell selections plus offset; a cell exists when both row
+  and column are selected) and `Scrollbar_State` (content length, position, viewport length,
+  Prev/Next/First/Last). Table_State and Scrollbar_State are state types only; their widgets are
+  still pending. Landed children: `Tui.Widgets.Clear` (resets the buffer intersection),
+  `Tui.Widgets.Block` (private record with `Make`/`Set_*` builders, Plain/Rounded/Double/Thick
+  borders, sides, top/bottom titles, padding, styles, `Inner`, `Has_Border`, `Render`) and
+  `Tui.Widgets.Paragraph` (private record with `Make`/`Set_*` builders: Content, base Style,
+  optional Block defaulting to `Block.Make (Kind => None)`, Wrap_Mode, alignment override,
+  Scroll_Row/Scroll_Col. Render draws the block when it has a border, computes
   `Block.Inner (Area, block)`, clears the content area to blank cells patched with the base style
   (Block style, then Paragraph style, then Text style), wraps to content width, applies vertical
   scroll by skipping lines and horizontal scroll by shifting/clipping cells, aligns each line by
@@ -168,8 +178,22 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   `Tui.Widgets.Sparkline` takes Optional_Value data (`No_Value` gaps), automatic or explicit max,
   floor scaled bar levels clamped 1..8 in a configurable bar set (zero max or zero value is the
   lowest bar), absent glyph/style, direction, style, optional Block, keeps the first min(count,
-  width) values in both directions, and draws on the bottom inner row clipped to width. Remaining
-  children: `List`, `Table`.
+  width) values in both directions, and draws on the bottom inner row clipped to width.
+  `Tui.Widgets.List` is both a `Widget` and a `StatefulWidget`: `ListItem` holds `Text` content plus
+  an item style, `Item_Vectors` stores items, and builders cover items, base style, optional Block,
+  Highlight_Style (default reversed), Highlight_Symbol (plain String, default empty),
+  Repeat_Highlight_Symbol (default False), Highlight_Spacing (default When_Selected) and
+  `List_Direction` (Top_To_Bottom, Bottom_To_Top). Render draws the optional block, clears the inner
+  area with the base style (Block then List), clamps an out-of-range selection to the last item (an
+  empty list clears selection and offset), computes visible item bounds by line height so the
+  selected item scrolls into view and the offset becomes the first visible item index, renders
+  multi-line items with item, Text, Line and Span style layering and alignment (centered or right
+  aligned long lines truncate on the left), reserves a left gutter of the symbol display width
+  according to Highlight_Spacing, draws the symbol on the first selected line or on every selected
+  line when Repeat_Highlight_Symbol is True, patches highlight style over selected item rows
+  including the gutter, and clips wide and combining glyphs to the content area. Stateless Render
+  uses a fresh default List_State. An item taller than the content area is clipped to the content
+  area instead of blanking the viewport. Remaining child: `Table`.
 - `TUI.Symbols`: Preelaborate pure constants: `UTF8` helper, fixed 3-byte `Glyph` (`Glyph_Of`,
   `Img`), border sets (plain, rounded, double, thick), line sets (normal, rounded, double, thick),
   and bar sets (full, half, empty, eight-level, nine-level, three-level). Braille lives in
@@ -237,7 +261,8 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   lifecycle. Examples: hello box, then the ping monitor (chosen test vehicle: spawn system ping,
   parse latency, live chart + stats table; quit key arrives with Input at M3).
 - M2: Layout solver (semantics pinned + golden tests), Block, Paragraph (done).
-- M3: List/Table + caller-owned state, Input keys, Symbols.
+- M3: List/Table + caller-owned state, Input keys, Symbols (List and state types landed; Table
+  pending).
 - M4: SPARK proofs (Geometry, Style, Layout and Unicode width landed; Buffer and Canvas remain),
   display-width support (compact range table in `Tui.Unicode`, full unicode-width table deferred),
   docs polish.

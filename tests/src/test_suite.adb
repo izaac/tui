@@ -8,8 +8,10 @@ with Test_Geometry;
 with Test_Input;
 with Test_Layout;
 with Test_LineGauge;
+with Test_List;
 with Test_Paragraph;
 with Test_Sparkline;
+with Test_State;
 with Test_Style;
 with Test_Symbols;
 with Test_Tabs;
@@ -60,6 +62,10 @@ package body Test_Suite is
         new Test_LineGauge.Test_Case;
       Sparkline_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Sparkline.Test_Case;
+      State_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_State.Test_Case;
+      List_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_List.Test_Case;
       Input_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Input.Test_Case;
       Terminal_Case : constant AUnit.Test_Cases.Test_Case_Access :=
@@ -83,6 +89,8 @@ package body Test_Suite is
       Ret.Add_Test (Gauge_Case);
       Ret.Add_Test (LineGauge_Case);
       Ret.Add_Test (Sparkline_Case);
+      Ret.Add_Test (State_Case);
+      Ret.Add_Test (List_Case);
       Ret.Add_Test (Input_Case);
       Ret.Add_Test (Terminal_Case);
       return Ret;

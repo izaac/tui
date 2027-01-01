@@ -14,11 +14,12 @@ that model; see the roadmap below.
 Early development. The core is in place and tested: geometry, styles, text with Unicode display
 width, wrapping and style helpers, buffers with frame diffing and wide-glyph cells, an ANSI backend,
 raw terminal mode, and a controlled Terminal type that restores your shell even when exceptions fly.
-The widget interface (Clear, Block, Paragraph, Tabs, Gauge, LineGauge, Sparkline), the constraint
-layout solver with Flex modes, and SPARK proofs for the Geometry, Style, Layout and Unicode cores
-have landed. See [docs/design.md](docs/design.md) for the architecture and
-[docs/parity.md](docs/parity.md) for a feature-by-feature tracker against ratatui. The generated API
-reference is at <https://izaac.github.io/tui/>.
+The widget interface (Clear, Block, Paragraph, Tabs, Gauge, LineGauge, Sparkline, List), the
+stateful widget and state types (`Widget_State`, `StatefulWidget`, `List_State`, `Table_State`,
+`Scrollbar_State`), the constraint layout solver with Flex modes, and SPARK proofs for the Geometry,
+Style, Layout and Unicode cores have landed. See [docs/design.md](docs/design.md) for the
+architecture and [docs/parity.md](docs/parity.md) for a feature-by-feature tracker against ratatui.
+The generated API reference is at <https://izaac.github.io/tui/>.
 
 ## Quick start
 
@@ -106,6 +107,9 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
 - Widget interface with `Clear`, `Block` (borders, titles, padding, styles) and `Paragraph`
 - Non-stateful widgets: `Tabs`, `Gauge`, `LineGauge` and `Sparkline`, each with a block, styles and
   display-width clipping
+- Stateful widget support: `StatefulWidget` trait, caller-owned state types (`List_State` for
+  selection and scrolling, plus `Table_State` and `Scrollbar_State`), and the `List` widget with
+  multi-line items, highlight symbols, repeat and direction, block, styles and scroll offset
 - ANSI backend with SGR colors, CUP moves, clear/clear-region sequences and tracked cursor position;
   per-OS POSIX termios with layouts verified against glibc and the macOS SDK
 - Terminal cursor position (persistent and per-frame, clamped), screen clear, automatic and explicit
@@ -128,7 +132,7 @@ local commands, and [tests/fuzz/README.md](tests/fuzz/README.md) for fuzzing.
 
 ## What is coming
 
-- Widgets: list, table, chart and scrollbar
+- Widgets: table, chart and scrollbar
 - Remaining symbol sets (quadrant/dashed borders, marker sets, scrollbar sets)
 - SPARK proofs for Buffer and Canvas cores
 - Full Unicode width data table and grapheme segmentation beyond the compact range table

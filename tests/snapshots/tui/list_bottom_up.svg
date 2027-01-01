@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100" font-family="monospace" font-size="16">
+  <rect width="200" height="100" fill="#1e1e1e"/>
+  <text x="20" y="55" fill="#ffffff">T</text>
+  <text x="30" y="55" fill="#ffffff">h</text>
+  <text x="40" y="55" fill="#ffffff">i</text>
+  <text x="50" y="55" fill="#ffffff">r</text>
+  <text x="60" y="55" fill="#ffffff">d</text>
+  <text x="20" y="75" fill="#ffffff">S</text>
+  <text x="30" y="75" fill="#ffffff">e</text>
+  <text x="40" y="75" fill="#ffffff">c</text>
+  <text x="50" y="75" fill="#ffffff">o</text>
+  <text x="60" y="75" fill="#ffffff">n</text>
+  <text x="70" y="75" fill="#ffffff">d</text>
+  <rect x="0" y="80" width="10" height="20" fill="#ffff00"/>
+  <text x="0" y="95" fill="#000000" font-weight="bold">&gt;</text>
+  <rect x="10" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="20" y="80" width="10" height="20" fill="#ffff00"/>
+  <text x="20" y="95" fill="#000000" font-weight="bold">F</text>
+  <rect x="30" y="80" width="10" height="20" fill="#ffff00"/>
+  <text x="30" y="95" fill="#000000" font-weight="bold">i</text>
+  <rect x="40" y="80" width="10" height="20" fill="#ffff00"/>
+  <text x="40" y="95" fill="#000000" font-weight="bold">r</text>
+  <rect x="50" y="80" width="10" height="20" fill="#ffff00"/>
+  <text x="50" y="95" fill="#000000" font-weight="bold">s</text>
+  <rect x="60" y="80" width="10" height="20" fill="#ffff00"/>
+  <text x="60" y="95" fill="#000000" font-weight="bold">t</text>
+  <rect x="70" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="80" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="90" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="100" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="110" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="120" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="130" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="140" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="150" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="160" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="170" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="180" y="80" width="10" height="20" fill="#ffff00"/>
+  <rect x="190" y="80" width="10" height="20" fill="#ffff00"/>
+</svg>
