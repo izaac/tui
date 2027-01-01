@@ -1,34 +1,15 @@
+with Tui.Sparkline_Math;
+
 package body Tui.Widgets.Sparkline is
 
    use Ada.Strings.Unbounded;
    use type Tui.Geometry.Coordinate;
 
-   function Scale_Level
-     (Amount : Natural; Max : Natural) return Natural;
    procedure Put_Glyph
      (B     : in out Tui.Buffer.Buffer;
       X, Y  : Tui.Geometry.Coordinate;
       Glyph : String;
       Style : Tui.Style.Style);
-
-   function Scale_Level
-     (Amount : Natural; Max : Natural) return Natural
-   is
-      Ticks : Long_Long_Integer;
-   begin
-      if Max = 0 then
-         return 1;
-      end if;
-      Ticks :=
-        (Long_Long_Integer (Amount) * 8) / Long_Long_Integer (Max);
-      if Ticks < 1 then
-         return 1;
-      elsif Ticks >= 8 then
-         return 8;
-      else
-         return Natural (Ticks);
-      end if;
-   end Scale_Level;
 
    procedure Put_Glyph
      (B     : in out Tui.Buffer.Buffer;
@@ -225,16 +206,15 @@ package body Tui.Widgets.Sparkline is
 
       W := Natural (Content.Width);
       Row_Y := Content.Y + Content.Height - 1;
-      Max_Index := (if Count < W then Count else W);
+      Max_Index := Tui.Sparkline_Math.Visible_Count (Count, W);
 
       if Max_Index > 0 then
          for I in 0 .. Max_Index - 1 loop
             declare
                V : constant Optional_Value := Self.Values (I + 1);
                Rel : constant Natural :=
-                 (if Self.Direction = Left_To_Right
-                  then I
-                  else W - 1 - I);
+                 Tui.Sparkline_Math.Display_Index
+                   (I, W, Self.Direction = Left_To_Right);
                X : constant Tui.Geometry.Coordinate :=
                  Content.X + Tui.Geometry.Coordinate (Rel);
             begin
@@ -245,7 +225,8 @@ package body Tui.Widgets.Sparkline is
                else
                   declare
                      Level : constant Natural :=
-                       Scale_Level (V.Amount, Max_Value);
+                       Tui.Sparkline_Math.Scale_Level
+                         (V.Amount, Max_Value);
                      Sym : constant String :=
                        Tui.Symbols.Img (Self.Bar_Set (Level));
                   begin

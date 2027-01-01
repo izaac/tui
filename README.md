@@ -17,8 +17,8 @@ raw terminal mode, and a controlled Terminal type that restores your shell even 
 The widget interface (Clear, Block, Paragraph, Tabs, Gauge, LineGauge, Sparkline, List, Table,
 Chart, Scrollbar), the stateful widget and state types (`Widget_State`, `StatefulWidget`,
 `List_State`, `Table_State`, `Scrollbar_State`), Canvas markers and shapes, the constraint layout
-solver with Flex modes, and SPARK proofs for the Geometry, Style, Layout and Unicode cores have
-landed. See [docs/design.md](docs/design.md) for the architecture and
+solver with Flex modes, and SPARK proofs for the Geometry, Style, Layout, Unicode and drawing
+arithmetic cores have landed. See [docs/design.md](docs/design.md) for the architecture and
 [docs/parity.md](docs/parity.md) for a feature-by-feature tracker against ratatui. The generated API
 reference is at <https://izaac.github.io/tui/>.
 
@@ -125,9 +125,9 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
   resize with zero-size safety
 - Key input (`Tui.Input`): key event types and an allocation-free incremental UTF-8/escape decoder
   with headless tests
-- SPARK-proved Geometry, Style, Layout and Unicode cores (285 total rows: 236 proved checks plus 49
-  flow/termination checks, 0 unproved; proved in CI by the Prove workflow and locally with
-  `just prove` on Linux)
+- SPARK-proved Geometry, Style, Layout, Unicode and drawing arithmetic cores (437 total rows: 337
+  proved checks plus 100 flow rows, 0 unproved, 0 justified, no pragma Assume; proved in CI by the
+  Prove workflow and locally with `just prove` on Linux)
 - Headless AUnit tests plus the pty integration harness, green on macOS and Linux
 
 ## Verification
@@ -142,7 +142,7 @@ local commands, and [tests/fuzz/README.md](tests/fuzz/README.md) for fuzzing.
 ## What is coming
 
 - Remaining canvas markers (Sextant/Octant/Custom)
-- SPARK proofs for Buffer and Canvas cores
+- SPARK proofs for Buffer and the Canvas owner
 - Full Unicode width data table and grapheme segmentation beyond the compact range table
 
 ## Requirements

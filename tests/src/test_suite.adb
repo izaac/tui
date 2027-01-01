@@ -10,6 +10,7 @@ with Test_Input;
 with Test_Layout;
 with Test_LineGauge;
 with Test_List;
+with Test_Math;
 with Test_Paragraph;
 with Test_Sparkline;
 with Test_Scrollbar;
@@ -41,6 +42,8 @@ package body Test_Suite is
         new Test_Geometry.Test_Case;
       Layout_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Layout.Test_Case;
+      Math_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Math.Test_Case;
       ANSI_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_ANSI.Test_Case;
       Canvas_Case : constant AUnit.Test_Cases.Test_Case_Access :=
@@ -86,6 +89,7 @@ package body Test_Suite is
       Ret.Add_Test (Buffer_Case);
       Ret.Add_Test (Geometry_Case);
       Ret.Add_Test (Layout_Case);
+      Ret.Add_Test (Math_Case);
       Ret.Add_Test (ANSI_Case);
       Ret.Add_Test (Canvas_Case);
       Ret.Add_Test (Chart_Case);

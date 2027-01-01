@@ -1,4 +1,5 @@
 with Tui.Canvas;
+with Tui.Chart_Math;
 with Tui.Symbols;
 with Tui.Unicode;
 
@@ -403,10 +404,7 @@ package body Tui.Widgets.Chart is
    end Round_To_Int;
 
    function Coord (V : LLI) return Tui.Geometry.Coordinate is
-     (if V <= 0 then 0
-      elsif V >= LLI (Tui.Geometry.Coordinate'Last) then
-        Tui.Geometry.Coordinate'Last
-      else Tui.Geometry.Coordinate (V));
+     (Tui.Chart_Math.Clamp_Coordinate (V));
 
    function Expand (Lo, Hi : LLF) return Float_Bounds is
       L : LLF := Lo;
@@ -481,26 +479,36 @@ package body Tui.Widgets.Chart is
       return Expand (Lo, Hi);
    end Resolve_Bounds;
 
-   function Marker_Res_X (M : Marker) return Positive is
-     (if M = Braille or else M = Quadrant then 2 else 1);
-
-   function Marker_Res_Y (M : Marker) return Positive is
+   function To_Math_Marker (M : Marker) return Tui.Chart_Math.Marker_Kind;
+   function To_Math_Marker (M : Marker) return Tui.Chart_Math.Marker_Kind is
    begin
       case M is
          when Braille =>
-            return 4;
-         when Quadrant | HalfBlock =>
-            return 2;
-         when others =>
-            return 1;
+            return Tui.Chart_Math.Braille;
+         when Dot =>
+            return Tui.Chart_Math.Dot;
+         when Block =>
+            return Tui.Chart_Math.Block;
+         when Bar =>
+            return Tui.Chart_Math.Bar;
+         when HalfBlock =>
+            return Tui.Chart_Math.HalfBlock;
+         when Quadrant =>
+            return Tui.Chart_Math.Quadrant;
       end case;
-   end Marker_Res_Y;
+   end To_Math_Marker;
+
+   function Marker_Res_X (M : Marker) return Positive is
+     (Tui.Chart_Math.Res_X (To_Math_Marker (M)));
+
+   function Marker_Res_Y (M : Marker) return Positive is
+     (Tui.Chart_Math.Res_Y (To_Math_Marker (M)));
 
    function Canvas_Max_Cols (M : Marker) return Natural is
-     (Natural (Tui.Canvas.Dot_Size'Last) / Marker_Res_X (M));
+     (Tui.Chart_Math.Max_Cols (To_Math_Marker (M)));
 
    function Canvas_Max_Rows (M : Marker) return Natural is
-     (Natural (Tui.Canvas.Dot_Size'Last) / Marker_Res_Y (M));
+     (Tui.Chart_Math.Max_Rows (To_Math_Marker (M)));
 
    function To_Canvas_Marker (M : Marker) return Tui.Canvas.Marker is
    begin
@@ -966,11 +974,11 @@ package body Tui.Widgets.Chart is
       --  Block/Bar/Dot 4096x4096. Larger areas plot in the clamped
       --  top-left canvas and never raise Constraint_Error.
       Rows_N : constant Natural :=
-        Natural'Min (Natural (Graph.Height),
-                    Canvas_Max_Rows (D.Plot_Marker));
+        Tui.Chart_Math.Clamp_Cells
+          (Natural (Graph.Height), Canvas_Max_Rows (D.Plot_Marker));
       Cols_N : constant Natural :=
-        Natural'Min (Natural (Graph.Width),
-                    Canvas_Max_Cols (D.Plot_Marker));
+        Tui.Chart_Math.Clamp_Cells
+          (Natural (Graph.Width), Canvas_Max_Cols (D.Plot_Marker));
       Grid_W : LLI;
       Grid_H : LLI;
       GX, GY : LLI;
@@ -989,8 +997,12 @@ package body Tui.Widgets.Chart is
       if Rows_N = 0 or else Cols_N = 0 then
          return;
       end if;
-      Grid_W := LLI (Cols_N) * LLI (Marker_Res_X (D.Plot_Marker));
-      Grid_H := LLI (Rows_N) * LLI (Marker_Res_Y (D.Plot_Marker));
+      Grid_W :=
+        LLI (Tui.Chart_Math.Grid_Dots
+               (Cols_N, Marker_Res_X (D.Plot_Marker)));
+      Grid_H :=
+        LLI (Tui.Chart_Math.Grid_Dots
+               (Rows_N, Marker_Res_Y (D.Plot_Marker)));
       Cv := Tui.Canvas.Create
         (Tui.Canvas.Dot_Size (Rows_N), Tui.Canvas.Dot_Size (Cols_N),
          To_Canvas_Marker (D.Plot_Marker));

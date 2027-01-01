@@ -24,9 +24,9 @@ fuzz:
 docs:
     sh tools/gen_docs.sh
 
-# Prove the Geometry, Style, Layout and Unicode SPARK cores (needs x86_64-linux or plex).
+# Prove the Geometry, Style, Layout, Unicode and drawing arithmetic SPARK cores (needs x86_64-linux or plex).
 prove:
-    nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2
+    nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2 -j8 --timeout=5
 
 # Run the hello example in a real terminal.
 hello:

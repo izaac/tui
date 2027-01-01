@@ -1,3 +1,4 @@
+with Tui.Scrollbar_Math;
 with Tui.Text;
 with Tui.Widgets.State;
 
@@ -14,7 +15,6 @@ package body Tui.Widgets.Scrollbar is
    function Default_Set
      (Orientation : Scrollbar_Orientation)
       return Tui.Symbols.Scrollbar_Set;
-   function Mul_Div (A, B, C : Natural) return Natural;
 
    function Symbol (S : String) return Optional_Symbol is
    begin
@@ -254,20 +254,6 @@ package body Tui.Widgets.Scrollbar is
       return Result;
    end Set_Style;
 
-   function Mul_Div (A, B, C : Natural) return Natural is
-      V : constant Long_Long_Integer :=
-        (Long_Long_Integer (A) * Long_Long_Integer (B))
-        / Long_Long_Integer (C);
-   begin
-      if V >= Long_Long_Integer (Natural'Last) then
-         return Natural'Last;
-      elsif V <= 0 then
-         return 0;
-      else
-         return Natural (V);
-      end if;
-   end Mul_Div;
-
    overriding procedure Render
      (Self  : Scrollbar;
       Area  : Tui.Geometry.Rect;
@@ -294,9 +280,6 @@ package body Tui.Widgets.Scrollbar is
          Arrows    : constant Natural := Begin_W + End_W;
          Track_Len : Natural;
          Viewport  : Natural;
-         Max_Pos   : Natural;
-         Start_Pos : Natural;
-         Travel    : Natural := 0;
          Thumb_Len : Natural := 0;
          Thumb_Start : Natural := 0;
          Track_End : Natural := 0;
@@ -358,30 +341,18 @@ package body Tui.Widgets.Scrollbar is
          Viewport :=
            (if S.Viewport_Length /= 0 then S.Viewport_Length
             else Area_Line);
-         Max_Pos :=
-           (if S.Content_Length = 0 then 0 else S.Content_Length - 1);
-         Start_Pos :=
-           (if S.Position > Max_Pos then Max_Pos else S.Position);
          --  Thumb length is proportional to the visible viewport over
          --  the content (and fills the track when all content is
          --  visible); the thumb start maps position over the remaining
          --  travel after subtracting the thumb length.
-         Thumb_Len := Mul_Div (Viewport, Track_Len, S.Content_Length);
-         if Thumb_Len < 1 then
-            Thumb_Len := 1;
-         elsif Thumb_Len > Track_Len then
-            Thumb_Len := Track_Len;
-         end if;
-         Travel := Track_Len - Thumb_Len;
-         if Max_Pos = 0 or else Travel = 0 then
-            Thumb_Start := 0;
-         else
-            Thumb_Start := Mul_Div (Start_Pos, Travel, Max_Pos);
-            if Thumb_Start > Travel then
-               Thumb_Start := Travel;
-            end if;
-         end if;
-         Track_End := Travel - Thumb_Start;
+         Tui.Scrollbar_Math.Thumb_Bounds
+           (Viewport => Viewport,
+            Track    => Track_Len,
+            Content  => S.Content_Length,
+            Position => S.Position,
+            Length   => Thumb_Len,
+            Start    => Thumb_Start,
+            After    => Track_End);
          if Is_Vert then
             Base_X :=
               (if Self.Orientation = Vertical_Left

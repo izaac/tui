@@ -86,20 +86,36 @@ project builds (`alr build` generates the config projects ALS reads).
 
 ## Proofs
 
-SPARK proofs cover the pure cores listed in `prove.gpr`: `Tui.Geometry`, `Tui.Style`, `Tui.Layout`
-and `Tui.Unicode`. All four packages carry package-level `pragma SPARK_Mode (On)` in spec and body.
-Geometry carries arithmetic preconditions for overflow freedom (`Right`, `Bottom`, `Area`,
-`Contains`, `Inner`, `Outer`). Style proves `Patch` plus the modifier `"or"` postcondition with a
-loop invariant in the body. Layout proves the solver core `Split_Impl` (138 checks),
-`Mul_Div_Clamped` (5 checks) and `Fill_Weight` (1 check): all 64-bit intermediates are bounded, fill
-distribution stays within remaining usable space, segment sizes and starts stay inside `Area`, and
-the flex placement loops carry loop invariants. `Tui.Unicode` proves UTF-8 decode range safety,
-width table postconditions, and `Display_Width` with loop invariants and a decreases variant; its
-public length precondition `S'Length <= Natural'Last / 2` keeps the Natural width sum overflow-free.
-The current `gnatprove -P prove.gpr --level=2` run reports 285 total rows (236 proved checks: 168
-run-time checks, 50 assertions and 18 functional/termination checks proved by provers; plus 49 flow
-and termination checks), all proved, 0 unproved and no `pragma Assume`. Unicode adds 65 rows (51
-proof checks plus 14 flow/termination checks) over the previous 220.
+SPARK proofs cover the pure cores listed in `prove.gpr`: `Tui.Geometry`, `Tui.Style`, `Tui.Layout`,
+`Tui.Unicode` and the pure drawing arithmetic helpers `Tui.Scrollbar_Math`, `Tui.Canvas_Math`,
+`Tui.Chart_Math`, `Tui.Gauge_Math` and `Tui.Sparkline_Math`. All nine packages carry package-level
+`pragma SPARK_Mode (On)` in spec and body. Geometry carries arithmetic preconditions for overflow
+freedom (`Right`, `Bottom`, `Area`, `Contains`, `Inner`, `Outer`). Style proves `Patch` plus the
+modifier `"or"` postcondition with a loop invariant in the body. Layout proves the solver core
+`Split_Impl` (138 checks), `Mul_Div_Clamped` (5 checks) and `Fill_Weight` (1 check): all 64-bit
+intermediates are bounded, fill distribution stays within remaining usable space, segment sizes and
+starts stay inside `Area`, and the flex placement loops carry loop invariants. `Tui.Unicode` proves
+UTF-8 decode range safety, width table postconditions, and `Display_Width` with loop invariants and
+a decreases variant; its public length precondition `S'Length <= Natural'Last / 2` keeps the Natural
+width sum overflow-free.
+
+The drawing arithmetic helpers are proved and called by the widgets with identical behavior:
+`Tui.Scrollbar_Math` proves saturating `Mul_Div`, `Thumb_Length` clamped to `1 .. Track` and
+`Thumb_Bounds` (thumb length, start and trailing track; 17 proof checks). `Tui.Canvas_Math` proves
+marker resolutions, grid bounds, cell/bit mapping, point and rectangle clipping, and Bresenham
+`Line_State`/`Advance` overflow freedom (46 proof checks). `Tui.Chart_Math` proves marker
+resolutions, per-marker canvas cell limits, `Clamp_Cells`, `Grid_Dots` and `Clamp_Coordinate` (15
+proof checks). `Tui.Gauge_Math` proves eighth-cell totals, full/partial split, cell clamp and
+centered label width/offset (15 proof checks). `Tui.Sparkline_Math` proves floor level scaling
+clamped to `1 .. 8`, visible count and direction index mapping (8 proof checks). The integer helpers
+total 101 proof checks; the widget wrappers keep their non-SPARK heap, string and float handling.
+
+The current `gnatprove -P prove.gpr --level=2` run reports 437 total rows (101 new over the previous
+285: 337 prover results: 240 run-time checks, 50 assertions, 46 functional contracts and 1
+termination check proved; plus 100 flow results: 41 initialization and 59 termination flow), all
+proved, 0 unproved, 0 justified and no `pragma Assume`. Unicode adds 65 rows (51 proof checks plus
+14 flow/termination checks) over its earlier 220 baseline; the drawing arithmetic helpers add 152
+rows (101 proof checks plus 51 flow rows) over the previous 285.
 
 Layout contracts added for proof and overflow freedom: `Split` requires `Area.X + Area.Width` and
 `Area.Y + Area.Height` to fit in `Coordinate`, and `Constraints` bounds to lie in `Positive`.
@@ -112,7 +128,9 @@ the constraint cap are unchanged. `Mul_Div_Clamped` uses the fact that its opera
 `Natural'Last` (product below `2**62`) to compute the same floor-and-saturate result directly,
 avoiding the hard-to-prove bit-serial loop.
 
-`Tui.Buffer`, `Tui.Canvas` and `Tui.Text` were evaluated and remain pending:
+`Tui.Buffer`, the `Tui.Canvas` owner, `Tui.Text`, `Tui.Wrap`, `Tui.Widgets.List`,
+`Tui.Widgets.Table` and the remaining widget float/string rendering were evaluated and remain
+non-SPARK:
 
 - Buffer: `Buffer` derives from `Ada.Finalization.Controlled` and owns a `Cell_Array_Access` heap
   array allocated in `Create`/`Resize` and deeply copied in `Adjust`; `Finalize` calls
@@ -121,13 +139,26 @@ avoiding the hard-to-prove bit-serial loop.
   library. `Cell.Symbol` is an `Ada.Strings.Bounded` string with no SPARK model, and
   `Set_Span`/`Set_Line` take `Tui.Text.Span` with `Unbounded_String`. Body contracts also lack the
   `Cells /= null` and bounds invariants needed for direct array access.
-- Canvas: the same `Cell_Array_Access` ownership plus `Controlled` `Adjust`/`Finalize` and
-  `Unchecked_Deallocation` control flow blocks `Create`, `Clear`, `Set_Dot`, `Is_Set` and `To_Cell`;
-  `Index` also needs bounds preconditions for `Row`/`Col` and overflow-free product. `Draw_Line`
-  would need bounded `Integer` endpoint preconditions and a termination argument.
-- Text: `Span.Content` is `Ada.Strings.Unbounded.Unbounded_String`, and `Line`/`Text` hold
-  `Ada.Containers.Vectors` (`Span_Vectors`, `Line_Vectors`), both heap-backed standard containers
-  without SPARK support. `To_Span`/`To_Text` append and split through them.
+- Canvas owner: the arithmetic is proved in `Tui.Canvas_Math`, but the `Cell_Array_Access` ownership
+  plus `Controlled` `Adjust`/`Finalize` and `Unchecked_Deallocation` control flow still blocks
+  `Create`, `Clear`, `Set_Dot`, `Is_Set` and `To_Cell`; `Index` also needs bounds preconditions for
+  `Row`/`Col` and an overflow-free product. The floating-point Liang-Barsky `Clip_Segment`,
+  `Round_To_Int`, circle `sqrt` raster and `Glyph_For` string encoder stay in the non-SPARK Canvas
+  wrapper.
+- Chart widget wrapper: the proved `Tui.Chart_Math` covers marker resolutions, canvas cell clamps,
+  grid dots and coordinate clamping. Float bounds `Expand`, `Resolve_Bounds`, `Map_Bounded`,
+  `Clip_Segment`, non-finite filtering and string labels/titles stay in the non-SPARK wrapper;
+  floating-point proofs were left out on purpose.
+- Gauge and Sparkline wrappers: the proved helper packages cover integer fill, label offset, scaling
+  and direction arithmetic. Float ratio clamp, percentage text, `Unbounded_String` labels and
+  glyphs, and Unicode display width stay in the non-SPARK wrappers.
+- Scrollbar wrapper: the proved `Tui.Scrollbar_Math` covers thumb and track arithmetic; symbol
+  strings, styles and buffer drawing remain in the non-SPARK wrapper.
+- Text, Wrap, List and Table: `Span.Content` is `Ada.Strings.Unbounded.Unbounded_String`, and
+  `Line`/`Text` hold `Ada.Containers.Vectors` (`Span_Vectors`, `Line_Vectors`), both heap-backed
+  standard containers without SPARK support. `To_Span`/`To_Text`, wrapping, list/table row
+  containers and rendering append and split through them. Fuzzing covers the remaining input and
+  rendering edges.
 
 Later proof path: keep the heap owners as thin `SPARK_Mode => Off` shells over proved pure helpers,
 for example a `Glyph (Mask : Natural) return String` helper in Canvas and `UTF8_Sequence_Length` in
@@ -144,7 +175,7 @@ or directly:
 
     nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat \
       nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 \
-      -c gnatprove -P prove.gpr --level=2
+      -c gnatprove -P prove.gpr --level=2 -j8 --timeout=5
 
 The `Prove` workflow (`.github/workflows/prove.yml`) runs the same command on `ubuntu-latest` for
 pushes to `main`, pull requests and manual dispatch. It installs a flakes-enabled Nix with
@@ -154,10 +185,12 @@ developers rely on this CI job because the nixpkgs gnatprove toolchain is not av
 aarch64-darwin; `just prove` is the local route on x86_64-linux (or plex).
 
 `prove.gpr` lists only the proven sources (`tui.ads`, `tui-geometry.ads`, `tui-style.ads`,
-`tui-style.adb`, `tui-layout.ads`, `tui-layout.adb`, `tui-unicode.ads`, `tui-unicode.adb`), uses
-`obj/prove`, and needs no Alire `config/` project. `gnatprove` is pinned to the `gnat15Packages` set
-because the default nixpkgs gnat16 set has `gnatprove = null`; z3 and cvc5 supply the provers
-(alt-ergo is unfree in nixpkgs and omitted).
+`tui-style.adb`, `tui-layout.ads`, `tui-layout.adb`, `tui-unicode.ads`, `tui-unicode.adb`,
+`tui-scrollbar_math.ads`, `tui-scrollbar_math.adb`, `tui-canvas_math.ads`, `tui-canvas_math.adb`,
+`tui-chart_math.ads`, `tui-chart_math.adb`, `tui-gauge_math.ads`, `tui-gauge_math.adb`,
+`tui-sparkline_math.ads`, `tui-sparkline_math.adb`), uses `obj/prove`, and needs no Alire `config/`
+project. `gnatprove` is pinned to the `gnat15Packages` set because the default nixpkgs gnat16 set
+has `gnatprove = null`; z3 and cvc5 supply the provers (alt-ergo is unfree in nixpkgs and omitted).
 
 ## Documentation
 

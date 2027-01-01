@@ -1,3 +1,4 @@
+with Tui.Gauge_Math;
 with Tui.Text;
 with Tui.Unicode;
 
@@ -205,21 +206,21 @@ package body Tui.Widgets.Gauge is
       Filled_W := Float (W) * Ratio;
       if Self.Use_Unicode then
          declare
-            Max_Eighths : constant Natural := W * 8;
-            Total_Eighths : Natural :=
+            Total_Eighths : constant Natural :=
               Natural (Float'Floor (Ratio * Float (W) * 8.0));
+            Clamped : constant Long_Long_Integer :=
+              Tui.Gauge_Math.Clamp_Eighths
+                (Long_Long_Integer (Total_Eighths),
+                 Tui.Gauge_Math.Max_Eighths (W));
+            Clamped_N : constant Natural := Natural (Clamped);
          begin
-            if Total_Eighths > Max_Eighths then
-               Total_Eighths := Max_Eighths;
-            end if;
-            Filled_Count := Total_Eighths / 8;
-            Partial_Level := Total_Eighths mod 8;
+            Filled_Count := Tui.Gauge_Math.Full_Cells (Clamped_N);
+            Partial_Level := Tui.Gauge_Math.Partial_Level (Clamped_N);
          end;
       else
-         Filled_Count := Natural (Float'Floor (Filled_W + 0.5));
-         if Filled_Count > W then
-            Filled_Count := W;
-         end if;
+         Filled_Count :=
+           Tui.Gauge_Math.Clamp_Cells
+             (Natural (Float'Floor (Filled_W + 0.5)), W);
       end if;
 
       for Row_Off in 0 .. Natural (Content.Height) - 1 loop
@@ -265,11 +266,8 @@ package body Tui.Widgets.Gauge is
          Text : constant String := To_String (Label_Text);
          Label_W : constant Natural :=
            Tui.Unicode.Display_Width (Text);
-         Clamped_W : constant Natural :=
-           (if Label_W > W then W else Label_W);
-         Offset : constant Natural := (W - Clamped_W) / 2;
-         Start_X : constant Tui.Geometry.Coordinate :=
-           Content.X + Tui.Geometry.Coordinate (Offset);
+         Clamped_W : Natural;
+         Offset : Natural;
          Label_Row : constant Tui.Geometry.Coordinate :=
            Content.Y + Tui.Geometry.Coordinate
              (Natural (Content.Height) / 2);
@@ -279,9 +277,12 @@ package body Tui.Widgets.Gauge is
               Style =>
                 Tui.Style.Patch (Bar_Style, Self.Label_Style));
       begin
+         Tui.Gauge_Math.Center_Label (W, Label_W, Clamped_W, Offset);
          if Clamped_W > 0 then
             Tui.Buffer.Set_Line
-              (B, Start_X, Label_Row, L, Max_Width => Clamped_W);
+              (B,
+               Content.X + Tui.Geometry.Coordinate (Offset),
+               Label_Row, L, Max_Width => Clamped_W);
          end if;
       end;
    end Render;

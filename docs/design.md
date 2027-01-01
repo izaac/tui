@@ -319,9 +319,9 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
 - M2: Layout solver (semantics pinned + golden tests), Block, Paragraph (done).
 - M3: List/Table + caller-owned state, Input keys, Symbols, Scrollbar, Chart and Canvas markers
   (List, Table, Scrollbar, Chart and all state types landed).
-- M4: SPARK proofs (Geometry, Style, Layout and Unicode width landed; Buffer and Canvas remain),
-  display-width support (compact range table in `Tui.Unicode`, full unicode-width table deferred),
-  docs polish.
+- M4: SPARK proofs (Geometry, Style, Layout, Unicode width and drawing arithmetic helpers landed;
+  Buffer and the Canvas owner remain), display-width support (compact range table in `Tui.Unicode`,
+  full unicode-width table deferred), docs polish.
 
 ## 8. Risks
 

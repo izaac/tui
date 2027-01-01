@@ -1,5 +1,6 @@
---  SPARK proof project for the proven cores (Geometry, Style, Layout and
---  Unicode width). Standalone: no Alire config project, no main, no IO.
+--  SPARK proof project for the proven cores (Geometry, Style, Layout,
+--  Unicode width and the pure drawing arithmetic helpers). Standalone: no
+--  Alire config project, no main, no IO.
 project Prove is
 
    for Source_Dirs use ("src");
@@ -9,7 +10,12 @@ project Prove is
    for Source_Files use
      ("tui.ads", "tui-geometry.ads", "tui-style.ads", "tui-style.adb",
       "tui-layout.ads", "tui-layout.adb",
-      "tui-unicode.ads", "tui-unicode.adb");
+      "tui-unicode.ads", "tui-unicode.adb",
+      "tui-scrollbar_math.ads", "tui-scrollbar_math.adb",
+      "tui-canvas_math.ads", "tui-canvas_math.adb",
+      "tui-chart_math.ads", "tui-chart_math.adb",
+      "tui-gauge_math.ads", "tui-gauge_math.adb",
+      "tui-sparkline_math.ads", "tui-sparkline_math.adb");
 
    package Compiler is
       for Default_Switches ("Ada") use ("-gnat2022");

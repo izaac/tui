@@ -1,5 +1,6 @@
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Unchecked_Deallocation;
+with Tui.Canvas_Math;
 with Tui.Symbols;
 
 package body Tui.Canvas is
@@ -10,26 +11,30 @@ package body Tui.Canvas is
    procedure Free is new Ada.Unchecked_Deallocation
      (Cell_Array, Cell_Array_Access);
 
-   function Resolution_X (M : Marker) return Positive is
-   begin
-      if M = Braille or else M = Quadrant then
-         return 2;
-      else
-         return 1;
-      end if;
-   end Resolution_X;
-
-   function Resolution_Y (M : Marker) return Positive is
+   function To_Marker_Kind (M : Marker) return Tui.Canvas_Math.Marker_Kind;
+   function To_Marker_Kind (M : Marker) return Tui.Canvas_Math.Marker_Kind is
    begin
       case M is
          when Braille =>
-            return 4;
-         when Quadrant | HalfBlock =>
-            return 2;
-         when others =>
-            return 1;
+            return Tui.Canvas_Math.Braille;
+         when Block =>
+            return Tui.Canvas_Math.Block;
+         when Bar =>
+            return Tui.Canvas_Math.Bar;
+         when Dot =>
+            return Tui.Canvas_Math.Dot;
+         when HalfBlock =>
+            return Tui.Canvas_Math.HalfBlock;
+         when Quadrant =>
+            return Tui.Canvas_Math.Quadrant;
       end case;
-   end Resolution_Y;
+   end To_Marker_Kind;
+
+   function Resolution_X (M : Marker) return Positive is
+     (Tui.Canvas_Math.Resolution_X (To_Marker_Kind (M)));
+
+   function Resolution_Y (M : Marker) return Positive is
+     (Tui.Canvas_Math.Resolution_Y (To_Marker_Kind (M)));
 
    function Floor_To_Int (X : Long_Long_Float)
       return Long_Long_Integer;
@@ -130,11 +135,11 @@ package body Tui.Canvas is
    is
       Rx  : constant Positive := Resolution_X (C.Mark);
       Ry  : constant Positive := Resolution_Y (C.Mark);
-      Row : constant Natural := Natural (Y) / Ry + 1;
-      Col : constant Natural := Natural (X) / Rx + 1;
-      Dx  : constant Natural := Natural (X) mod Rx;
-      Dy  : constant Natural := Natural (Y) mod Ry;
+      Row, Col : Natural;
+      Dx, Dy   : Natural;
    begin
+      Tui.Canvas_Math.Cell_Bits
+        (Natural (X), Natural (Y), Rx, Ry, Row, Col, Dx, Dy);
       if C.Cells = null or else Row > C.Row_Count
         or else Col > C.Col_Count
       then
@@ -143,7 +148,7 @@ package body Tui.Canvas is
       declare
          Pos : constant Positive :=
            Index (C, Dot_Size (Row), Dot_Size (Col));
-         Bit : constant Natural := Dy * Rx + Dx;
+         Bit : constant Natural := Tui.Canvas_Math.Bit_Index (Dx, Dy, Rx);
       begin
          if (C.Cells (Pos) / (2 ** Bit)) mod 2 = 0 then
             C.Cells (Pos) := C.Cells (Pos) + 2 ** Bit;
@@ -156,21 +161,25 @@ package body Tui.Canvas is
       X : Integer;
       Y : Integer)
    is
-      Max_X : constant Long_Long_Integer :=
-        Long_Long_Integer (C.Col_Count) *
-        Long_Long_Integer (Resolution_X (C.Mark)) - 1;
-      Max_Y : constant Long_Long_Integer :=
-        Long_Long_Integer (C.Row_Count) *
-        Long_Long_Integer (Resolution_Y (C.Mark)) - 1;
+      PX, PY : Natural;
+      Ok     : Boolean;
    begin
       if C.Cells = null or else C.Row_Count = 0
-        or else C.Col_Count = 0 or else X < 0 or else Y < 0
-        or else Long_Long_Integer (X) > Max_X
-        or else Long_Long_Integer (Y) > Max_Y
+        or else C.Col_Count = 0
       then
          return;
       end if;
-      Set_Dot (C, Dot_Size (X), Dot_Size (Y));
+      Tui.Canvas_Math.Clip_Point
+        (X, Y,
+         Tui.Canvas_Math.Max_Grid_X
+           (C.Col_Count, To_Marker_Kind (C.Mark)),
+         Tui.Canvas_Math.Max_Grid_Y
+           (C.Row_Count, To_Marker_Kind (C.Mark)),
+         PX, PY, Ok);
+      if not Ok then
+         return;
+      end if;
+      Set_Dot (C, Dot_Size (PX), Dot_Size (PY));
    end Set_Point;
 
    function Is_Set
@@ -180,17 +189,18 @@ package body Tui.Canvas is
    is
       Rx  : constant Positive := Resolution_X (C.Mark);
       Ry  : constant Positive := Resolution_Y (C.Mark);
-      Row : constant Natural := Natural (Y) / Ry + 1;
-      Col : constant Natural := Natural (X) / Rx + 1;
-      Dx  : constant Natural := Natural (X) mod Rx;
-      Dy  : constant Natural := Natural (Y) mod Ry;
-      Bit : constant Natural := Dy * Rx + Dx;
+      Row, Col : Natural;
+      Dx, Dy   : Natural;
+      Bit      : Natural;
    begin
+      Tui.Canvas_Math.Cell_Bits
+        (Natural (X), Natural (Y), Rx, Ry, Row, Col, Dx, Dy);
       if C.Cells = null or else Row > C.Row_Count
         or else Col > C.Col_Count
       then
          return False;
       end if;
+      Bit := Tui.Canvas_Math.Bit_Index (Dx, Dy, Rx);
       return
         C.Cells ((Row - 1) * C.Col_Count + Col) / (2 ** Bit)
         mod 2 = 1;
@@ -288,11 +298,13 @@ package body Tui.Canvas is
       Y1 : Integer)
    is
       Max_X : constant Long_Long_Integer :=
-        Long_Long_Integer (C.Col_Count) *
-        Long_Long_Integer (Resolution_X (C.Mark)) - 1;
+        Long_Long_Integer
+          (Tui.Canvas_Math.Max_Grid_X
+             (C.Col_Count, To_Marker_Kind (C.Mark)));
       Max_Y : constant Long_Long_Integer :=
-        Long_Long_Integer (C.Row_Count) *
-        Long_Long_Integer (Resolution_Y (C.Mark)) - 1;
+        Long_Long_Integer
+          (Tui.Canvas_Math.Max_Grid_Y
+             (C.Row_Count, To_Marker_Kind (C.Mark)));
       EX0, EY0, EX1, EY1 : Long_Long_Integer;
       Ok    : Boolean;
       DX    : Long_Long_Integer;
@@ -302,7 +314,6 @@ package body Tui.Canvas is
       Err   : Long_Long_Integer;
       X     : Long_Long_Integer;
       Y     : Long_Long_Integer;
-      E2    : Long_Long_Integer;
    begin
       if C.Cells = null or else C.Row_Count = 0
         or else C.Col_Count = 0
@@ -316,25 +327,22 @@ package body Tui.Canvas is
       if not Ok then
          return;
       end if;
-      DX := abs (EX1 - EX0);
-      DY := -abs (EY1 - EY0);
-      SX := (if EX0 < EX1 then 1 else -1);
-      SY := (if EY0 < EY1 then 1 else -1);
-      Err := DX + DY;
+      Tui.Canvas_Math.Line_State
+        (Integer (EX0), Integer (EY0), Integer (EX1), Integer (EY1),
+         DX, DY, SX, SY, Err);
       X := EX0;
       Y := EY0;
       loop
          Set_Dot (C, Dot_Size (X), Dot_Size (Y));
          exit when X = EX1 and then Y = EY1;
-         E2 := 2 * Err;
-         if E2 >= DY then
-            Err := Err + DY;
-            X := X + SX;
-         end if;
-         if E2 <= DX then
-            Err := Err + DX;
-            Y := Y + SY;
-         end if;
+         declare
+            Step : constant Tui.Canvas_Math.Line_Step :=
+              Tui.Canvas_Math.Advance (X, Y, Err, DX, DY, SX, SY);
+         begin
+            X := Step.X;
+            Y := Step.Y;
+            Err := Step.Err;
+         end;
       end loop;
    end Draw_Line;
 
@@ -359,33 +367,20 @@ package body Tui.Canvas is
       X1 : Integer;
       Y1 : Integer)
    is
-      Max_X : constant Long_Long_Integer :=
-        Long_Long_Integer (C.Col_Count) *
-        Long_Long_Integer (Resolution_X (C.Mark)) - 1;
-      Max_Y : constant Long_Long_Integer :=
-        Long_Long_Integer (C.Row_Count) *
-        Long_Long_Integer (Resolution_Y (C.Mark)) - 1;
-      LX : Long_Long_Integer :=
-        Long_Long_Integer'Min (Long_Long_Integer (X0),
-                               Long_Long_Integer (X1));
-      RX : Long_Long_Integer :=
-        Long_Long_Integer'Max (Long_Long_Integer (X0),
-                               Long_Long_Integer (X1));
-      TY : Long_Long_Integer :=
-        Long_Long_Integer'Min (Long_Long_Integer (Y0),
-                               Long_Long_Integer (Y1));
-      BY : Long_Long_Integer :=
-        Long_Long_Integer'Max (Long_Long_Integer (Y0),
-                               Long_Long_Integer (Y1));
+      LX, RX, TY, BY : Natural;
+      Ok : Boolean;
    begin
-      if C.Cells = null or else Max_X < 0 or else Max_Y < 0 then
+      if C.Cells = null then
          return;
       end if;
-      LX := Long_Long_Integer'Max (0, LX);
-      RX := Long_Long_Integer'Min (Max_X, RX);
-      TY := Long_Long_Integer'Max (0, TY);
-      BY := Long_Long_Integer'Min (Max_Y, BY);
-      if LX > RX or else TY > BY then
+      Tui.Canvas_Math.Clip_Rectangle
+        (X0, Y0, X1, Y1,
+         Tui.Canvas_Math.Max_Grid_X
+           (C.Col_Count, To_Marker_Kind (C.Mark)),
+         Tui.Canvas_Math.Max_Grid_Y
+           (C.Row_Count, To_Marker_Kind (C.Mark)),
+         LX, RX, TY, BY, Ok);
+      if not Ok then
          return;
       end if;
       for Y in TY .. BY loop
@@ -403,11 +398,13 @@ package body Tui.Canvas is
       Filled : Boolean)
    is
       Max_X : constant Long_Long_Integer :=
-        Long_Long_Integer (C.Col_Count) *
-        Long_Long_Integer (Resolution_X (C.Mark)) - 1;
+        Long_Long_Integer
+          (Tui.Canvas_Math.Max_Grid_X
+             (C.Col_Count, To_Marker_Kind (C.Mark)));
       Max_Y : constant Long_Long_Integer :=
-        Long_Long_Integer (C.Row_Count) *
-        Long_Long_Integer (Resolution_Y (C.Mark)) - 1;
+        Long_Long_Integer
+          (Tui.Canvas_Math.Max_Grid_Y
+             (C.Row_Count, To_Marker_Kind (C.Mark)));
       R  : constant Long_Long_Integer := Long_Long_Integer (Radius);
       XC : constant Long_Long_Integer := Long_Long_Integer (CX);
       YC : constant Long_Long_Integer := Long_Long_Integer (CY);
