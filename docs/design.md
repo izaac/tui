@@ -152,8 +152,8 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   Reset), `Table_State` (optional row and column selections plus offset, a cell exists when both row
   and column are selected, row and column Select_Next/Previous/First/Last with the Natural'Last
   sentinel, Scroll_Down/Up/Right/Left_By saturation helpers, Reset) and `Scrollbar_State` (content
-  length, position, viewport length, Prev/Next/First/Last). List_State and Table_State are consumed
-  by List and Table; Scrollbar_State is still a state type only with its widget deferred. Landed
+  length, position, viewport length, Prev/Next/First/Last, Scroll with Scroll_Direction).
+  List_State, Table_State and Scrollbar_State are consumed by List, Table and Scrollbar. Landed
   children: `Tui.Widgets.Clear` (resets the buffer intersection), `Tui.Widgets.Block` (private
   record with `Make`/`Set_*` builders, Plain/Rounded/Double/Thick borders, sides, top/bottom titles,
   padding, styles, `Inner`, `Has_Border`, `Render`) and `Tui.Widgets.Paragraph` (private record with
@@ -215,10 +215,37 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   Deliberate differences from ratatui (documented in docs/parity.md): column solving uses
   Tui.Layout.Split semantics, empty widths use equal Fill (1) instead of Length(max_width /
   column_count), and more than 16 constraints fall back to equal widths instead of raising.
+  `Tui.Widgets.Scrollbar` is a stateful widget over `Scrollbar_State` with Vertical_Right,
+  Vertical_Left, Horizontal_Bottom and Horizontal_Top orientations (plus Vertical/Horizontal
+  constants), default double symbol sets, optional track/arrow symbols, per-part styles, builder
+  `Make`/`Set_*`/`Clear_*` functions and proportional thumb/track math: thumb length is
+  `viewport * track / content` clamped to 1..track (so all content visible fills the track) and
+  position maps over the remaining track-minus-thumb travel using 64-bit-safe integer arithmetic; an
+  empty area, zero content or an area too short for both arrows renders nothing (matching ratatui
+  0.30.2's early return), disabled track symbols leave their cells untouched, begin/end arrows count
+  as one cell each and custom symbols clip to one cell, and a wrong state type raises
+  Constraint_Error before drawing. `Tui.Widgets.Chart` is a stateless Widget over Dataset_Vectors
+  and Axis records supporting Scatter, Line, Bar and Area graph types, Braille/Dot/Block/Bar/
+  HalfBlock/Quadrant markers, optional Block and base style, all eight legend positions and optional
+  legend hiding, axis titles/labels with Left/Center/Right alignment, explicit or auto-derived
+  bounds from finite data, non-zero range expansion for equal or reversed bounds, non-finite
+  point/bound/fill-baseline filtering, and Canvas-backed rasterization clipped to the graph area.
+  Chart cells are clamped per marker resolution so dot coordinates stay inside Canvas.Dot_Size (0 ..
+  4096): Braille 2048x1024 cells, Quadrant 2048x2048, HalfBlock 4096x2048, and Block/Bar/Dot
+  4096x4096; larger graph areas plot in the clamped top-left canvas instead of raising
+  Constraint_Error. Chart clears its inner area with the base style, styles labels/titles with
+  Axis.Style (plain strings rather than styled Lines), and hides a legend that does not fit. Under
+  -gnatVa, IEEE NaN/Infinity would fail validity checks before filtering, so Ada validity checks are
+  suppressed only in the tiny `Finite` comparison, the `Float` storage builders (`Make_Dataset`,
+  `Add_Point`, `Set_Fill_To_Y`, `Make_Axis`, `Set_Bounds`) and the two scanning/rasterizing helpers
+  (`Resolve_Bounds`, `Render_Dataset`), each with a clear comment; no package-wide suppression
+  remains.
 - `TUI.Symbols`: Preelaborate pure constants: `UTF8` helper, fixed 3-byte `Glyph` (`Glyph_Of`,
   `Img`), border sets (plain, rounded, double, thick), line sets (normal, rounded, double, thick),
-  and bar sets (full, half, empty, eight-level, nine-level, three-level). Braille lives in
-  `Tui.Canvas`.
+  bar sets (full, half, empty, eight-level, nine-level, three-level), and scrollbar sets (Vertical,
+  Horizontal, Double_Vertical, Double_Horizontal). `Tui.Canvas` provides the marker raster (Braille,
+  Block, Bar, Dot, HalfBlock, Quadrant), clipped Bresenham lines, rectangle and circle
+  outlines/fills, and bounds-safe cell glyphs.
 - `TUI.Input` (M3): key events from stdin escape sequences; allocation-free incremental decoder,
   headless-testable. `Modifier_Kind` (Ctrl, Alt, Shift) with packed `Modifier_Set`, `Key_Code`
   (Char, Enter, Tab, Back_Tab, Backspace, Esc, arrows, Home, End_Key, Page_Up/Down, Insert, Delete,
@@ -282,7 +309,8 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   lifecycle. Examples: hello box, then the ping monitor (chosen test vehicle: spawn system ping,
   parse latency, live chart + stats table; quit key arrives with Input at M3).
 - M2: Layout solver (semantics pinned + golden tests), Block, Paragraph (done).
-- M3: List/Table + caller-owned state, Input keys, Symbols (List, Table and state types landed).
+- M3: List/Table + caller-owned state, Input keys, Symbols, Scrollbar, Chart and Canvas markers
+  (List, Table, Scrollbar, Chart and all state types landed).
 - M4: SPARK proofs (Geometry, Style, Layout and Unicode width landed; Buffer and Canvas remain),
   display-width support (compact range table in `Tui.Unicode`, full unicode-width table deferred),
   docs polish.

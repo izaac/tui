@@ -23,4 +23,10 @@ package Test_Canvas is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Full_Diagonal_Encoding
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Markers
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Shapes
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Snapshot_Markers
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Canvas;

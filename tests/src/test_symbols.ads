@@ -15,4 +15,6 @@ package Test_Symbols is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bars_And_Lines
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Scrollbar_Sets
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Symbols;

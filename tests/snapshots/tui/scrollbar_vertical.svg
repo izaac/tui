@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="240" viewBox="0 0 10 240" font-family="monospace" font-size="16">
+  <rect width="10" height="240" fill="#1e1e1e"/>
+  <text x="0" y="15" fill="#008080">↑</text>
+  <text x="0" y="35" fill="#808080">│</text>
+  <text x="0" y="55" fill="#00ff00">█</text>
+  <text x="0" y="75" fill="#00ff00">█</text>
+  <text x="0" y="95" fill="#00ff00">█</text>
+  <text x="0" y="115" fill="#00ff00">█</text>
+  <text x="0" y="135" fill="#808080">│</text>
+  <text x="0" y="155" fill="#808080">│</text>
+  <text x="0" y="175" fill="#808080">│</text>
+  <text x="0" y="195" fill="#808080">│</text>
+  <text x="0" y="215" fill="#808080">│</text>
+  <text x="0" y="235" fill="#008080">↓</text>
+</svg>

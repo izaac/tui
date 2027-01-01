@@ -60,6 +60,9 @@ package body Test_State is
         (T, Test_Scrollbar_State'Access,
          "Scrollbar_State fields and navigation");
       Register_Routine
+        (T, Test_Scrollbar_Scroll'Access,
+         "Scrollbar_State scroll direction helper");
+      Register_Routine
         (T, Test_Stateful_Dispatch'Access,
          "StatefulWidget trait dispatches derived state");
    end Register_Tests;
@@ -377,6 +380,35 @@ package body Test_State is
               and then Viewport_Length (S) = 0,
               "scrollbar Reset restores defaults");
    end Test_Scrollbar_State;
+
+   procedure Test_Scrollbar_Scroll
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S : Scrollbar_State;
+   begin
+      Set_Content_Length (S, 5);
+      Set_Position (S, 2);
+      Scroll (S, Forward);
+      Assert (Position (S) = 3, "Forward increments position");
+      Scroll (S, Backward);
+      Assert (Position (S) = 2, "Backward decrements position");
+      Scroll (S, Backward);
+      Scroll (S, Backward);
+      Assert (Position (S) = 0, "Backward saturates at 0");
+      Scroll (S, Backward);
+      Assert (Position (S) = 0, "Backward stays at 0");
+      Scroll (S, Forward);
+      Scroll (S, Forward);
+      Scroll (S, Forward);
+      Scroll (S, Forward);
+      Scroll (S, Forward);
+      Assert (Position (S) = 4, "Forward clamps at last position");
+      Set_Content_Length (S, 0);
+      Set_Position (S, 3);
+      Scroll (S, Forward);
+      Assert (Position (S) = 0, "Forward with zero content clamps to 0");
+   end Test_Scrollbar_Scroll;
 
    procedure Test_Stateful_Dispatch
      (T : in out AUnit.Test_Cases.Test_Case'Class)

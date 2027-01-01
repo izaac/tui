@@ -23,6 +23,9 @@ package body Test_Symbols is
       Register_Routine
         (T, Test_Bars_And_Lines'Access,
          "Bar and line sets expose expected glyphs");
+      Register_Routine
+        (T, Test_Scrollbar_Sets'Access,
+         "Scrollbar sets expose exact ratatui glyphs");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -127,4 +130,50 @@ package body Test_Symbols is
               = B3 (16#E2#, 16#94#, 16#81#),
               "thick line horizontal is U+2501");
    end Test_Bars_And_Lines;
+
+   procedure Test_Scrollbar_Sets
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+   begin
+      Assert (Img (Scrollbar_Vertical.Track)
+              = B3 (16#E2#, 16#94#, 16#82#),
+              "vertical track is U+2502");
+      Assert (Img (Scrollbar_Vertical.Thumb)
+              = B3 (16#E2#, 16#96#, 16#88#),
+              "vertical thumb is full block U+2588");
+      Assert (Img (Scrollbar_Vertical.Begin_Symbol)
+              = B3 (16#E2#, 16#86#, 16#91#),
+              "vertical begin is U+2191");
+      Assert (Img (Scrollbar_Vertical.End_Symbol)
+              = B3 (16#E2#, 16#86#, 16#93#),
+              "vertical end is U+2193");
+      Assert (Img (Scrollbar_Horizontal.Track)
+              = B3 (16#E2#, 16#94#, 16#80#),
+              "horizontal track is U+2500");
+      Assert (Img (Scrollbar_Horizontal.Begin_Symbol)
+              = B3 (16#E2#, 16#86#, 16#90#),
+              "horizontal begin is U+2190");
+      Assert (Img (Scrollbar_Horizontal.End_Symbol)
+              = B3 (16#E2#, 16#86#, 16#92#),
+              "horizontal end is U+2192");
+      Assert (Img (Scrollbar_Double_Vertical.Track)
+              = B3 (16#E2#, 16#95#, 16#91#),
+              "double vertical track is U+2551");
+      Assert (Img (Scrollbar_Double_Vertical.Begin_Symbol)
+              = B3 (16#E2#, 16#96#, 16#B2#),
+              "double vertical begin is U+25B2");
+      Assert (Img (Scrollbar_Double_Vertical.End_Symbol)
+              = B3 (16#E2#, 16#96#, 16#BC#),
+              "double vertical end is U+25BC");
+      Assert (Img (Scrollbar_Double_Horizontal.Track)
+              = B3 (16#E2#, 16#95#, 16#90#),
+              "double horizontal track is U+2550");
+      Assert (Img (Scrollbar_Double_Horizontal.Begin_Symbol)
+              = B3 (16#E2#, 16#97#, 16#84#),
+              "double horizontal begin is U+25C4");
+      Assert (Img (Scrollbar_Double_Horizontal.End_Symbol)
+              = B3 (16#E2#, 16#96#, 16#BA#),
+              "double horizontal end is U+25BA");
+   end Test_Scrollbar_Sets;
 end Test_Symbols;

@@ -14,12 +14,13 @@ that model; see the roadmap below.
 Early development. The core is in place and tested: geometry, styles, text with Unicode display
 width, wrapping and style helpers, buffers with frame diffing and wide-glyph cells, an ANSI backend,
 raw terminal mode, and a controlled Terminal type that restores your shell even when exceptions fly.
-The widget interface (Clear, Block, Paragraph, Tabs, Gauge, LineGauge, Sparkline, List, Table), the
-stateful widget and state types (`Widget_State`, `StatefulWidget`, `List_State`, `Table_State`,
-`Scrollbar_State`), the constraint layout solver with Flex modes, and SPARK proofs for the Geometry,
-Style, Layout and Unicode cores have landed. See [docs/design.md](docs/design.md) for the
-architecture and [docs/parity.md](docs/parity.md) for a feature-by-feature tracker against ratatui.
-The generated API reference is at <https://izaac.github.io/tui/>.
+The widget interface (Clear, Block, Paragraph, Tabs, Gauge, LineGauge, Sparkline, List, Table,
+Chart, Scrollbar), the stateful widget and state types (`Widget_State`, `StatefulWidget`,
+`List_State`, `Table_State`, `Scrollbar_State`), Canvas markers and shapes, the constraint layout
+solver with Flex modes, and SPARK proofs for the Geometry, Style, Layout and Unicode cores have
+landed. See [docs/design.md](docs/design.md) for the architecture and
+[docs/parity.md](docs/parity.md) for a feature-by-feature tracker against ratatui. The generated API
+reference is at <https://izaac.github.io/tui/>.
 
 ## Quick start
 
@@ -105,13 +106,18 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
 - Constraint layout solver (`Tui.Layout.Split`) with Length, Percentage, Min, Max, Ratio, Fill and
   all seven Flex modes
 - Widget interface with `Clear`, `Block` (borders, titles, padding, styles) and `Paragraph`
-- Non-stateful widgets: `Tabs`, `Gauge`, `LineGauge` and `Sparkline`, each with a block, styles and
-  display-width clipping
+- Non-stateful widgets: `Tabs`, `Gauge`, `LineGauge`, `Sparkline` and `Chart` (Scatter/Line/Bar/
+  Area datasets, axes, labels, titles, legends, blocks, markers and styles), each with a block,
+  styles and display-width clipping
 - Stateful widget support: `StatefulWidget` trait, caller-owned state types (`List_State` and
-  `Table_State` for selection and scrolling, plus `Scrollbar_State`), the `List` widget with
-  multi-line items, highlight symbols, repeat and direction, block, styles and scroll offset, and
+  `Table_State` for selection and scrolling, `Scrollbar_State` for scrollbars), the `List` widget
+  with multi-line items, highlight symbols, repeat and direction, block, styles and scroll offset,
   the `Table` widget with cells, column spans, column constraints through Layout, header, footer,
-  row height and margins, row/column/cell highlights, highlight symbols and scroll offset
+  row height and margins, row/column/cell highlights, highlight symbols and scroll offset, and the
+  `Scrollbar` widget with four orientations, symbol sets, optional arrows/track, styles and
+  content-proportional thumb math that fills the track when all content is visible
+- `Tui.Canvas` marker rasters (Braille, Block, Bar, Dot, HalfBlock, Quadrant) with clipped line,
+  rectangle and circle shapes, plus `Tui.Symbols` scrollbar symbol sets
 - ANSI backend with SGR colors, CUP moves, clear/clear-region sequences and tracked cursor position;
   per-OS POSIX termios with layouts verified against glibc and the macOS SDK
 - Terminal cursor position (persistent and per-frame, clamped), screen clear, automatic and explicit
@@ -134,8 +140,7 @@ local commands, and [tests/fuzz/README.md](tests/fuzz/README.md) for fuzzing.
 
 ## What is coming
 
-- Widgets: chart and scrollbar
-- Remaining symbol sets (quadrant/dashed borders, marker sets, scrollbar sets)
+- Remaining symbol sets (quadrant/dashed borders, Sextant/Octant/Custom markers)
 - SPARK proofs for Buffer and Canvas cores
 - Full Unicode width data table and grapheme segmentation beyond the compact range table
 

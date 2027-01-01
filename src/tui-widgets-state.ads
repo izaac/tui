@@ -2,10 +2,10 @@
 --  derives from Tui.Widgets.Widget_State so it can be passed class-wide to
 --  StatefulWidget.Render and Tui.Widgets.Draw. List_State tracks selection
 --  and scroll offset for List; Table_State tracks row, column and cell
---  selection plus row offset for the (deferred) Table widget;
---  Scrollbar_State tracks content length, position and viewport length for
---  the (deferred) Scrollbar widget. Default initialization is the reset
---  state: nothing selected, offset and counters zero.
+--  selection plus row offset for Table; Scrollbar_State tracks content
+--  length, position and viewport content length for Scrollbar. Default
+--  initialization is the reset state: nothing selected, offset and counters
+--  zero.
 
 package Tui.Widgets.State is
 
@@ -234,9 +234,16 @@ package Tui.Widgets.State is
    --  @param S Table state to reset.
    procedure Reset (S : in out Table_State);
 
-   --  Caller-owned state for the deferred Scrollbar widget: total scrollable
-   --  content length, current position, and viewport length (0 lets the
-   --  widget use the track length).
+   --  Direction for Scrollbar_State.Scroll, matching ratatui
+   --  ScrollDirection. Forward maps to Next and Backward maps to Prev.
+   --  @enum Forward Scroll forward (Next).
+   --  @enum Backward Scroll backward (Prev).
+   type Scroll_Direction is (Forward, Backward);
+
+   --  Caller-owned state for the Scrollbar widget: total scrollable content
+   --  length, current position, and viewport content length. A viewport
+   --  length of 0 tells Scrollbar to use the full scrollbar area dimension
+   --  (height for vertical, width for horizontal), matching ratatui 0.30.2.
    type Scrollbar_State is new Widget_State with private;
 
    --  Total scrollable content length.
@@ -261,7 +268,7 @@ package Tui.Widgets.State is
    --  @param Pos New position.
    procedure Set_Position (S : in out Scrollbar_State; Pos : Natural);
 
-   --  Viewport content length; 0 means use the track length.
+   --  Viewport content length; 0 means use the full area dimension.
    --  @param S Scrollbar state to inspect.
    --  @return Viewport length.
    function Viewport_Length (S : Scrollbar_State) return Natural;
@@ -289,6 +296,14 @@ package Tui.Widgets.State is
    --  Sets position to Content_Length - 1, or 0 when content length is 0.
    --  @param S Scrollbar state to update.
    procedure Last (S : in out Scrollbar_State);
+
+   --  Moves position one step in Direction. Forward calls Next and
+   --  Backward calls Prev, matching ratatui ScrollbarState.scroll.
+   --  @param S Scrollbar state to update.
+   --  @param Direction Scroll direction.
+   procedure Scroll
+     (S         : in out Scrollbar_State;
+      Direction : Scroll_Direction);
 
    --  Resets to the default state: all lengths and position 0.
    --  @param S Scrollbar state to reset.

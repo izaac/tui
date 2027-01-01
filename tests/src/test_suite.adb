@@ -3,6 +3,7 @@ with Test_ANSI;
 with Test_Block;
 with Test_Buffer;
 with Test_Canvas;
+with Test_Chart;
 with Test_Gauge;
 with Test_Geometry;
 with Test_Input;
@@ -11,6 +12,7 @@ with Test_LineGauge;
 with Test_List;
 with Test_Paragraph;
 with Test_Sparkline;
+with Test_Scrollbar;
 with Test_State;
 with Test_Style;
 with Test_Symbols;
@@ -43,6 +45,8 @@ package body Test_Suite is
         new Test_ANSI.Test_Case;
       Canvas_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Canvas.Test_Case;
+      Chart_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Chart.Test_Case;
       Symbols_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Symbols.Test_Case;
       Testing_Case : constant AUnit.Test_Cases.Test_Case_Access :=
@@ -63,6 +67,8 @@ package body Test_Suite is
         new Test_LineGauge.Test_Case;
       Sparkline_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Sparkline.Test_Case;
+      Scrollbar_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Scrollbar.Test_Case;
       State_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_State.Test_Case;
       List_Case : constant AUnit.Test_Cases.Test_Case_Access :=
@@ -82,6 +88,7 @@ package body Test_Suite is
       Ret.Add_Test (Layout_Case);
       Ret.Add_Test (ANSI_Case);
       Ret.Add_Test (Canvas_Case);
+      Ret.Add_Test (Chart_Case);
       Ret.Add_Test (Symbols_Case);
       Ret.Add_Test (Testing_Case);
       Ret.Add_Test (Block_Case);
@@ -92,6 +99,7 @@ package body Test_Suite is
       Ret.Add_Test (Gauge_Case);
       Ret.Add_Test (LineGauge_Case);
       Ret.Add_Test (Sparkline_Case);
+      Ret.Add_Test (Scrollbar_Case);
       Ret.Add_Test (State_Case);
       Ret.Add_Test (List_Case);
       Ret.Add_Test (Table_Case);

@@ -440,4 +440,81 @@ package Tui.Symbols is
       Eighth => (Text => "   ", Len => 1),
       Empty => (Text => "   ", Len => 1));
 
+   --  Glyphs for a scrollbar: track, thumb, begin and end arrows. Matches
+   --  ratatui symbols::scrollbar::Set.
+   --  @field Track Track glyph drawn between thumb and ends.
+   --  @field Thumb Thumb glyph drawn for the current viewport.
+   --  @field Begin_Symbol Begin arrow glyph (top or left end).
+   --  @field End_Symbol End arrow glyph (bottom or right end).
+   type Scrollbar_Set is record
+      Track        : Glyph;
+      Thumb        : Glyph;
+      Begin_Symbol : Glyph;
+      End_Symbol   : Glyph;
+   end record;
+
+   --  Single-line vertical scrollbar set (ratatui VERTICAL): track │,
+   --  thumb █, begin ↑, end ↓.
+   Scrollbar_Vertical : constant Scrollbar_Set :=
+     (Track => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#82#)], Len => 3),
+      Thumb => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#88#)], Len => 3),
+      Begin_Symbol => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#86#),
+         Character'Val (16#91#)], Len => 3),
+      End_Symbol => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#86#),
+         Character'Val (16#93#)], Len => 3));
+
+   --  Single-line horizontal scrollbar set (ratatui HORIZONTAL): track ─,
+   --  thumb █, begin ←, end →.
+   Scrollbar_Horizontal : constant Scrollbar_Set :=
+     (Track => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#94#),
+         Character'Val (16#80#)], Len => 3),
+      Thumb => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#88#)], Len => 3),
+      Begin_Symbol => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#86#),
+         Character'Val (16#90#)], Len => 3),
+      End_Symbol => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#86#),
+         Character'Val (16#92#)], Len => 3));
+
+   --  Double-line vertical scrollbar set (ratatui DOUBLE_VERTICAL): track ║,
+   --  thumb █, begin ▲, end ▼.
+   Scrollbar_Double_Vertical : constant Scrollbar_Set :=
+     (Track => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#95#),
+         Character'Val (16#91#)], Len => 3),
+      Thumb => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#88#)], Len => 3),
+      Begin_Symbol => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#B2#)], Len => 3),
+      End_Symbol => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#BC#)], Len => 3));
+
+   --  Double-line horizontal scrollbar set (ratatui DOUBLE_HORIZONTAL):
+   --  track ═, thumb █, begin ◄, end ►.
+   Scrollbar_Double_Horizontal : constant Scrollbar_Set :=
+     (Track => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#95#),
+         Character'Val (16#90#)], Len => 3),
+      Thumb => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#88#)], Len => 3),
+      Begin_Symbol => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#97#),
+         Character'Val (16#84#)], Len => 3),
+      End_Symbol => (Text =>
+        [Character'Val (16#E2#), Character'Val (16#96#),
+         Character'Val (16#BA#)], Len => 3));
+
 end Tui.Symbols;

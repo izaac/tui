@@ -375,6 +375,19 @@ package body Tui.Widgets.State is
       end if;
    end Last;
 
+   procedure Scroll
+     (S         : in out Scrollbar_State;
+      Direction : Scroll_Direction)
+   is
+   begin
+      case Direction is
+         when Forward =>
+            Next (S);
+         when Backward =>
+            Prev (S);
+      end case;
+   end Scroll;
+
    procedure Reset (S : in out Scrollbar_State) is
    begin
       S.Content_Length := 0;
