@@ -1,5 +1,7 @@
 # tui
 
+![tui icon](docs/icon.png)
+
 An Ada 2022 terminal user interface library inspired by Rust's ratatui.
 
 Immediate mode rendering into a double-buffered cell grid that diffs each frame, so the terminal
