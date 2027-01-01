@@ -182,6 +182,21 @@ Use `sh tools/gen_docs.sh --no-build` after a manual build. GNATdoc also reads t
 package in `tui.gpr` (`Output_Dir` `docs/api`, `Excluded_Project_Files` `config/tui_config.gpr`).
 The generated HTML in `docs/api` is ignored by git; do not commit it.
 
+GNATdoc 26 emits index links for nested entities (for example `Tui.Terminal.Frame`) as
+`<64-hex>.html` pages that do not exist; the entity is an anchor `id=<64-hex>` inside its parent
+unit page. After generation, `tools/gen_docs.sh` runs `python3 tools/fix_gnatdoc_links.py docs/api`,
+which rewrites those links to `<parent-page>.html#<64-hex>` (preserving quoted or unquoted attribute
+style), then fails if any internal link still points at a missing HTML file.
+
+The same script run also invokes `python3 tools/apply_gnatdoc_theme.py docs/api`, which copies
+`docs/gnatdoc-theme.css` and `docs/gnatdoc-theme.js` into `docs/api` and injects a relative
+stylesheet link, deferred script, and fixed top-right toggle button into every generated page. The
+picker follows `prefers-color-scheme` by default and persists a manual light or dark choice in
+`localStorage` under `gnatdoc-theme`; the CSS media query keeps pages readable without JavaScript.
+Both post-processors are idempotent and require `python3`. Their deterministic tests run with
+`python3 tools/test_fix_gnatdoc_links.py` and `python3 tools/test_gnatdoc_theme.py` (also in the
+Docs workflow).
+
 Annotations are leading Markdown comments in the public `src/*.ads` specs: a short summary before
 the declaration, `@param Name Description` for every parameter, `@return Description` for function
 results, plus `@field` for record components and discriminants and `@enum` for enumeration literals.

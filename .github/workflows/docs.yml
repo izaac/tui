@@ -39,6 +39,12 @@ jobs:
           set -euo pipefail
           sh tools/gen_docs.sh --no-build 2>&1 | tee gnatdoc.log
 
+      - name: Test docs post-processing
+        run: |
+          set -euo pipefail
+          python3 tools/test_fix_gnatdoc_links.py
+          python3 tools/test_gnatdoc_theme.py
+
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 

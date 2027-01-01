@@ -1,5 +1,8 @@
 #!/bin/sh
-# Generate the Tui API reference with GNATdoc into docs/api.
+# Generate the Tui API reference with GNATdoc into docs/api, then repair
+# nested-entity links and inject the light/dark theme picker.
+# Requires python3 for tools/fix_gnatdoc_links.py and
+# tools/apply_gnatdoc_theme.py.
 # Usage: tools/gen_docs.sh [--no-build]
 
 set -eu
@@ -42,6 +45,12 @@ if [ "$BUILD" -eq 1 ]; then
   alr -n build
 fi
 
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "gen_docs: python3 not found in PATH" >&2
+  echo "python3 is required for doc link fixing and theming; install Python 3" >&2
+  exit 1
+fi
+
 rm -rf docs/api
 mkdir -p docs/api
 
@@ -52,6 +61,9 @@ if [ ! -f docs/api/index.html ]; then
   echo "gen_docs: docs/api/index.html was not generated" >&2
   exit 1
 fi
+
+python3 tools/fix_gnatdoc_links.py docs/api
+python3 tools/apply_gnatdoc_theme.py docs/api
 
 files=$(find docs/api -type f | wc -l | tr -d ' ')
 echo "gen_docs: generated $files files in docs/api"
