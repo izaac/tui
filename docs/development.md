@@ -129,12 +129,12 @@ direction index mapping (8 proof checks). Geometry adds `Intersect`/`Bounds_Fit`
 The arithmetic helper packages total 128 proof checks (99 drawing math plus `Tui.Math` 19 and
 `Tui.Marker_Math` 10); the widget wrappers keep their non-SPARK heap, string and float handling.
 
-The current `gnatprove -P prove.gpr --level=2` run reports 591 total rows (62 new over 529: 467
-prover results: 318 run-time checks, 86 assertions, 62 functional contracts and 1 termination check
-proved; plus 124 flow results: 47 initialization and 77 termination flow), all proved, 0 unproved, 0
-justified and no `pragma Assume`. Layout keeps 230 checks (Split_Impl 211, Mul_Div_Clamped 5,
-Round_Div_Clamped 11, Group_Weight 1, Effective_Weight 1, Tier 1), Unicode 51, Style 7 and Geometry
-51 (Intersect 15, Bounds_Fit 2).
+The current `gnatprove -P prove.gpr --level=2 -j8 --timeout=5` run reports 591 total rows (62 new
+over 529: 467 prover results: 318 run-time checks, 86 assertions, 62 functional contracts and 1
+termination check proved; plus 124 flow results: 47 initialization and 77 termination flow), all
+proved, 0 unproved, 0 justified and no `pragma Assume`. Layout keeps 230 checks (Split_Impl 211,
+Mul_Div_Clamped 5, Round_Div_Clamped 11, Group_Weight 1, Effective_Weight 1, Tier 1), Unicode 51,
+Style 7 and Geometry 51 (Intersect 15, Bounds_Fit 2).
 
 Layout contracts added for proof and overflow freedom: `Split` requires `Area.X + Area.Width` and
 `Area.Y + Area.Height` to fit in `Coordinate`, and `Constraints` bounds to lie in `Positive`.
@@ -203,10 +203,10 @@ or directly:
 
 The `Prove` workflow (`.github/workflows/prove.yml`) runs the same command on `ubuntu-latest` for
 pushes to `main`, pull requests and manual dispatch. It installs a flakes-enabled Nix with
-`DeterminateSystems/nix-installer-action@v23`, writes the SPARK summary to the job summary, and
-uploads the full `prove.log` as the `gnatprove-log` artifact (always, including failures). macOS
-developers rely on this CI job because the nixpkgs gnatprove toolchain is not available for
-aarch64-darwin; `just prove` is the local route on x86_64-linux (or plex).
+SHA-pinned `DeterminateSystems/nix-installer-action` v23, writes the SPARK summary to the job
+summary, and uploads the full `prove.log` as the `gnatprove-log` artifact (always, including
+failures). macOS developers rely on this CI job because the nixpkgs gnatprove toolchain is not
+available for aarch64-darwin; `just prove` is the local route on x86_64-linux (or plex).
 
 `prove.gpr` lists only the proven sources (`tui.ads`, `tui-geometry.ads`, `tui-geometry.adb`,
 `tui-math.ads`, `tui-math.adb`, `tui-marker_math.ads`, `tui-marker_math.adb`, `tui-style.ads`,
@@ -323,8 +323,8 @@ Suppressions and limitations (documented, reviewed):
   so a caller that allocates `new Tui.Backends.ANSI.ANSI_Backend` must release it after the Terminal
   leaves scope. `examples/hello` and the README demo now use an `aliased` stack backend with
   `Backend'Unchecked_Access` (no heap allocation, leak removed); sibling apps `tui-ping` and
-  `tui-top` (and any similar caller) should use the same pattern or add an
-  `Ada.Unchecked_Deallocation` call after the Terminal scope; no app repos were edited here.
+  `tui-top` now use the same stack pattern. Any similar caller should do the same or add an
+  `Ada.Unchecked_Deallocation` call after the Terminal scope.
 - tui-top HEAD f8f7ae6 was audited from a copy under `/tmp` because Stage 5b has uncommitted edits
   in the real tree; findings, the fixed copy, patch and report live in the C audit log bundle. Apply
   the patch after Stage 5b to bring the same header, prototypes, net slot fix, parser helper, strict
@@ -497,3 +497,35 @@ the standard library.
   Linux; the Python gate runs portable unit and property checks, including the ANSI screen parser.
 - Bytecode is disabled for tests (`PYTHONDONTWRITEBYTECODE=1` and `sys.dont_write_bytecode`);
   `__pycache__/` and `*.pyc` are ignored in every repository.
+
+## Supply chain and workflow hardening
+
+- Actions: every `uses:` entry is pinned to a full commit SHA with a trailing `# vX` tag comment.
+  Current pins are checkout v5.1.0, setup-alire v6, nix-installer-action v23, upload-artifact v7,
+  download-artifact v8, action-gh-release v3, configure-pages v5.0.0, upload-pages-artifact v3.0.1,
+  deploy-pages v4.0.5 and dependency-review v5.0.1 (where used). `.github/dependabot.yml` opens
+  weekly `github-actions` update PRs; review the new SHA and tag comment before merging. No mutable
+  branch or floating major refs are allowed. No repository has a Dockerfile or compose file, so
+  Dependabot covers `github-actions` only; container image digests are refreshed manually.
+- Permissions: top-level `permissions: contents: read` on every workflow. Write scopes exist only at
+  job level where required: `benchmarks.yml` has job-level `contents: write` only on tag pushes or
+  manual dispatch to attach the benchmark report, and `docs.yml` grants `pages: write` to the build
+  job and `pages: write` plus `id-token: write` to the deploy job. No workflow that runs on
+  `pull_request` references secrets.
+- Checkouts: every `actions/checkout` sets `persist-credentials: false`. No workflow pushes with
+  persisted checkout credentials; the APT job builds its push URL from an explicit `github.token` in
+  the job environment.
+- Dependency review: `.github/workflows/dependency-review.yml` runs
+  `actions/dependency-review-action` v5.0.1 on pull requests with `contents: read` and no secrets.
+  It covers supported lockfile ecosystems only, so Alire and Nix flake inputs are reviewed through
+  manual bumps; Python tooling is standard-library only, so `pip-audit` and dependency review have
+  no Python packages to scan.
+- Downloads and tools: CI downloads `rumdl` 0.4.4 with a per-platform SHA-256 pinned in `ci.yml`
+  before extraction, and runs `prettier` 3.9.10 via `npx` at a pinned version. The docs workflow
+  pins `gnatdoc_bin=26.0.0` in the Alire install step. `just prove` and the Prove workflow resolve
+  `nixpkgs#...` through the runner's Nix registry (same `-j8 --timeout=5` flags); moving those to an
+  explicit pinned nixpkgs revision remains a follow-up.
+- Version single source: `alire.toml` holds the library release version (`0.4.0`), mirrored in
+  `src/tui.ads` and generated config. `test_tui.adb` checks the public `Tui.Version` constant
+  against the expected release string. Downstream apps depend on `tui ~0.4.0` and pin the `v0.4.0`
+  tag by commit SHA in workflows and flake lock.
