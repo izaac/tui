@@ -8,6 +8,7 @@ import contextlib
 import os
 import platform
 import resource
+import signal
 import subprocess  # nosec B404
 import sys
 import tempfile
@@ -23,6 +24,8 @@ DEFAULT_BINARY: Final = REPO_ROOT / "benchmarks" / "bin" / "tui_bench"
 GIT_TIMEOUT_SECONDS: Final = 10.0
 CHILD_TIMEOUT_SECONDS: Final = 300.0
 POLL_SECONDS: Final = 0.002
+TERMINATE_GRACE_SECONDS: Final = 2.0
+KILL_WAIT_SECONDS: Final = 10.0
 BYTES_PER_KIB: Final = 1024
 BYTES_PER_MIB: Final = 1024 * 1024
 MS_PER_SECOND: Final = 1000.0
@@ -123,33 +126,60 @@ def format_report(
     return "\n".join(lines) + "\n"
 
 
-def run_child(binary: Path) -> tuple[str, str, int, float, float]:
+def _terminate_process_group(proc: subprocess.Popen[bytes]) -> None:
+    """Terminate then kill the child's process group and reap it."""
+    if proc.poll() is not None:
+        return
+    with contextlib.suppress(OSError):
+        os.killpg(proc.pid, signal.SIGTERM)
+    try:
+        proc.wait(timeout=TERMINATE_GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        pass
+    else:
+        return
+    with contextlib.suppress(OSError):
+        os.killpg(proc.pid, signal.SIGKILL)
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
+        proc.wait(timeout=KILL_WAIT_SECONDS)
+
+
+def run_child(
+    binary: Path,
+    timeout_seconds: float = CHILD_TIMEOUT_SECONDS,
+) -> tuple[str, str, int, float, float]:
     """Run the child and return (stdout, stderr, returncode, wall ms, rss MB).
 
     Linux ru_maxrss through RUSAGE_CHILDREN inherits the Python parent's
     RSS at fork time, which swamps the child's own footprint. On Linux we
     sample the child's monotonic VmHWM high-water mark from /proc instead.
     macOS posix_spawn does not have this problem, so ru_maxrss is used there.
+    A monotonic deadline bounds both the Linux polling loop and the wait.
     """
     start = time.perf_counter()
+    deadline = time.monotonic() + max(0.0, timeout_seconds)
+    timeout_msg = f"benchmark timed out after {timeout_seconds:.0f}s"
     with tempfile.TemporaryFile() as out_file, tempfile.TemporaryFile() as err_file:
         proc = subprocess.Popen(  # nosec B603
             [str(binary)],
             stdout=out_file,
             stderr=err_file,
+            start_new_session=True,
         )
         peak_kb = 0
         if sys.platform.startswith("linux"):
             while proc.poll() is None:
+                if time.monotonic() >= deadline:
+                    _terminate_process_group(proc)
+                    raise BenchmarkError(timeout_msg)
                 peak_kb = max(peak_kb, read_vm_hwm_kb(proc.pid))
-                time.sleep(POLL_SECONDS)
+                remaining = deadline - time.monotonic()
+                time.sleep(min(POLL_SECONDS, max(0.0, remaining)))
         try:
-            returncode = proc.wait(timeout=CHILD_TIMEOUT_SECONDS)
+            returncode = proc.wait(timeout=max(0.0, deadline - time.monotonic()))
         except subprocess.TimeoutExpired as error:
-            proc.kill()
-            proc.wait(timeout=GIT_TIMEOUT_SECONDS)
-            msg = f"benchmark timed out after {CHILD_TIMEOUT_SECONDS:.0f}s"
-            raise BenchmarkError(msg) from error
+            _terminate_process_group(proc)
+            raise BenchmarkError(timeout_msg) from error
         elapsed_ms = (time.perf_counter() - start) * MS_PER_SECOND
         out_file.seek(0)
         err_file.seek(0)

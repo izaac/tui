@@ -47,6 +47,7 @@ run_tests() {
   run_file tools/test_compare_dust_properties.py
   run_file benchmarks/experiments/test_massif_summary.py
   run_file benchmarks/test_bench_properties.py
+  run_file benchmarks/test_run_timeout.py
   run_file tests/c/test_pty_bridge_properties.py
   run_file tests/interactive/test_pty_driver_properties.py
 }

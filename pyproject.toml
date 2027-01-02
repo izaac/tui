@@ -44,6 +44,9 @@ ignore = [
   "PLR0917",
   "PLR2004",
   "PT009",
+  "S404",    # tests spawn only repo scripts with fixed argv and sys.executable
+  "S603",    # tests execute only repo scripts with fixed argv and sys.executable
+  "S607",    # tests invoke bash/sleep for the behavior under test
   "SLF001",
 ]
 "benchmarks/experiments/test_*.py" = [
@@ -91,6 +94,7 @@ files = [
   "benchmarks/experiments/massif_summary.py",
   "benchmarks/experiments/test_massif_summary.py",
   "benchmarks/test_bench_properties.py",
+  "benchmarks/test_run_timeout.py",
   "tests/c/test_pty_bridge.py",
   "tests/c/test_pty_bridge_properties.py",
 ]
