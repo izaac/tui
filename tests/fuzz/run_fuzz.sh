@@ -39,9 +39,9 @@ Usage: tests/fuzz/run_fuzz.sh [options]
   -h, --help        Show this help
 
 On Linux, put afl-fuzz (and afl-qemu-trace for QEMU mode) from
-nixpkgs#aflplusplus on PATH, for example:
-  nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 20
-  nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20
+the pinned nixpkgs revision on PATH (see tools/pins.sh), for example:
+  nix shell github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 20
+  nix shell github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#aflplusplus -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20
 On macOS the seed smoke runs instead, with a note.
 EOF
 }
@@ -231,7 +231,7 @@ fi
 
 if ! command -v afl-fuzz >/dev/null 2>&1; then
    echo "ERROR: afl-fuzz not found on PATH; run under" >&2
-   echo "  nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh ..." >&2
+   echo "  nix shell github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#aflplusplus -c sh tests/fuzz/run_fuzz.sh ..." >&2
    exit 1
 fi
 if [ "$DUMB" = 0 ] \

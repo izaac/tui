@@ -366,7 +366,8 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   nested crate verified at M0; CI runs root `alr build` then the tests crate explicitly.
 - Unit tests: style patch rules, buffer diff goldens, layout solver goldens, paragraph wrap, ANSI
   encoding, key decoder. Pure logic, headless CI.
-- Manual smoke examples: hello box, layout demo, list demo.
+- Manual smoke example: `examples/hello` (the only example crate); layout and list behavior is
+  covered by the headless unit and golden tests.
 
 ## 7. Milestones
 

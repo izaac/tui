@@ -25,16 +25,16 @@ From the repo root:
     alr -n -C benchmarks build --release
     sh benchmarks/experiments/linux_rss.sh --massif
 
-Without Nix, use your distro GNAT/gprbuild or
-`nix shell nixpkgs#alire nixpkgs#gnat nixpkgs#gprbuild nixpkgs#valgrind nixpkgs#binutils -c sh`.
+Without Nix, use your distro GNAT/gprbuild, or get the pinned toolchain with
+`sh tools/nix_pinned.sh alire gnat gprbuild valgrind binutils -- sh`.
 
 From a macOS workstation (plex is the tailnet hostname; use your tailnet name resolution for the
 Linux host):
 
     rsync -a --exclude .git --exclude obj/ --exclude lib/ --exclude bin/ \
       --exclude alire/ --exclude config/ ./ plex:/tmp/tui-rss/
-    ssh plex "cd /tmp/tui-rss && nix shell nixpkgs#alire \
-      nixpkgs#gnat nixpkgs#gprbuild nixpkgs#valgrind nixpkgs#binutils -c sh -c \
+    ssh plex "cd /tmp/tui-rss && nix shell github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#alire \
+      github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#gnat github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#gprbuild github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#valgrind github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#binutils -c sh -c \
       'alr -n build && alr -n -C benchmarks build --release && \
        sh benchmarks/experiments/linux_rss.sh --massif'"
 

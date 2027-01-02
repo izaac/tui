@@ -6,8 +6,8 @@ An Ada 2022 terminal user interface library inspired by Rust's ratatui.
 
 Immediate mode rendering into a double-buffered cell grid that diffs each frame, so the terminal
 only redraws what changed. Pure Ada with a thin POSIX binding: no ncurses, no Rust, no runtime
-downloads. macOS and Linux. Composable widgets and constraint-based layout are being built toward
-that model; see the roadmap below.
+downloads. macOS and Linux. Composable widgets and a constraint-based layout solver are implemented;
+see the status and parity tracker below.
 
 ## Status
 
@@ -94,17 +94,18 @@ Each tool pins the library at a tagged release and carries its own tests, parity
 validation captures. Tell us about yours and we will list it here.
 
 Shared terminal capture, GNATdoc, gate and test-only pty/fuzz support lives in the sibling
-`tui-support` repository (pinned at signed tag `v0.1.1`, commit
-`38cf060b48e501497f4b889c5f3d83d329574e34`). This repository and the app repositories keep relative
+`tui-support` repository (pinned at signed tag `v0.1.2`, commit
+`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`). This repository and the app repositories keep relative
 symlinks under `tools/` into `../../tui-support/tools/` and symlink the shared test-only
 `tests/interactive/src/` pty bridge/capture filter from `../../../../tui-support/`; the fuzz script
-sources shared helpers from `../tui-support/fuzz/`. The S3a shared files require the next signed
-support tag `v0.1.1`. Local development needs a `tui-support` checkout next to `tui`:
+sources shared helpers from `../tui-support/fuzz/`. S3a shared files shipped in signed tag `v0.1.1`;
+S3b shared tools and composite actions shipped in signed tag `v0.1.2`. Local development needs a
+`tui-support` checkout next to `tui`:
 
 ```text
 git clone https://github.com/izaac/tui
 git clone https://github.com/izaac/tui-support
-git -C tui-support checkout v0.1.1
+git -C tui-support checkout v0.1.2
 ```
 
 All Python helpers are stdlib-only and checked by `just py-check` (ruff, format, mypy strict,

@@ -23,11 +23,15 @@ milestones M0-M4.
   docs/development.md "Python security audit". `just py-fmt` and `just py-test` are the formatting
   and test-only subsets.
 - Shared tools: `tools/` files and test-only `tests/interactive/src/{pty_bridge.c,capture_filter.*}`
-  are relative symlinks into the sibling `../tui-support` checkout pinned at signed tag `v0.1.1`
-  (`38cf060b48e501497f4b889c5f3d83d329574e34`); `tests/fuzz/run_fuzz.sh` sources shared helpers from
-  `../tui-support/fuzz/`. S3a support files require the next signed tag `v0.1.1`. Canonical copies,
-  theme assets and README live in `tui-support`. Local clones need `tui-support` next to `tui`.
-- Proofs (M4): gnatprove on the SPARK cores (Buffer diff, Layout solver).
+  are relative symlinks into the sibling `../tui-support` checkout pinned at signed tag `v0.1.2`
+  (`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`); `tests/fuzz/run_fuzz.sh` sources shared helpers from
+  `../tui-support/fuzz/`. S3a shared files shipped in signed tag `v0.1.1`; S3b shared tools and
+  composite actions shipped in signed tag `v0.1.2`. Canonical copies, theme assets and README live
+  in `tui-support`. Local clones need `tui-support` next to `tui`.
+- Proofs: `gnatprove -P prove.gpr` covers Geometry, Style, Layout, Unicode, Math, Marker_Math,
+  Scrollbar_Math, Canvas_Math, Chart_Math, Gauge_Math and Sparkline_Math (Geometry, Style, Layout,
+  Unicode width and pure drawing arithmetic). Buffer diff and the Canvas owner are non-SPARK; see
+  docs/design.md and docs/development.md.
 - C audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink (strict analyzers, ASan/UBSan
   harnesses, Valgrind, CBMC); CI runs `.github/workflows/c-audit.yml`. See docs/development.md "C
   shim security audit".
@@ -40,14 +44,18 @@ for intent only.
 
 ## Layout
 
-Target layout; directories appear as milestones land (at M0 only src/ exists):
+Current layout:
 
 - src/: root Tui hierarchy (Mixed_Case pin; prose says TUI), one child per file.
 - src/posix/linux and src/posix/macos: per-OS termios/winsize specs and bodies, selected by GPR via
   the Alire host OS. The public API stays OS-neutral.
-- tests/: nested Alire crate, headless golden tests (no TTY needed).
-- examples/: small demo apps.
-- docs/: design and semantics notes.
+- tests/: nested Alire crate, headless AUnit/golden tests, interactive pty harness and fuzz
+  harnesses (no TTY needed for headless suites).
+- examples/: hello demo crate.
+- benchmarks/: benchmark crate and runner scripts.
+- docs/: design, parity, development and red/green evidence notes.
+- tools/: shared support symlinks and docs generation helper.
+- lib/, share/: generated Alire/library install trees (ignored).
 
 ## Commits (house style, same as nixos-config)
 

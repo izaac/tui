@@ -19,16 +19,17 @@ Alire is the Cargo of Ada: `alr build`, `alr test`, `alr with`. GPRbuild is the 
 
 The sibling apps tui-ping, tui-du and tui-top pin the library relative (`../tui`), and all four
 repositories consume shared tooling through relative symlinks into `../../tui-support/tools/` (plus,
-for tui/ping/du, the S3a shared pty bridge/capture filter and fuzz helpers from the next signed
-support tag `v0.1.1`). Check the repositories out next to each other and pin `tui-support` at signed
-tag `v0.1.1` (`38cf060b48e501497f4b889c5f3d83d329574e34`) for the S3a shared assets:
+for tui/ping/du, the S3a shared pty bridge/capture filter and fuzz helpers shipped in signed tag
+`v0.1.1`; S3b shared tools and composite actions shipped in signed tag `v0.1.2`). Check the
+repositories out next to each other and pin `tui-support` at signed tag `v0.1.2`
+(`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`):
 
     git clone https://github.com/izaac/tui
     git clone https://github.com/izaac/tui-ping
     git clone https://github.com/izaac/tui-du
     git clone https://github.com/izaac/tui-top
     git clone https://github.com/izaac/tui-support
-    git -C tui-support checkout v0.1.1
+    git -C tui-support checkout v0.1.2
 
 ## Daily commands
 
@@ -41,7 +42,7 @@ Inside either repo:
     just clean
 
 tui only: `just hello` runs the example. tui-ping: `just run example.com`, `just nix-build`,
-`just packages 0.1.0 amd64`; tui-du and tui-top carry their own build/test recipes for their CLI
+`just packages <version> amd64`; tui-du and tui-top carry their own build/test recipes for their CLI
 apps.
 
 Without just: `alr build`, `alr test`, `alr run -- <target>`, `alr -C examples/hello run`.
@@ -93,7 +94,7 @@ project builds (`alr build` generates the config projects ALS reads).
   on macOS and Linux through the wrapper that sources shared AFL++ helpers from
   `../tui-support/fuzz/` (the harness list, library-specific `fuzz_support`, seeds and dictionaries
   stay in `tui`); on Linux run
-  `nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 30` for coverage-guided
+  `sh tools/nix_pinned.sh aflplusplus -- sh tests/fuzz/run_fuzz.sh --seconds 30` for coverage-guided
   AFL++ QEMU mode. See tests/fuzz/README.md for options, seeds and dictionaries.
 - Builds are reproducible with `nix build .` (tui-ping flake) and `alr build` (with the sibling tui
   checkout).
@@ -198,11 +199,11 @@ aarch64-darwin; use a Linux CI runner or plex over ssh):
 
     just prove
 
-or directly:
+or directly (the helper resolves the pinned nixpkgs revision from `tools/pins.sh`):
 
-    nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat \
-      nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 \
-      -c gnatprove -P prove.gpr --level=2 -j8 --timeout=5
+    sh tools/nix_pinned.sh gnat15Packages.gnatprove gnat15Packages.gnat \
+      gnat15Packages.gprbuild z3 cvc5 -- \
+      gnatprove -P prove.gpr --level=2 -j8 --timeout=5
 
 The `Prove` workflow (`.github/workflows/prove.yml`) runs the same command on `ubuntu-latest` for
 pushes to `main`, pull requests and manual dispatch. It installs a flakes-enabled Nix with
@@ -222,123 +223,24 @@ has `gnatprove = null`; z3 and cvc5 supply the provers (alt-ergo is unfree in ni
 
 ## C shim security audit
 
-The only C in the family is small fixed-argument POSIX glue imported from Ada:
-`src/posix/tui_ioctl.c` in tui, `src/du_posix_c.c` in tui-du, `src/tui_top_platform_c.c` in tui-top
-and the test-only `tests/interactive/src/pty_bridge.c` shared by tui, tui-ping and tui-du (canonical
-copy in `tui-support/tests/interactive/src/`, symlinked into each repo). `just c-audit` runs
-`tools/c_audit.sh`, a symlink to the canonical runner in the sibling `../tui-support` checkout
-pinned at signed tag `v0.1.1`; the same workflow runs it in `.github/workflows/c-audit.yml` after
-checking out `izaac/tui-support` at the pinned commit SHA as a sibling of `tui`. Product shims,
-`tests/c/` harnesses and formal files stay in this repository.
+The only C in tui is the fixed-argument POSIX shim `src/posix/tui_ioctl.c` and the test-only
+`tests/interactive/src/pty_bridge.c` shared with tui-ping and tui-du (canonical copy in
+`../tui-support/tests/interactive/src/`, symlinked here). `just c-audit` runs `tools/c_audit.sh`, a
+symlink to the canonical runner in the sibling `../tui-support` checkout; CI calls the shared
+`.github/actions/c-audit` composite action after checking out support and `tui` as siblings. Gate
+steps, family findings (including the `tui_ioctl.h` fix and pty bridge fixes), suppressions, tool
+versions and limits are canonical in `../tui-support/docs/development.md#c-shim-security-audit`.
 
-Gate steps:
-
-- Strict compile with `clang` and `gcc` in C11 and `-Werror`, with
-  `-fstack-protector-strong -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion`, plus
-  `-Wshadow -Wcast-qual -Wstrict-prototypes -Wmissing-prototypes -Wformat=2`. Linux adds
-  `-O2 -D_FORTIFY_SOURCE=2`. On macOS the tui-top shim is compiled both for the Apple branch and
-  with `-U__APPLE__` for the Linux stub branch. Linux runs cover the stub branch with glibc headers
-  on plex and CI.
-- `clang --analyze`, `clang-tidy` (`security-*`, `cert-*`, `bugprone-*`, `clang-analyzer-*`),
-  `cppcheck --enable=warning,style,performance,portability --inconclusive --std=c11`,
-  `flawfinder --minlevel=3 --error-level=3`, and `gcc -fanalyzer`.
-- ASan+UBSan C harnesses under `tests/c/`: `test_tui_ioctl.c`, `test_du_posix_c.c`,
-  `test_tui_top_platform_c.c`, and `test_pty_bridge.py` driving a sanitized `pty_bridge` through
-  exit status, missing program, SIGTERM teardown and stdin EOF teardown.
-- Valgrind memcheck and leak-check over the same harnesses and pty bridge driver on Linux (skipped
-  on macOS where Valgrind is unavailable).
-- CBMC bounded checks in `tests/c/formal/cbmc_*.c` (bounded inputs and steps listed below) and
-  Frama-C WP/RTE on the tui-top timebase arithmetic (`tui_top_ticks_to_ns` 7/7 goals, `sat_add_u64`
-  2/2 goals) when Frama-C is on PATH.
-
-Tool versions used for the audit (2027-01-01):
-
-- macOS aarch64-darwin: Apple clang 21.0.0, clang-tidy 21.1.8, cppcheck 2.23.0, flawfinder 2.0.20,
-  gcc 16.2.0, CBMC 6.11.0, Python 3.15.3.
-- Linux x86_64 NixOS (plex): clang and clang-tidy 21.1.8, cppcheck 2.22.0, flawfinder 2.0.20, gcc
-  16.2.0, CBMC 6.11.0, Valgrind 3.27.1, Frama-C 33.0, Python 3.14.10.
-- CI Ubuntu uses the apt packages (`clang`, `clang-tidy`, `cppcheck`, `flawfinder`, `gcc`, `cbmc`,
-  `valgrind`, `python3`, plus `frama-c` for the tui-top workflow); the script prints the exact
-  versions at the top of every run.
-
-Findings fixed:
-
-- High: `tui_du_lstat` wrote `*kind`, `*size` and `*blocks` before checking them; a null output
-  pointer caused a NULL write and SEGV (UBSan and ASan reproduced on the original source, CWE-476).
-  It now returns -1 without writing when any output pointer is null. `tests/c/test_du_posix_c.c`
-  covers null outputs, regular/directory/symlink/FIFO/missing entries and `isatty`; CBMC proves the
-  109 bounded properties including null rejection and output zeroing.
-- Medium (pty_bridge, now one canonical support copy symlinked by the three repos): `write_all` spun
-  forever when `write` returned 0 (CWE-835) and accepted `n > len`; both now return -1. `now_ms`
-  zero-initializes `timespec`, checks `clock_gettime`, saturates `tv_sec * 1000` and the drain
-  deadline to avoid signed overflow (CWE-457/CWE-190). `child_pid` is `volatile sig_atomic_t`, the
-  signal handler preserves `errno`, and non-restarting `sigaction` handlers replace `signal()`.
-  Early `grantpt`/`unlockpt`/`ptsname`/`fork` error paths close `master`; the child checks `setsid`,
-  `TIOCSCTTY` and `dup2` failures; the dead `child_done` store and `fprintf` usage string were
-  removed. ASan, UBSan, Valgrind and CBMC cover the helper bounds.
-- Medium (tui-top HEAD f8f7ae6): `tui_top_net_sample` deduplicated interfaces with `strncmp` over
-  stored truncated names, so distinct interface names sharing a prefix or long names clipped to the
-  same prefix merged byte counters (CWE-20/CWE-682). The patch adds `tui_top_net_slot` with
-  caller-kept full-name pointers, bounded slots and tests; CBMC proves bounded slot and count
-  indices. The same fix is already present in the Stage 5b working copy.
-- Low (tui-top HEAD): `tui_top_uid_name` used unbounded `strlen` on the passwd name (now `strnlen`),
-  `tui_top_sys_boot` used a `time_t` cast comparison that can misfire on narrow `time_t` (replaced
-  by `time_t_to_ll` clamping through `uintmax_t`), and the KERN_PROCARGS2 offset loop was extracted
-  to pure `tui_top_format_procargs2` with explicit capacity and termination checks so the same code
-  is unit and formally checked; behavior is unchanged and tests cover malformed argc, missing NULs,
-  clipping and control-byte sanitization. `tui_top_platform_c.h` adds prototypes for
-  `-Wmissing-prototypes`; feature-test macros make strict C11 Linux builds clean.
-- Low (tui): `tui_ioctl.c` had no prototype or header and no strict warning gate; `tui_ioctl.h` was
-  added and the wrapper compiles clean with `-Werror`.
-
-Suppressions and limitations (documented, reviewed):
-
-- `clang-tidy`: `-bugprone-easily-swappable-parameters` (fixed POSIX and Ada shim parameter order),
-  `-cert-err33-c` (best-effort POSIX cleanup calls), and
-  `-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling` (C11 Annex K `*_s`
-  functions are unavailable on macOS and glibc; every buffer uses explicit bounds and static sizes).
-  Feature-test macros `_XOPEN_SOURCE`, `_DARWIN_C_SOURCE` and `_DEFAULT_SOURCE` carry inline
-  `NOLINT` with the reason.
-- `gcc -fanalyzer`: `-Wno-analyzer-fd-leak` on `pty_bridge` only; the child `dup2` descriptors 0, 1
-  and 2 are intentionally inherited across `execvp` (or closed by `_exit`), which GCC reports as
-  leaks on this path.
-- `flawfinder`: the gate fails on level 3 and above. Level 1 and 2 hits are static stack arrays,
-  bounded `read`/`memcpy` and NUL-terminated OS strings; reviewed and documented. Inline
-  `flawfinder: ignore` markers carry the justification for the two intentional cases: `execvp` in
-  `pty_bridge` (test subject argv, no shell) and `readlink` in `tui_top_readlink` (read-only procfs
-  path, output bounded and sanitized).
-- CBMC harnesses are bounded: parser buffer 9 bytes and unwind 20 (representative of the 8192-byte
-  runtime buffer), `numer` and `denom` at most 4 for timebase checks, slot arrays of 4, and modeled
-  `lstat`, `ioctl`, `readlink`, `write` and `clock_gettime` with explicit assumptions. `sat_mul_u64`
-  is not BMC-proved because symbolic 64-bit division in its overflow guard times out the solver; its
-  guard is simple and exercised through runtime harnesses.
-- Frama-C: `tui_top_ticks_to_ns` (7/7 RTE goals) and `sat_add_u64` (2/2) are proved by WP in the
-  gate. An attempt on `tui_top_format_procargs2` proved 18/48 goals; the remaining loop invariants,
-  termination and `memcpy` separation obligations are unproved in Frama-C and are covered instead by
-  the bounded CBMC proof and C harness. `tui_du_lstat` has an ACSL contract; WP proved 32/37 goals,
-  with the remaining `lstat` libc pointer-validity and spec goals unproved, so it stays gated by
-  CBMC and ASan/UBSan.
-- Valgrind on plex also ran app-level smokes: `tui_du` fixture scan was clean; `tui_top --snapshot`
-  fixture was clean with `--max-stackframe=16777216` because the one-shot snapshot is a ~2.7 MiB
-  stack object above Valgrind's default 2 MiB stack-frame switch, which otherwise reports false
-  invalid-stack reads in the GNAT runtime; `tui_ping` on a loopback pty and `examples/hello` showed
-  no C errors but 16-byte definite leaks from the Ada `new ANSI_Backend` allocation in the caller.
-  Cause: `Terminal` borrows `Backend_Access` for the lifetime of the terminal and does not free it,
-  so a caller that allocates `new Tui.Backends.ANSI.ANSI_Backend` must release it after the Terminal
-  leaves scope. `examples/hello` and the README demo now use an `aliased` stack backend with
-  `Backend'Unchecked_Access` (no heap allocation, leak removed); sibling apps `tui-ping` and
-  `tui-top` now use the same stack pattern. Any similar caller should do the same or add an
-  `Ada.Unchecked_Deallocation` call after the Terminal scope.
-- tui-top HEAD f8f7ae6 was audited from a copy under `/tmp` because Stage 5b has uncommitted edits
-  in the real tree; findings, the fixed copy, patch and report live in the C audit log bundle. Apply
-  the patch after Stage 5b to bring the same header, prototypes, net slot fix, parser helper, strict
-  C11 macros, tests, just recipe, workflow and docs into tui-top.
+Repo-specific harnesses live here: `tests/c/test_tui_ioctl.c`, `tests/c/test_pty_bridge.py`,
+`tests/c/formal/cbmc_tui_ioctl.c`, and `tests/c/formal/cbmc_pty_bridge.c`; Valgrind runs on Linux.
+`examples/hello` and the README demo use an `aliased` stack `ANSI_Backend` with `'Unchecked_Access`
+to avoid the 16-byte caller-owned allocation leak noted in the family limits.
 
 ## Documentation
 
 The public API reference is generated with GNATdoc and published to <https://izaac.github.io/tui/>
 by the Docs workflow (`.github/workflows/docs.yml`). The workflow checks out `izaac/tui-support` at
-signed tag `v0.1.1` (`38cf060b48e501497f4b889c5f3d83d329574e34`) as a sibling `tui-support`
+signed tag `v0.1.2` (`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`) as a sibling `tui-support`
 directory before invoking the symlinked tools and theme assets. Every push to `main` and manual
 dispatch on `main` rebuilds and deploys the HTML to GitHub Pages; pull requests build the same
 output without deploying. The repository's Pages setting must use `build_type=workflow`.
@@ -465,70 +367,38 @@ shows the layout.
 
 ## Python security audit
 
-All Python scripts, shared tools, benchmark helpers and pty drivers are checked by `just py-check`,
-`just py-fmt` and `just py-test`. The gate is shared through `tools/py_check.sh`, a symlink to the
-canonical script in the sibling `../tui-support` checkout pinned at signed tag `v0.1.1`
-(`38cf060b48e501497f4b889c5f3d83d329574e34`); `tui-support` owns the canonical tool sources, tests
-and strict config. The script uses the pinned nixpkgs revision from the nixos-config `flake.lock`
-(`cdaea047fcab9e534ffff5011e32872ec500665d`): Python 3.14.11, ruff 0.17.6, mypy 2.4.1, bandit 1.9.4
-and Hypothesis 6.168.1. No runtime third-party Python packages are required; the scripts use only
-the standard library.
-
-- `pyproject.toml` enables ruff `select = ["ALL"]` with `target-version = "py311"` and line length
-  100, ruff format, and mypy strict mode with `warn_unreachable`, redundant-expression, truthy-bool,
-  possibly-undefined and unused-awaitable checks, plus `disallow_any_generics` and
-  `no_implicit_optional`. Per-file ignores cover only test-style rules, standalone test scripts and
-  the fixed-argv `subprocess` calls in the pty capture and comparison tools.
-- All functions, methods and globals carry type hints and docstrings. Untrusted input is handled
-  totally: ANSI parsing clamps cursor and edit parameters, malformed VmHWM and massif lines are
-  ignored safely, and runtime contracts raise `ValueError` or `TypeError` with messages instead of
-  using `assert`.
-- Security controls: subprocess calls use list arguments with `shell=False` and explicit timeouts,
-  pty children use `start_new_session=True`, temporary files use `TemporaryDirectory` or
-  `TemporaryFile`, files specify `encoding="utf-8"`, and no `eval`, `pickle` or shell interpolation
-  is used. Bandit runs over all scripts with inline `# nosec B404/B603` justifications only for the
-  fixed-argv subprocess and pty tools.
-- Hypothesis property tests cover the ANSI screen parser, CSI parameter parsing, winsize encoding,
-  VmHWM parsing, GNATdoc link and theme helpers, massif parsing, report formatting, compare_dust
-  case construction and pty bridge argument parsing, and pty driver pure helpers. Properties use
-  fixed seeds (`derandomize=True`), bounded example counts and a 1 s deadline.
-- `.github/workflows/python-audit.yml` checks out `izaac/tui-support` at signed tag `v0.1.1` (commit
-  `38cf060b48e501497f4b889c5f3d83d329574e34`) and `tui` as sibling directories, then runs
-  `sh tools/py_check.sh check` from `tui` on `ubuntu-latest` with `permissions: contents: read`,
-  SHA-pinned checkout and nix-installer actions, `persist-credentials: false`, and no secrets. The
-  gate covers this repository's benchmarks and pty bridge tests plus the shared tools through the
-  symlinks. The pty integration drivers still run inside the Ada test suite on both Darwin and
-  Linux; the Python gate runs portable unit and property checks, including the ANSI screen parser.
-- Bytecode is disabled for tests (`PYTHONDONTWRITEBYTECODE=1` and `sys.dont_write_bytecode`);
-  `__pycache__/` and `*.pyc` are ignored in every repository.
+`just py-check`, `just py-fmt` and `just py-test` invoke the shared `tools/py_check.sh` symlink into
+`../tui-support`. The shared gate, strict config rules, pinned nixpkgs toolchain, security controls,
+property-test conventions and workflow are canonical in
+`../tui-support/docs/development.md#strict-python-gate`. `pyproject.toml` here keeps the same strict
+config, per-file overrides and extended shared-tool file list; coverage includes this repository's
+benchmarks (massif parser, bench properties, timeout test) and `tests/c/` pty bridge tests plus the
+shared tools through the symlinks. `.github/workflows/python-audit.yml` checks out pinned support
+and `tui` siblings and calls the shared `python-audit` composite action on `ubuntu-latest` with
+`permissions: contents: read`, `persist-credentials: false`, and no secrets. The pty integration
+drivers also run inside `alr test` on Darwin and Linux.
 
 ## Supply chain and workflow hardening
 
-- Actions: every `uses:` entry is pinned to a full commit SHA with a trailing `# vX` tag comment.
-  Current pins are checkout v5.1.0, setup-alire v6, nix-installer-action v23, upload-artifact v7,
-  download-artifact v8, action-gh-release v3, configure-pages v5.0.0, upload-pages-artifact v3.0.1,
-  deploy-pages v4.0.5 and dependency-review v5.0.1 (where used). `.github/dependabot.yml` opens
-  weekly `github-actions` update PRs; review the new SHA and tag comment before merging. No mutable
-  branch or floating major refs are allowed. No repository has a Dockerfile or compose file, so
-  Dependabot covers `github-actions` only; container image digests are refreshed manually.
-- Permissions: top-level `permissions: contents: read` on every workflow. Write scopes exist only at
-  job level where required: `benchmarks.yml` has job-level `contents: write` only on tag pushes or
-  manual dispatch to attach the benchmark report, and `docs.yml` grants `pages: write` to the build
-  job and `pages: write` plus `id-token: write` to the deploy job. No workflow that runs on
-  `pull_request` references secrets.
-- Checkouts: every `actions/checkout` sets `persist-credentials: false`. No workflow pushes with
-  persisted checkout credentials; the APT job builds its push URL from an explicit `github.token` in
-  the job environment.
-- Dependency review: `.github/workflows/dependency-review.yml` runs
-  `actions/dependency-review-action` v5.0.1 on pull requests with `contents: read` and no secrets.
-  It covers supported lockfile ecosystems only, so Alire and Nix flake inputs are reviewed through
-  manual bumps; Python tooling is standard-library only, so `pip-audit` and dependency review have
-  no Python packages to scan.
-- Downloads and tools: CI downloads `rumdl` 0.4.4 with a per-platform SHA-256 pinned in `ci.yml`
-  before extraction, and runs `prettier` 3.9.10 via `npx` at a pinned version. The docs workflow
-  pins `gnatdoc_bin=26.0.0` in the Alire install step. `just prove` and the Prove workflow resolve
-  `nixpkgs#...` through the runner's Nix registry (same `-j8 --timeout=5` flags); moving those to an
-  explicit pinned nixpkgs revision remains a follow-up.
+Canonical rules for SHA-pinned Actions, composite actions, least-privilege permissions,
+credential-free checkouts, dependency review/Dependency Graph, pinned nixpkgs
+(`tools/pins.sh`/`tools/nix_pinned.sh`), Markdown checks/downloads, container digest policy and
+remaining limits live in
+`../tui-support/docs/development.md#ci-composite-actions-and-container-pins`. Repo-specific deltas:
+
+- Workflows: `ci.yml`, `python-audit.yml`, `c-audit.yml`, `prove.yml`, `fuzz.yml`, `benchmarks.yml`,
+  `docs.yml`, and `dependency-review.yml`. All keep top-level `permissions: contents: read`;
+  `benchmarks.yml` has job-level `contents: write` only on tag pushes or manual dispatch to attach
+  `bench-report.md`, and `docs.yml` grants `pages: write` to the build job and `pages: write` plus
+  `id-token: write` to the deploy job. All checkouts set `persist-credentials: false`; no workflow
+  pushes persisted checkout credentials, and no `pull_request` workflow references secrets. tui has
+  no APT or packaging workflows and no container images.
+- The docs workflow pins `gnatdoc_bin=26.0.0` in the Alire install step. Markdown lint uses the
+  shared `markdown-lint` composite action; local `just lint-md`/`just fmt-md` use the same
+  `md_check.sh` with pinned nixpkgs packages when available. `just prove`, `just c-audit`, and the
+  Prove/Fuzz workflows use the pinned nixpkgs revision `cdaea047fcab9e534ffff5011e32872ec500665d`
+  through `tools/nix_pinned.sh` or explicit pinned refs (same `-j8 --timeout=5` flags), never a
+  floating registry ref.
 - Version single source: `alire.toml` holds the library release version (`0.4.0`), mirrored in
   `src/tui.ads` and generated config. `test_tui.adb` checks the public `Tui.Version` constant
   against the expected release string. Downstream apps depend on `tui ~0.4.0` and pin the `v0.4.0`

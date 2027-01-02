@@ -34,11 +34,11 @@ Harness coordinates are guarded with `Contains` before calling operations with `
 # Deterministic seed smoke, no AFL needed (works on macOS and Linux).
 sh tests/fuzz/run_fuzz.sh --smoke
 
-# Coverage-guided AFL++ QEMU mode on Linux (AFL++ from nixpkgs).
-nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 30
+# Coverage-guided AFL++ QEMU mode on Linux (AFL++ from pinned nixpkgs).
+nix shell github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 30
 
 # AFL++ dumb mode (-n, no QEMU) where QEMU mode is unavailable.
-nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20
+nix shell github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#aflplusplus -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20
 ```
 
 Options: `--seconds N` (default 30 per harness), `--harness NAME` (repeatable; one of `input`,
@@ -48,8 +48,8 @@ all), `--afl-out DIR` (default `/tmp/tui-fuzz-out`, per-harness output is cleane
 `--no-build`. The script builds the library with `TUI_PROFILE=validation alr -n build` and
 `TUI_PROFILE=validation gprbuild -p -P tests/fuzz/tui_fuzz.gpr`. The harness list, library-specific
 `src/fuzz_support.*`, seeds and dictionaries stay in `tui`; the statistics, smoke and AFL++
-invocation helpers are sourced from `../tui-support/fuzz/fuzz_common.sh` (S3a, next signed support
-tag `v0.1.1`).
+invocation helpers are sourced from `../tui-support/fuzz/fuzz_common.sh` (S3a, signed support tag
+`v0.1.1`; current support pin is signed `v0.1.2`, `0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`).
 
 On Linux the default requires `afl-fuzz` and `afl-qemu-trace` on `PATH` and runs
 `afl-fuzz -Q -m none -V <seconds> -i seeds/<h> -o <out>/<h> [-x dict] -- bin/fuzz_<h>` with the
@@ -68,14 +68,15 @@ Per-harness `edges_found`, `bitmap_cvg`, `saved_crashes` and `saved_hangs` are r
 `fuzzer_stats`. The script exits nonzero if AFL fails or any crash or hang is saved. On macOS AFL++
 QEMU is Linux-only: `--smoke` runs directly, and the default invocation prints a note and falls back
 to the seed smoke. `just fuzz` runs the smoke. The Fuzz workflow checks out `tui-support` as a
-sibling (bump its pin to the `v0.1.1` commit after the support tag is cut).
+sibling at the pinned support ref (signed `v0.1.2`, `0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`).
 
 ## CI
 
 `.github/workflows/fuzz.yml` runs on pushes to `main`, pull requests, manual dispatch and a weekly
 schedule on `ubuntu-latest` (timeout 20 minutes). It installs Alire, builds the harnesses with the
 validation profile, runs `tests/fuzz/run_fuzz.sh --dumb --seconds 20` inside
-`nix shell nixpkgs#aflplusplus` (QEMU mode crashes its fork server on the GitHub runner), and on
-failure tars `/tmp/tui-fuzz-out` to `/tmp/tui-fuzz-artifacts.tgz` before uploading it, avoiding AFL
-queue filenames containing colons. The workflow builds and runs all seven harnesses in dumb mode;
-QEMU coverage runs are local on Linux (`run_fuzz.sh --seconds N`).
+`nix shell github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#aflplusplus` (QEMU mode
+crashes its fork server on the GitHub runner), and on failure tars `/tmp/tui-fuzz-out` to
+`/tmp/tui-fuzz-artifacts.tgz` before uploading it, avoiding AFL queue filenames containing colons.
+The workflow builds and runs all seven harnesses in dumb mode; QEMU coverage runs are local on Linux
+(`run_fuzz.sh --seconds N`).
