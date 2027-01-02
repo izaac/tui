@@ -23,6 +23,9 @@ package body Test_Geometry is
       Register_Routine
         (T, Test_Zero_Margin_Identity'Access,
          "Zero margin is identity");
+      Register_Routine
+        (T, Test_Intersect'Access,
+         "Intersect overlap, disjoint, touching, empty and bounds");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -124,4 +127,65 @@ package body Test_Geometry is
       Assert (Inner (R, Z) = R, "Inner with zero margin is identity");
       Assert (Outer (R, Z) = R, "Outer with zero margin is identity");
    end Test_Zero_Margin_Identity;
+   procedure Test_Intersect
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Zero : constant Rect := (X => 0, Y => 0, Width => 0, Height => 0);
+      A    : constant Rect := (X => 2, Y => 3, Width => 4, Height => 4);
+      B    : constant Rect := (X => 0, Y => 0, Width => 4, Height => 4);
+      C    : constant Rect := (X => 4, Y => 5, Width => 10, Height => 10);
+      Full : constant Rect := (X => 0, Y => 0, Width => 100, Height => 100);
+      Max_R : constant Rect :=
+        (X => Coordinate'Last - 4, Y => Coordinate'Last - 4,
+         Width => 4, Height => 4);
+      Whole : constant Rect :=
+        (X => 0, Y => 0, Width => Coordinate'Last,
+         Height => Coordinate'Last);
+   begin
+      Assert (Bounds_Fit (A), "overlap source fits");
+      Assert (Intersect (A, A) = A, "self intersection is identity");
+      Assert (Intersect (A, Full) = A, "intersection with covering rect");
+      Assert (Intersect (Full, A) = A, "covering rect symmetric");
+      Assert (Intersect (A, B) = (X => 2, Y => 3, Width => 2, Height => 1),
+              "partial overlap");
+      Assert (Intersect (A, C) = (X => 4, Y => 5, Width => 2, Height => 2),
+              "nested overlap");
+      Assert (Intersect (A, B) = Intersect (B, A), "intersection symmetric");
+
+      Assert (Intersect (A, Zero) = Zero, "empty second rect");
+      Assert (Intersect (Zero, A) = Zero, "empty first rect");
+      Assert (Intersect (A, (X => 0, Y => 0, Width => 2, Height => 10))
+              = Zero, "touching left edge is disjoint");
+      Assert (Intersect (A, (X => 6, Y => 3, Width => 2, Height => 2))
+              = Zero, "touching right edge is disjoint");
+      Assert (Intersect (A, (X => 2, Y => 7, Width => 2, Height => 2))
+              = Zero, "touching bottom edge is disjoint");
+      Assert (Intersect (A, (X => 2, Y => 0, Width => 2, Height => 3))
+              = Zero, "touching top edge is disjoint");
+      declare
+         Far  : constant Rect :=
+           (X => 7, Y => 3, Width => 2, Height => 2);
+         Thin : constant Rect :=
+           (X => 1, Y => 1, Width => 0, Height => 5);
+         Flat : constant Rect :=
+           (X => 1, Y => 1, Width => 5, Height => 0);
+      begin
+         Assert (Intersect (A, Far) = Zero, "disjoint rect gives zero");
+         Assert (Intersect (Thin, Full) = Zero,
+                 "zero width rect gives zero");
+         Assert (Intersect (Full, Flat) = Zero,
+                 "zero height rect gives zero");
+      end;
+
+      Assert (Bounds_Fit (Max_R), "near-max bounds fit");
+      Assert (Intersect (Max_R, Max_R) = Max_R,
+              "near-max self intersection");
+      Assert (Intersect (Max_R, Whole) = Max_R,
+              "near-max intersection with whole range");
+      Assert (Right (Intersect (Max_R, Whole)) = Coordinate'Last,
+              "near-max clipped right bound");
+      Assert (Bounds_Fit (Intersect (Max_R, Whole)),
+              "intersection result bounds fit");
+   end Test_Intersect;
 end Test_Geometry;

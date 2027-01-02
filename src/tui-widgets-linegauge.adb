@@ -1,63 +1,12 @@
 with Tui.Text;
 with Tui.Unicode;
+with Tui.Widgets.Render_Support;
 
 package body Tui.Widgets.LineGauge is
 
    use Ada.Strings.Unbounded;
    use type Tui.Geometry.Coordinate;
 
-   function Clamp_Ratio (Ratio : Float) return Float;
-   function Percent_Text (Ratio : Float) return String;
-   procedure Put_Symbol
-     (B      : in out Tui.Buffer.Buffer;
-      X, Y   : Tui.Geometry.Coordinate;
-      Symbol : String;
-      Style  : Tui.Style.Style);
-
-   function Clamp_Ratio (Ratio : Float) return Float is
-   begin
-      if Ratio /= Ratio then
-         return 0.0;
-      elsif Ratio < 0.0 then
-         return 0.0;
-      elsif Ratio > 1.0 then
-         return 1.0;
-      else
-         return Ratio;
-      end if;
-   end Clamp_Ratio;
-
-   function Percent_Text (Ratio : Float) return String is
-      Whole : constant Natural :=
-        Natural (Float'Floor (Ratio * 100.0 + 0.5));
-      Img : constant String := Natural'Image (Whole);
-      Number : constant String :=
-        Img (Img'First + 1 .. Img'Last);
-      Pad_Len : constant Natural :=
-        (if Number'Length < 3 then 3 - Number'Length else 0);
-      Pad : constant String (1 .. Pad_Len) := [others => ' '];
-   begin
-      return Pad & Number & "%";
-   end Percent_Text;
-
-   procedure Put_Symbol
-     (B      : in out Tui.Buffer.Buffer;
-      X, Y   : Tui.Geometry.Coordinate;
-      Symbol : String;
-      Style  : Tui.Style.Style)
-   is
-   begin
-      if Symbol'Length in 1 .. 32
-        and then Tui.Geometry.Contains (Tui.Buffer.Area (B), X, Y)
-      then
-         Tui.Buffer.Set
-           (B, X, Y,
-            (Symbol => Tui.Buffer.Symbol_Strings.To_Bounded_String
-               (Symbol),
-             Style  => Style,
-             Skip   => False));
-      end if;
-   end Put_Symbol;
 
    function Make
      (Ratio        : Float := 0.0;
@@ -171,7 +120,8 @@ package body Tui.Widgets.LineGauge is
       Area : Tui.Geometry.Rect;
       B    : in out Tui.Buffer.Buffer)
    is
-      Ratio : constant Float := Clamp_Ratio (Self.Ratio);
+      Ratio : constant Float :=
+        Tui.Widgets.Render_Support.Clamp_Ratio (Self.Ratio);
       Base  : constant Tui.Style.Style :=
         Tui.Style.Patch
           (Tui.Widgets.Block.Style (Self.Block), Self.Style);
@@ -211,7 +161,9 @@ package body Tui.Widgets.LineGauge is
          Label_Text := Self.Label;
       else
          Label_Text :=
-           To_Unbounded_String (Percent_Text (Ratio));
+           To_Unbounded_String
+             (Tui.Widgets.Render_Support.Percent_Text
+                (Ratio, Pad_Number_To => 3));
       end if;
 
       declare
@@ -243,11 +195,11 @@ package body Tui.Widgets.LineGauge is
               Content.X + Tui.Geometry.Coordinate (Bar_Start + I);
          begin
             if I < Filled then
-               Put_Symbol
+               Tui.Widgets.Render_Support.Draw_Glyph
                  (B, X, Row_Y, To_String (Self.Filled_Symbol),
                   Filled_St);
             else
-               Put_Symbol
+               Tui.Widgets.Render_Support.Draw_Glyph
                  (B, X, Row_Y, To_String (Self.Unfilled_Symbol),
                   Unfilled_St);
             end if;

@@ -1,3 +1,5 @@
+with Tui.Math;
+
 package body Tui.Sparkline_Math is
 
    pragma SPARK_Mode (On);
@@ -21,11 +23,7 @@ package body Tui.Sparkline_Math is
 
    function Visible_Count (Count, Width : Natural) return Natural is
    begin
-      if Count < Width then
-         return Count;
-      else
-         return Width;
-      end if;
+      return Tui.Math.Clamp_Natural (Count, Width);
    end Visible_Count;
 
    function Display_Index

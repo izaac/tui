@@ -1,6 +1,8 @@
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Unchecked_Deallocation;
+with Tui.Canvas_Clip;
 with Tui.Canvas_Math;
+with Tui.Marker_Math;
 with Tui.Symbols;
 
 package body Tui.Canvas is
@@ -11,35 +13,15 @@ package body Tui.Canvas is
    procedure Free is new Ada.Unchecked_Deallocation
      (Cell_Array, Cell_Array_Access);
 
-   function To_Marker_Kind (M : Marker) return Tui.Canvas_Math.Marker_Kind;
-   function To_Marker_Kind (M : Marker) return Tui.Canvas_Math.Marker_Kind is
-   begin
-      case M is
-         when Braille =>
-            return Tui.Canvas_Math.Braille;
-         when Block =>
-            return Tui.Canvas_Math.Block;
-         when Bar =>
-            return Tui.Canvas_Math.Bar;
-         when Dot =>
-            return Tui.Canvas_Math.Dot;
-         when HalfBlock =>
-            return Tui.Canvas_Math.HalfBlock;
-         when Quadrant =>
-            return Tui.Canvas_Math.Quadrant;
-      end case;
-   end To_Marker_Kind;
+   function To_Marker_Kind (M : Marker) return Tui.Marker_Math.Marker is
+     (Tui.Marker_Math.From_Position (Marker'Pos (M)));
 
    function Resolution_X (M : Marker) return Positive is
-     (Tui.Canvas_Math.Resolution_X (To_Marker_Kind (M)));
+     (Tui.Marker_Math.Resolution_X (To_Marker_Kind (M)));
 
    function Resolution_Y (M : Marker) return Positive is
-     (Tui.Canvas_Math.Resolution_Y (To_Marker_Kind (M)));
+     (Tui.Marker_Math.Resolution_Y (To_Marker_Kind (M)));
 
-   function Floor_To_Int (X : Long_Long_Float)
-      return Long_Long_Integer;
-   function Round_To_Int (X : Long_Long_Float)
-      return Long_Long_Integer;
    procedure Clip_Segment
      (X0, Y0, X1, Y1 : Long_Long_Integer;
       Max_X, Max_Y    : Long_Long_Integer;
@@ -206,30 +188,6 @@ package body Tui.Canvas is
         mod 2 = 1;
    end Is_Set;
 
-   function Floor_To_Int (X : Long_Long_Float)
-      return Long_Long_Integer
-   is
-      N : constant Long_Long_Integer := Long_Long_Integer (X);
-   begin
-      if Long_Long_Float (N) > X
-        and then N > Long_Long_Integer'First
-      then
-         return N - 1;
-      end if;
-      return N;
-   end Floor_To_Int;
-
-   function Round_To_Int (X : Long_Long_Float)
-      return Long_Long_Integer
-   is
-   begin
-      if X >= 0.0 then
-         return Floor_To_Int (X + 0.5);
-      else
-         return -Floor_To_Int (-X + 0.5);
-      end if;
-   end Round_To_Int;
-
    procedure Clip_Segment
      (X0, Y0, X1, Y1 : Long_Long_Integer;
       Max_X, Max_Y    : Long_Long_Integer;
@@ -241,11 +199,9 @@ package body Tui.Canvas is
         Long_Long_Float (X1) - Long_Long_Float (X0);
       Dy : constant Long_Long_Float :=
         Long_Long_Float (Y1) - Long_Long_Float (Y0);
-      T0 : Long_Long_Float := 0.0;
-      T1 : Long_Long_Float := 1.0;
-      P  : array (1 .. 4) of Long_Long_Float;
-      Q  : array (1 .. 4) of Long_Long_Float;
-      R  : Long_Long_Float;
+      T0 : Long_Long_Float;
+      T1 : Long_Long_Float;
+      Visible : Boolean;
    begin
       Ok := False;
       RX0 := 0;
@@ -255,34 +211,22 @@ package body Tui.Canvas is
       if Max_X < 0 or else Max_Y < 0 then
          return;
       end if;
-      P := [-Dx, Dx, -Dy, Dy];
-      Q := [Long_Long_Float (X0), Long_Long_Float (Max_X - X0),
-            Long_Long_Float (Y0), Long_Long_Float (Max_Y - Y0)];
-      for I in 1 .. 4 loop
-         if P (I) = 0.0 then
-            if Q (I) < 0.0 then
-               return;
-            end if;
-         else
-            R := Q (I) / P (I);
-            if P (I) < 0.0 then
-               if R > T0 then
-                  T0 := R;
-               end if;
-            else
-               if R < T1 then
-                  T1 := R;
-               end if;
-            end if;
-            if T0 > T1 then
-               return;
-            end if;
-         end if;
-      end loop;
-      RX0 := Round_To_Int (Long_Long_Float (X0) + T0 * Dx);
-      RY0 := Round_To_Int (Long_Long_Float (Y0) + T0 * Dy);
-      RX1 := Round_To_Int (Long_Long_Float (X0) + T1 * Dx);
-      RY1 := Round_To_Int (Long_Long_Float (Y0) + T1 * Dy);
+      Tui.Canvas_Clip.Clip_Params
+        (Long_Long_Float (X0), Long_Long_Float (Y0),
+         Long_Long_Float (X1), Long_Long_Float (Y1),
+         0.0, 0.0, Long_Long_Float (Max_X), Long_Long_Float (Max_Y),
+         T0, T1, Visible);
+      if not Visible then
+         return;
+      end if;
+      RX0 := Tui.Canvas_Clip.Round_To_Int
+        (Long_Long_Float (X0) + T0 * Dx);
+      RY0 := Tui.Canvas_Clip.Round_To_Int
+        (Long_Long_Float (Y0) + T0 * Dy);
+      RX1 := Tui.Canvas_Clip.Round_To_Int
+        (Long_Long_Float (X0) + T1 * Dx);
+      RY1 := Tui.Canvas_Clip.Round_To_Int
+        (Long_Long_Float (Y0) + T1 * Dy);
       RX0 := Long_Long_Integer'Max (0, Long_Long_Integer'Min (Max_X, RX0));
       RY0 := Long_Long_Integer'Max (0, Long_Long_Integer'Min (Max_Y, RY0));
       RX1 := Long_Long_Integer'Max (0, Long_Long_Integer'Min (Max_X, RX1));
@@ -431,7 +375,7 @@ package body Tui.Canvas is
          DX := Long_Long_Float (X) - Long_Long_Float (XC);
          D := RF * RF - DX * DX;
          if D >= 0.0 then
-            YOFF := Floor_To_Int (Math.Sqrt (D));
+            YOFF := Tui.Canvas_Clip.Floor_To_Int (Math.Sqrt (D));
             Y1 := YC - YOFF;
             Y2 := YC + YOFF;
             if Filled then

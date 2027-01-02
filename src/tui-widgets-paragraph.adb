@@ -1,3 +1,5 @@
+with Tui.Widgets.Render_Support;
+
 package body Tui.Widgets.Paragraph is
 
    use type Tui.Geometry.Coordinate;
@@ -174,16 +176,8 @@ package body Tui.Widgets.Paragraph is
                Row_Y : constant Tui.Geometry.Coordinate :=
                  Content_Area.Y + Tui.Geometry.Coordinate (Row_No);
             begin
-               if Line_W < Content_W then
-                  case Align is
-                     when Tui.Text.Left =>
-                        Offset := 0;
-                     when Tui.Text.Center =>
-                        Offset := (Content_W - Line_W) / 2;
-                     when Tui.Text.Right =>
-                        Offset := Content_W - Line_W;
-                  end case;
-               end if;
+               Offset := Tui.Widgets.Render_Support.Align_Offset
+                 (Align, Content_W, Line_W);
 
                if Self.Scroll_Col <= Offset then
                   Rel_X := Offset - Self.Scroll_Col;

@@ -1,3 +1,5 @@
+with Tui.Math;
+
 package body Tui.Gauge_Math is
 
    pragma SPARK_Mode (On);
@@ -11,11 +13,7 @@ package body Tui.Gauge_Math is
      (Total, Max : Long_Long_Integer) return Long_Long_Integer
    is
    begin
-      if Total > Max then
-         return Max;
-      else
-         return Total;
-      end if;
+      return Tui.Math.Clamp_Nonneg (Total, Max);
    end Clamp_Eighths;
 
    function Full_Cells (Total_Eighths : Natural) return Natural is
@@ -30,11 +28,7 @@ package body Tui.Gauge_Math is
 
    function Clamp_Cells (Count, Width : Natural) return Natural is
    begin
-      if Count < Width then
-         return Count;
-      else
-         return Width;
-      end if;
+      return Tui.Math.Clamp_Natural (Count, Width);
    end Clamp_Cells;
 
    procedure Center_Label

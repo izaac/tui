@@ -35,8 +35,6 @@ package body Tui.Testing is
      (Index_Type   => Positive,
       Element_Type => Unbounded_String);
 
-   function Blank_Cell return Tui.Buffer.Cell;
-
    function Img (N : Natural) return String;
 
    function Hex_Byte (N : Natural) return String;
@@ -67,11 +65,6 @@ package body Tui.Testing is
       Expected : String;
       Actual   : String);
 
-   function Blank_Cell return Tui.Buffer.Cell is
-     ((Symbol => Tui.Buffer.Symbol_Strings.To_Bounded_String (" "),
-       Style  => Tui.Style.Default_Style,
-       Skip   => False));
-
    function Render
      (Area : Tui.Geometry.Rect;
       Draw : access procedure (F : in out Tui.Terminal.Frame))
@@ -79,7 +72,7 @@ package body Tui.Testing is
    is
       Local : aliased Tui.Buffer.Buffer := Tui.Buffer.Create (Area);
    begin
-      Tui.Buffer.Fill (Local, Blank_Cell);
+      Tui.Buffer.Fill (Local, Tui.Buffer.Blank_Cell);
       declare
          F : Tui.Terminal.Frame (B => Local'Access);
       begin
@@ -103,15 +96,9 @@ package body Tui.Testing is
                declare
                   Cell : constant Tui.Buffer.Cell :=
                     Tui.Buffer.Get (B, Col, Row);
-                  Sym : constant String :=
-                    Tui.Buffer.Symbol_Strings.To_String (Cell.Symbol);
                begin
                   if not Cell.Skip then
-                     if Sym'Length = 0 then
-                        Append (Line, ' ');
-                     else
-                        Append (Line, Sym);
-                     end if;
+                     Append (Line, Tui.Buffer.Display_Symbol (Cell));
                   end if;
                end;
             end loop;

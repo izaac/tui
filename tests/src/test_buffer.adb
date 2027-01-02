@@ -121,6 +121,9 @@ package body Test_Buffer is
       Register_Routine
         (T, Test_Resize_Wide_Diff'Access,
          "Diff after Resize has no orphan Skip cells");
+      Register_Routine
+        (T, Test_Create_Empty_Invariant'Access,
+         "Create and Resize initialize empty-symbol default cells");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -831,4 +834,33 @@ package body Test_Buffer is
               and then D (3).X = 3 and then Sym (D (3).Value) = "b",
               "preserved cells after Resize emitted normally");
    end Test_Resize_Wide_Diff;
+   procedure Test_Create_Empty_Invariant
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Tui.Geometry.Rect :=
+        (X => 1, Y => 2, Width => 3, Height => 2);
+      B : Buffer := Create (Area);
+      procedure Check_All_Default (R : Tui.Geometry.Rect) is
+         C : Cell;
+      begin
+         for Y in R.Y .. Tui.Geometry.Bottom (R) - 1 loop
+            for X in R.X .. Tui.Geometry.Right (R) - 1 loop
+               C := Get (B, X, Y);
+               Assert (Sym (C) = "" and then not C.Skip
+                       and then C.Style = Tui.Style.Default_Style,
+                       "cell is empty-symbol default after create/resize");
+               Assert (Display_Symbol (C) = " ",
+                       "empty symbol displays as a single space");
+            end loop;
+         end loop;
+      end Check_All_Default;
+   begin
+      Assert (Is_Blank (Blank_Cell), "Blank_Cell returns blank cell");
+      Assert (Display_Symbol (Blank_Cell) = " ",
+              "Blank_Cell displays as space");
+      Check_All_Default (Area);
+      Resize (B, (X => 0, Y => 0, Width => 5, Height => 3));
+      Check_All_Default ((X => 0, Y => 0, Width => 5, Height => 3));
+   end Test_Create_Empty_Invariant;
 end Test_Buffer;

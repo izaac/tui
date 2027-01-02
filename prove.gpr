@@ -8,7 +8,10 @@ project Prove is
    for Create_Missing_Dirs use "True";
    for Languages use ("Ada");
    for Source_Files use
-     ("tui.ads", "tui-geometry.ads", "tui-style.ads", "tui-style.adb",
+     ("tui.ads", "tui-geometry.ads", "tui-geometry.adb",
+      "tui-math.ads", "tui-math.adb",
+      "tui-marker_math.ads", "tui-marker_math.adb",
+      "tui-style.ads", "tui-style.adb",
       "tui-layout.ads", "tui-layout.adb",
       "tui-unicode.ads", "tui-unicode.adb",
       "tui-scrollbar_math.ads", "tui-scrollbar_math.adb",

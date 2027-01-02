@@ -19,4 +19,10 @@ package Test_Math is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sparkline_Math
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Saturating_Math
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Marker_Consistency
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Widget_Support
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Math;

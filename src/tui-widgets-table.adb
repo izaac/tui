@@ -1,3 +1,5 @@
+with Tui.Math;
+with Tui.Widgets.Render_Support;
 with Tui.Widgets.State;
 
 package body Tui.Widgets.Table is
@@ -12,54 +14,21 @@ package body Tui.Widgets.Table is
      (Index_Type   => Positive,
       Element_Type => Tui.Geometry.Rect);
 
-   function Add_Sat (A, B : Natural) return Natural is
-     (if B > Natural'Last - A then Natural'Last else A + B);
+   function Add_Sat (A, B : Natural) return Natural
+     renames Tui.Math.Add_Sat;
 
-   function Sub_Sat (A, B : Natural) return Natural is
-     (if B >= A then 0 else A - B);
+   function Sub_Sat (A, B : Natural) return Natural
+     renames Tui.Math.Sub_Sat;
 
-   function Mul_Sat (A, B : Natural) return Natural is
-     (if A = 0 or else B = 0 then 0
-      elsif A > Natural'Last / B then Natural'Last
-      else A * B);
+   function Mul_Sat (A, B : Natural) return Natural
+     renames Tui.Math.Mul_Sat;
 
    function Empty_Rect return Tui.Geometry.Rect is
      ((X => 0, Y => 0, Width => 0, Height => 0));
 
    function Intersect
-     (A, B : Tui.Geometry.Rect) return Tui.Geometry.Rect;
-
-   function Intersect
      (A, B : Tui.Geometry.Rect) return Tui.Geometry.Rect
-   is
-   begin
-      if Tui.Geometry.Is_Empty (A)
-        or else Tui.Geometry.Is_Empty (B)
-      then
-         return Empty_Rect;
-      end if;
-      declare
-         X1 : constant Tui.Geometry.Coordinate :=
-           (if A.X > B.X then A.X else B.X);
-         Y1 : constant Tui.Geometry.Coordinate :=
-           (if A.Y > B.Y then A.Y else B.Y);
-         R1 : constant Tui.Geometry.Coordinate :=
-           (if A.X + A.Width < B.X + B.Width
-            then A.X + A.Width else B.X + B.Width);
-         B1 : constant Tui.Geometry.Coordinate :=
-           (if A.Y + A.Height < B.Y + B.Height
-            then A.Y + A.Height else B.Y + B.Height);
-      begin
-         if R1 <= X1 or else B1 <= Y1 then
-            return Empty_Rect;
-         end if;
-         return
-           (X      => X1,
-            Y      => Y1,
-            Width  => R1 - X1,
-            Height => B1 - Y1);
-      end;
-   end Intersect;
+     renames Tui.Geometry.Intersect;
 
    function Height_With_Margin (R : Row) return Natural is
      (Add_Sat (Add_Sat (Natural (R.Height), R.Top_Margin),
@@ -616,16 +585,10 @@ package body Tui.Widgets.Table is
                     Tui.Style.Patch (Under_Text, L.Style);
                   if Line_W <= W then
                      declare
-                        Indent : Natural := 0;
+                        Indent : constant Natural :=
+                          Tui.Widgets.Render_Support.Align_Offset
+                            (Align, W, Line_W);
                      begin
-                        case Align is
-                           when Tui.Text.Left =>
-                              Indent := 0;
-                           when Tui.Text.Center =>
-                              Indent := (W - Line_W) / 2;
-                           when Tui.Text.Right =>
-                              Indent := W - Line_W;
-                        end case;
                         Tui.Buffer.Set_Line_Clipped
                           (B,
                            A.X + Tui.Geometry.Coordinate (Indent),
@@ -636,16 +599,10 @@ package body Tui.Widgets.Table is
                      end;
                   else
                      declare
-                        Skip_W : Natural := 0;
+                        Skip_W : constant Natural :=
+                          Tui.Widgets.Render_Support.Align_Skip
+                            (Align, W, Line_W);
                      begin
-                        case Align is
-                           when Tui.Text.Left =>
-                              Skip_W := 0;
-                           when Tui.Text.Center =>
-                              Skip_W := (Line_W - W) / 2;
-                           when Tui.Text.Right =>
-                              Skip_W := Line_W - W;
-                        end case;
                         Tui.Buffer.Set_Line_Clipped
                           (B,
                            A.X,

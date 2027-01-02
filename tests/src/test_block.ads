@@ -27,6 +27,8 @@ package Test_Block is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Title_Clipping
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Title_Overflow_Alignment
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Titles_Per_Side
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Titles_Styled_UTF8

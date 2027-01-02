@@ -105,7 +105,8 @@ package Tui.Text is
    --  @return Maximum line width in T.
    function Width (T : Text) return Natural;
 
-   --  Alias of Width for a span.
+   --  Alias of Width for a span. Retained public compatibility helper
+   --  (covered by Test_Text in addition to Widget use).
    --  @param S Span to measure.
    --  @return Display width of S.
    function Display_Width (S : Span) return Natural;

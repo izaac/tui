@@ -25,6 +25,15 @@ package body Tui.Buffer is
    function Blank_Cell return Cell is
      (Blank_Cell (Tui.Style.Default_Style));
 
+   function Display_Symbol (C : Cell) return String is
+      Sym : constant String := Symbol_Strings.To_String (C.Symbol);
+   begin
+      if Sym'Length = 0 then
+         return " ";
+      end if;
+      return Sym;
+   end Display_Symbol;
+
    overriding procedure Initialize (B : in out Buffer) is
    begin
       B.Region := (others => 0);
@@ -282,32 +291,32 @@ package body Tui.Buffer is
       Area  : Tui.Geometry.Rect;
       Style : Tui.Style.Style)
    is
+      Overlap : constant Tui.Geometry.Rect :=
+        Tui.Geometry.Intersect (B.Region, Area);
       C : Cell;
    begin
-      if B.Cells = null or else Tui.Geometry.Is_Empty (Area) then
+      if B.Cells = null or else Tui.Geometry.Is_Empty (Overlap) then
          return;
       end if;
-      for Y in B.Region.Y .. Tui.Geometry.Bottom (B.Region) - 1 loop
-         for X in B.Region.X .. Tui.Geometry.Right (B.Region) - 1 loop
-            if Tui.Geometry.Contains (Area, X, Y) then
-               C := B.Cells (IX (B, X), IY (B, Y));
-               C.Style := Tui.Style.Patch (C.Style, Style);
-               B.Cells (IX (B, X), IY (B, Y)) := C;
-            end if;
+      for Y in Overlap.Y .. Tui.Geometry.Bottom (Overlap) - 1 loop
+         for X in Overlap.X .. Tui.Geometry.Right (Overlap) - 1 loop
+            C := B.Cells (IX (B, X), IY (B, Y));
+            C.Style := Tui.Style.Patch (C.Style, Style);
+            B.Cells (IX (B, X), IY (B, Y)) := C;
          end loop;
       end loop;
    end Set_Style;
 
    procedure Clear_Area (B : in out Buffer; Area : Tui.Geometry.Rect) is
+      Overlap : constant Tui.Geometry.Rect :=
+        Tui.Geometry.Intersect (B.Region, Area);
    begin
-      if B.Cells = null or else Tui.Geometry.Is_Empty (Area) then
+      if B.Cells = null or else Tui.Geometry.Is_Empty (Overlap) then
          return;
       end if;
-      for Y in B.Region.Y .. Tui.Geometry.Bottom (B.Region) - 1 loop
-         for X in B.Region.X .. Tui.Geometry.Right (B.Region) - 1 loop
-            if Tui.Geometry.Contains (Area, X, Y) then
-               B.Cells (IX (B, X), IY (B, Y)) := Blank_Cell;
-            end if;
+      for Y in Overlap.Y .. Tui.Geometry.Bottom (Overlap) - 1 loop
+         for X in Overlap.X .. Tui.Geometry.Right (Overlap) - 1 loop
+            B.Cells (IX (B, X), IY (B, Y)) := Blank_Cell;
          end loop;
       end loop;
    end Clear_Area;

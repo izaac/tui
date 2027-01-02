@@ -145,6 +145,9 @@ package body Test_Block is
         (T, Test_Title_Clipping'Access,
          "Block titles clip to the border span");
       Register_Routine
+        (T, Test_Title_Overflow_Alignment'Access,
+         "Oversized Block titles clip to the aligned fragment");
+      Register_Routine
         (T, Test_Titles_Per_Side'Access,
          "Block titles align independently per side");
       Register_Routine
@@ -568,6 +571,7 @@ package body Test_Block is
               Title_Align => Tui.Text.Right);
       Buf : Tui.Buffer.Buffer := Tui.Buffer.Create (Area);
       Expected : constant String := "ABCDEF";
+      Right_Expected : constant String := "EFGHIJ";
    begin
       Tui.Widgets.Draw (Left_Blk, Area, Buf);
       for I in 0 .. 5 loop
@@ -585,9 +589,11 @@ package body Test_Block is
       Buf := Tui.Buffer.Create (Area);
       Tui.Widgets.Draw (Right_Blk, Area, Buf);
       for I in 0 .. 5 loop
-         Assert (Sym (Tui.Buffer.Get (Buf, Tui.Geometry.Coordinate (1 + I), 0))
-                 = String'(1 => Expected (Expected'First + I)),
-                 "oversized right title clips from span start");
+         Assert
+           (Sym (Tui.Buffer.Get
+                   (Buf, Tui.Geometry.Coordinate (1 + I), 0))
+            = String'(1 => Right_Expected (Right_Expected'First + I)),
+            "oversized right title clips to trailing fragment");
       end loop;
       Assert (Sym (Tui.Buffer.Get (Buf, 7, 0))
               = Tui.Symbols.Img (P.Top_Right),
@@ -981,5 +987,72 @@ package body Test_Block is
       Check_Snapshot_Pair
         ("block_titles_styled", Area, Draw_Titles_Card'Access, T);
    end Test_Snapshot_Variants;
+
+   procedure Test_Title_Overflow_Alignment
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Tui.Geometry.Rect :=
+        (X => 0, Y => 0, Width => 8, Height => 3);
+      P : constant Tui.Symbols.Border_Set := Tui.Symbols.Border_Plain;
+      Left_Blk : constant Block :=
+        Make (Kind => Plain,
+              Top_Title => "ABCDEFGHIJ",
+              Bottom_Title => "abcdefghij",
+              Title_Align => Tui.Text.Left);
+      Center_Blk : constant Block :=
+        Make (Kind => Plain,
+              Top_Title => "ABCDEFGHIJ",
+              Bottom_Title => "abcdefghij",
+              Title_Align => Tui.Text.Center);
+      Right_Blk : constant Block :=
+        Make (Kind => Plain,
+              Top_Title => "ABCDEFGHIJ",
+              Bottom_Title => "abcdefghij",
+              Title_Align => Tui.Text.Right);
+      Buf : Tui.Buffer.Buffer := Tui.Buffer.Create (Area);
+
+      procedure Check_Row
+        (Row      : Natural;
+         Expected : String;
+         Message  : String)
+      is
+      begin
+         for I in 0 .. 5 loop
+            Assert
+              (Sym (Tui.Buffer.Get
+                      (Buf, Tui.Geometry.Coordinate (I + 1),
+                       Tui.Geometry.Coordinate (Row)))
+               = String'(1 => Expected (Expected'First + I)),
+               Message);
+         end loop;
+      end Check_Row;
+
+      procedure Check_Corners (Message : String) is
+      begin
+         Assert (Sym (Tui.Buffer.Get (Buf, 0, 0))
+                 = Tui.Symbols.Img (P.Top_Left)
+                 and then Sym (Tui.Buffer.Get (Buf, 7, 0))
+                   = Tui.Symbols.Img (P.Top_Right),
+                 Message);
+      end Check_Corners;
+   begin
+      Tui.Widgets.Draw (Left_Blk, Area, Buf);
+      Check_Row (0, "ABCDEF", "left oversized top keeps leading fragment");
+      Check_Row (2, "abcdef", "left oversized bottom keeps leading fragment");
+      Check_Corners ("left oversized title keeps corners");
+
+      Buf := Tui.Buffer.Create (Area);
+      Tui.Widgets.Draw (Center_Blk, Area, Buf);
+      Check_Row (0, "CDEFGH", "center oversized top skips leading cells");
+      Check_Row (2, "cdefgh", "center oversized bottom skips leading cells");
+      Check_Corners ("center oversized title keeps corners");
+
+      Buf := Tui.Buffer.Create (Area);
+      Tui.Widgets.Draw (Right_Blk, Area, Buf);
+      Check_Row (0, "EFGHIJ", "right oversized top keeps trailing fragment");
+      Check_Row (2, "efghij", "right oversized bottom keeps trailing fragment");
+      Check_Corners ("right oversized title keeps corners");
+   end Test_Title_Overflow_Alignment;
 
 end Test_Block;

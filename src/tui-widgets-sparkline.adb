@@ -1,34 +1,11 @@
 with Tui.Sparkline_Math;
+with Tui.Widgets.Render_Support;
 
 package body Tui.Widgets.Sparkline is
 
    use Ada.Strings.Unbounded;
    use type Tui.Geometry.Coordinate;
 
-   procedure Put_Glyph
-     (B     : in out Tui.Buffer.Buffer;
-      X, Y  : Tui.Geometry.Coordinate;
-      Glyph : String;
-      Style : Tui.Style.Style);
-
-   procedure Put_Glyph
-     (B     : in out Tui.Buffer.Buffer;
-      X, Y  : Tui.Geometry.Coordinate;
-      Glyph : String;
-      Style : Tui.Style.Style)
-   is
-   begin
-      if Glyph'Length in 1 .. 32
-        and then Tui.Geometry.Contains (Tui.Buffer.Area (B), X, Y)
-      then
-         Tui.Buffer.Set
-           (B, X, Y,
-            (Symbol => Tui.Buffer.Symbol_Strings.To_Bounded_String
-               (Glyph),
-             Style  => Style,
-             Skip   => False));
-      end if;
-   end Put_Glyph;
 
    function Make
      (Values       : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
@@ -219,7 +196,7 @@ package body Tui.Widgets.Sparkline is
                  Content.X + Tui.Geometry.Coordinate (Rel);
             begin
                if not V.Present then
-                  Put_Glyph
+                  Tui.Widgets.Render_Support.Draw_Glyph
                     (B, X, Row_Y, To_String (Self.Absent_Glyph),
                      Absent_St);
                else
@@ -230,7 +207,8 @@ package body Tui.Widgets.Sparkline is
                      Sym : constant String :=
                        Tui.Symbols.Img (Self.Bar_Set (Level));
                   begin
-                     Put_Glyph (B, X, Row_Y, Sym, Base);
+                     Tui.Widgets.Render_Support.Draw_Glyph
+                       (B, X, Row_Y, Sym, Base);
                   end;
                end if;
             end;

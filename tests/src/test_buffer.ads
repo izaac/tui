@@ -57,4 +57,6 @@ package Test_Buffer is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Resize_Wide_Diff
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Empty_Invariant
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Buffer;

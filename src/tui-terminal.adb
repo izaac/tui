@@ -1,15 +1,8 @@
-with Tui.Style;
-
 package body Tui.Terminal is
 
    use type Tui.Backends.Backend_Access;
    use type Tui.Geometry.Coordinate;
    use type Tui.Geometry.Rect;
-
-   function Blank_Cell return Tui.Buffer.Cell is
-     ((Symbol => Tui.Buffer.Symbol_Strings.To_Bounded_String (" "),
-       Style  => Tui.Style.Default_Style,
-       Skip   => False));
 
    procedure Clamp
      (R   : Tui.Geometry.Rect;
@@ -104,8 +97,8 @@ package body Tui.Terminal is
             B.Size (R);
             Result.Current := Tui.Buffer.Create (R);
             Result.Previous := Tui.Buffer.Create (R);
-            Tui.Buffer.Fill (Result.Current, Blank_Cell);
-            Tui.Buffer.Fill (Result.Previous, Blank_Cell);
+            Tui.Buffer.Fill (Result.Current, Tui.Buffer.Blank_Cell);
+            Tui.Buffer.Fill (Result.Previous, Tui.Buffer.Blank_Cell);
 
             B.Enter_Alternate_Screen;
             B.Hide_Cursor;
@@ -130,8 +123,8 @@ package body Tui.Terminal is
       end if;
       Tui.Buffer.Resize (T.Current, R);
       Tui.Buffer.Resize (T.Previous, R);
-      Tui.Buffer.Fill (T.Current, Blank_Cell);
-      Tui.Buffer.Fill (T.Previous, Blank_Cell);
+      Tui.Buffer.Fill (T.Current, Tui.Buffer.Blank_Cell);
+      Tui.Buffer.Fill (T.Previous, Tui.Buffer.Blank_Cell);
       T.Backend.Clear;
       T.Cursor_X := 0;
       T.Cursor_Y := 0;
@@ -144,8 +137,8 @@ package body Tui.Terminal is
          return;
       end if;
       T.Backend.Clear;
-      Tui.Buffer.Fill (T.Current, Blank_Cell);
-      Tui.Buffer.Fill (T.Previous, Blank_Cell);
+      Tui.Buffer.Fill (T.Current, Tui.Buffer.Blank_Cell);
+      Tui.Buffer.Fill (T.Previous, Tui.Buffer.Blank_Cell);
       T.Cursor_X := 0;
       T.Cursor_Y := 0;
       T.Cursor_Set := False;
@@ -197,7 +190,7 @@ package body Tui.Terminal is
       F.Cursor :=
         (X => T.Cursor_X, Y => T.Cursor_Y, Set => T.Cursor_Set);
       Area := Tui.Buffer.Area (T.Current);
-      Tui.Buffer.Fill (T.Current, Blank_Cell);
+      Tui.Buffer.Fill (T.Current, Tui.Buffer.Blank_Cell);
       if not Tui.Geometry.Is_Empty (Area) then
          Render (F);
       end if;

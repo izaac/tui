@@ -182,18 +182,11 @@ package body Tui.Backends.ANSI is
       Out_Buf : Unbounded_String := Null_Unbounded_String;
    begin
       for C of Changes loop
-         declare
-            Sym : constant String :=
-              Tui.Buffer.Symbol_Strings.To_String (C.Value.Symbol);
          begin
             Append (Out_Buf, Move_To (C.X, C.Y));
             Append (Out_Buf, ESC & "[0m");
             Append (Out_Buf, Style_To_SGR (C.Value.Style));
-            if Sym'Length = 0 then
-               Append (Out_Buf, ' ');
-            else
-               Append (Out_Buf, Sym);
-            end if;
+            Append (Out_Buf, Tui.Buffer.Display_Symbol (C.Value));
          end;
       end loop;
       if Length (Out_Buf) > 0 then

@@ -1,5 +1,5 @@
 with Tui.Scrollbar_Math;
-with Tui.Text;
+with Tui.Widgets.Render_Support;
 with Tui.Widgets.State;
 
 package body Tui.Widgets.Scrollbar is
@@ -310,14 +310,13 @@ package body Tui.Widgets.Scrollbar is
                   X := Base_X + Tui.Geometry.Coordinate (Pos);
                   Y := Base_Y;
                end if;
-               if Tui.Geometry.Contains (Tui.Buffer.Area (B), X, Y) then
-                  Tui.Buffer.Set_Line_Clipped
-                    (B, X, Y,
-                     Tui.Text.To_Line (To_String (Sym), Style => St),
-                     Clip => (X => X, Y => Y, Width => 1,
-                              Height => 1),
-                     Max_Width => 1);
-               end if;
+               Tui.Widgets.Render_Support.Draw_Glyph
+                 (B,
+                  Clip  => (X => X, Y => Y, Width => 1, Height => 1),
+                  X     => X,
+                  Y     => Y,
+                  Glyph => To_String (Sym),
+                  Style => St);
             end if;
             Pos := Pos + 1;
          end Emit;

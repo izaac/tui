@@ -1,15 +1,25 @@
 with AUnit.Assertions;
+with Tui.Buffer;
+with Tui.Canvas;
 with Tui.Canvas_Math;
 with Tui.Chart_Math;
 with Tui.Gauge_Math;
 with Tui.Geometry;
+with Tui.Marker_Math;
+with Tui.Math;
 with Tui.Scrollbar_Math;
 with Tui.Sparkline_Math;
+with Tui.Style;
+with Tui.Text;
+with Tui.Widgets.Chart;
+with Tui.Widgets.Render_Support;
 
 package body Test_Math is
 
    use AUnit.Assertions;
+   use type Tui.Canvas.Marker;
    use type Tui.Geometry.Coordinate;
+   use type Tui.Widgets.Chart.Marker;
 
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
@@ -29,6 +39,15 @@ package body Test_Math is
       Register_Routine
         (T, Test_Sparkline_Math'Access,
          "Sparkline math scaling, visibility and direction indices");
+      Register_Routine
+        (T, Test_Saturating_Math'Access,
+         "Shared saturating and clamping math boundaries");
+      Register_Routine
+        (T, Test_Marker_Consistency'Access,
+         "Shared marker table mapping consistency across all markers");
+      Register_Routine
+        (T, Test_Widget_Support'Access,
+         "Widget render support formatting, alignment and glyphs");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -363,5 +382,209 @@ package body Test_Math is
               Natural'Last - 1,
               "max width left last");
    end Test_Sparkline_Math;
+
+   procedure Test_Saturating_Math
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      package M renames Tui.Math;
+   begin
+      Assert (M.Add_Sat (0, 0) = 0, "add zero");
+      Assert (M.Add_Sat (1, 2) = 3, "add small");
+      Assert (M.Add_Sat (Natural'Last, 0) = Natural'Last, "add max zero");
+      Assert (M.Add_Sat (Natural'Last, 1) = Natural'Last,
+              "add max one saturates");
+      Assert (M.Add_Sat (Natural'Last - 1, 2) = Natural'Last,
+              "add crosses max saturates");
+      Assert (M.Add_Sat (Natural'Last, Natural'Last) = Natural'Last,
+              "add max max saturates");
+
+      Assert (M.Sub_Sat (5, 2) = 3, "sub small");
+      Assert (M.Sub_Sat (2, 2) = 0, "sub equal");
+      Assert (M.Sub_Sat (2, 5) = 0, "sub underflow clamps zero");
+      Assert (M.Sub_Sat (Natural'Last, 1) = Natural'Last - 1,
+              "sub max one");
+      Assert (M.Sub_Sat (0, Natural'Last) = 0, "sub zero max");
+
+      Assert (M.Mul_Sat (0, Natural'Last) = 0, "mul zero");
+      Assert (M.Mul_Sat (Natural'Last, 0) = 0, "mul max zero");
+      Assert (M.Mul_Sat (3, 4) = 12, "mul small");
+      Assert (M.Mul_Sat (Natural'Last, 1) = Natural'Last,
+              "mul identity max");
+      Assert (M.Mul_Sat (Natural'Last, 2) = Natural'Last,
+              "mul overflow saturates");
+      Assert (M.Mul_Sat (3, Natural'Last) = Natural'Last,
+              "mul reverse overflow saturates");
+
+      Assert (M.Clamp_Natural (5, 10) = 5, "natural clamp below");
+      Assert (M.Clamp_Natural (10, 10) = 10, "natural clamp equal");
+      Assert (M.Clamp_Natural (11, 10) = 10, "natural clamp above");
+      Assert (M.Clamp_Natural (Natural'Last, 0) = 0,
+              "natural clamp zero max");
+
+      Assert (M.Clamp_Nonneg (-5, 10) = 0, "nonneg clamp negative");
+      Assert (M.Clamp_Nonneg (0, 10) = 0, "nonneg clamp zero");
+      Assert (M.Clamp_Nonneg (5, 10) = 5, "nonneg clamp inside");
+      Assert (M.Clamp_Nonneg (10, 10) = 10, "nonneg clamp equal");
+      Assert (M.Clamp_Nonneg (11, 10) = 10, "nonneg clamp above");
+      Assert (M.Clamp_Nonneg (0, 0) = 0, "nonneg clamp zero max");
+      Assert (M.Clamp_Nonneg (Long_Long_Integer'Last,
+                              Long_Long_Integer'Last)
+              = Long_Long_Integer'Last,
+              "nonneg clamp max inputs");
+
+      Assert (M.Clamp_Coordinate (-7) = 0, "coordinate negative clamp");
+      Assert (M.Clamp_Coordinate
+                (Long_Long_Integer (Tui.Geometry.Coordinate'Last) + 1)
+              = Tui.Geometry.Coordinate'Last,
+              "coordinate high clamp");
+   end Test_Saturating_Math;
+
+   procedure Test_Marker_Consistency
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      package MM renames Tui.Marker_Math;
+
+      function Expected_X (C : Tui.Canvas.Marker) return Positive is
+        (if C = Tui.Canvas.Braille or else C = Tui.Canvas.Quadrant
+         then 2 else 1);
+
+      function Expected_Y (C : Tui.Canvas.Marker) return Positive is
+      begin
+         case C is
+            when Tui.Canvas.Braille =>
+               return 4;
+            when Tui.Canvas.Quadrant | Tui.Canvas.HalfBlock =>
+               return 2;
+            when others =>
+               return 1;
+         end case;
+      end Expected_Y;
+
+      function Shared_For (C : Tui.Widgets.Chart.Marker)
+        return MM.Marker
+      is
+      begin
+         case C is
+            when Tui.Widgets.Chart.Braille =>
+               return MM.Braille;
+            when Tui.Widgets.Chart.Dot =>
+               return MM.Dot;
+            when Tui.Widgets.Chart.Block =>
+               return MM.Block;
+            when Tui.Widgets.Chart.Bar =>
+               return MM.Bar;
+            when Tui.Widgets.Chart.HalfBlock =>
+               return MM.HalfBlock;
+            when Tui.Widgets.Chart.Quadrant =>
+               return MM.Quadrant;
+         end case;
+      end Shared_For;
+   begin
+      for C in Tui.Canvas.Marker loop
+         declare
+            Shared : constant MM.Marker :=
+              MM.From_Position (Tui.Canvas.Marker'Pos (C));
+            EX : constant Positive := Expected_X (C);
+            EY : constant Positive := Expected_Y (C);
+         begin
+            Assert (Tui.Canvas.Resolution_X (C) = EX
+                    and then Tui.Canvas.Resolution_Y (C) = EY,
+                    "canvas marker resolution");
+            Assert (MM.Resolution_X (Shared) = EX
+                    and then MM.Resolution_Y (Shared) = EY,
+                    "shared table agrees with canvas marker");
+            Assert (Tui.Canvas_Math.Resolution_X (Shared) = EX
+                    and then Tui.Canvas_Math.Resolution_Y (Shared) = EY,
+                    "canvas math agrees with shared table");
+            Assert (Tui.Chart_Math.Res_X (Shared) = EX
+                    and then Tui.Chart_Math.Res_Y (Shared) = EY,
+                    "chart math agrees with shared table");
+            Assert (MM.Max_Cols (Shared) = 4096 / EX
+                    and then MM.Max_Rows (Shared) = 4096 / EY,
+                    "shared limits agree with resolutions");
+         end;
+      end loop;
+      for C in Tui.Widgets.Chart.Marker loop
+         declare
+            Shared : constant MM.Marker := Shared_For (C);
+            EX : constant Positive :=
+              (if C = Tui.Widgets.Chart.Braille
+                   or else C = Tui.Widgets.Chart.Quadrant
+               then 2 else 1);
+            EY : constant Positive :=
+              (if C = Tui.Widgets.Chart.Braille then 4
+               elsif C = Tui.Widgets.Chart.Quadrant
+                 or else C = Tui.Widgets.Chart.HalfBlock
+               then 2 else 1);
+         begin
+            Assert (MM.Resolution_X (Shared) = EX
+                    and then MM.Resolution_Y (Shared) = EY,
+                    "chart marker maps to shared table resolution");
+            Assert (Tui.Chart_Math.Res_X (Shared) = EX
+                    and then Tui.Chart_Math.Res_Y (Shared) = EY,
+                    "chart math agrees for chart marker");
+         end;
+      end loop;
+   end Test_Marker_Consistency;
+
+   procedure Test_Widget_Support
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      package R renames Tui.Widgets.Render_Support;
+   begin
+      Assert (R.Clamp_Ratio (0.5) = 0.5, "ratio inside");
+      Assert (R.Clamp_Ratio (-0.25) = 0.0, "ratio below clamps");
+      Assert (R.Clamp_Ratio (1.25) = 1.0, "ratio above clamps");
+
+      Assert (R.Percent_Text (0.0) = "0%", "percent zero");
+      Assert (R.Percent_Text (0.424) = "42%", "percent rounded");
+      Assert (R.Percent_Text (1.0) = "100%", "percent full");
+      Assert (R.Percent_Text (0.0, Pad_Number_To => 3) = "  0%",
+              "percent padded zero");
+      Assert (R.Percent_Text (0.5, Pad_Number_To => 3) = " 50%",
+              "percent padded half");
+      Assert (R.Percent_Text (1.0, Pad_Number_To => 3) = "100%",
+              "percent padded full");
+
+      Assert (R.Align_Offset (Tui.Text.Left, 10, 4) = 0,
+              "left offset");
+      Assert (R.Align_Offset (Tui.Text.Center, 10, 4) = 3,
+              "center offset");
+      Assert (R.Align_Offset (Tui.Text.Right, 10, 4) = 6,
+              "right offset");
+      Assert (R.Align_Offset (Tui.Text.Center, 10, 12) = 0,
+              "overflow offset is zero");
+      Assert (R.Align_Offset (Tui.Text.Right, 10, 10) = 0,
+              "exact fit offset is zero");
+
+      Assert (R.Align_Skip (Tui.Text.Left, 4, 10) = 0,
+              "left skip");
+      Assert (R.Align_Skip (Tui.Text.Center, 4, 10) = 3,
+              "center skip");
+      Assert (R.Align_Skip (Tui.Text.Right, 4, 10) = 6,
+              "right skip");
+      Assert (R.Align_Skip (Tui.Text.Center, 10, 4) = 0,
+              "fit skip is zero");
+
+      declare
+         Init : constant Tui.Geometry.Rect :=
+           (X => 0, Y => 0, Width => 2, Height => 1);
+         B : Tui.Buffer.Buffer := Tui.Buffer.Create (Init);
+         Area : constant Tui.Geometry.Rect := Init;
+      begin
+         R.Draw_Glyph (B, 0, 0, "X", Tui.Style.Default_Style);
+         Assert (Tui.Buffer.Symbol_Strings.To_String
+                   (Tui.Buffer.Get (B, 0, 0).Symbol) = "X",
+                 "draw glyph writes cell");
+         R.Draw_Glyph (B, Area, 1, 0, "Y",
+                       Tui.Style.Default_Style);
+         Assert (Tui.Buffer.Symbol_Strings.To_String
+                   (Tui.Buffer.Get (B, 1, 0).Symbol) = "Y",
+                 "clipped draw glyph writes cell");
+      end;
+   end Test_Widget_Support;
 
 end Test_Math;

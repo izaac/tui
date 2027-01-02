@@ -716,6 +716,9 @@ package Tui.Symbols is
         [Character'Val (16#E2#), Character'Val (16#95#),
          Character'Val (16#8B#)], Len => 3));
 
+   --  Dashed line sets below (including heavy/triple/quadruple variants)
+   --  are reserved public ratatui-parity surface even when widgets do not
+   --  reference them; Test_Symbols covers every value.
    --  Light double-dashed line set: normal corners and junctions with
    --  ╌ horizontal and ╎ vertical segments.
    Line_Light_Double_Dashed : constant Line_Set :=
@@ -1059,7 +1062,9 @@ package Tui.Symbols is
       Empty => (Text => "   ", Len => 1));
 
    --  Named block glyphs from full to one-eighth left block, matching
-   --  ratatui symbols::block constants.
+   --  ratatui symbols::block constants. All named block constants,
+   --  including those not referenced by widgets, are reserved public
+   --  parity surface and covered by Test_Symbols.
    Block_Full : constant Glyph := (Text =>
       [Character'Val (16#E2#), Character'Val (16#96#),
        Character'Val (16#88#)], Len => 3);

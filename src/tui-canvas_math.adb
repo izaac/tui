@@ -4,23 +4,12 @@ package body Tui.Canvas_Math is
 
    function Resolution_X (M : Marker_Kind) return Positive is
    begin
-      if M = Braille or else M = Quadrant then
-         return 2;
-      else
-         return 1;
-      end if;
+      return Tui.Marker_Math.Resolution_X (M);
    end Resolution_X;
 
    function Resolution_Y (M : Marker_Kind) return Positive is
    begin
-      case M is
-         when Braille =>
-            return 4;
-         when Quadrant | HalfBlock =>
-            return 2;
-         when others =>
-            return 1;
-      end case;
+      return Tui.Marker_Math.Resolution_Y (M);
    end Resolution_Y;
 
    function Max_Grid_X (Cols : Natural; M : Marker_Kind) return Integer is

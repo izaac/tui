@@ -1,3 +1,4 @@
+with Tui.Math;
 package body Tui.Widgets.State is
 
    function Has_Selection (S : List_State) return Boolean is
@@ -188,11 +189,11 @@ package body Tui.Widgets.State is
       S.Offset := 0;
    end Clear_Cell_Selection;
 
-   function Add_Sat (A, B : Natural) return Natural is
-     (if B > Natural'Last - A then Natural'Last else A + B);
+   function Add_Sat (A, B : Natural) return Natural
+     renames Tui.Math.Add_Sat;
 
-   function Sub_Sat (A, B : Natural) return Natural is
-     (if B >= A then 0 else A - B);
+   function Sub_Sat (A, B : Natural) return Natural
+     renames Tui.Math.Sub_Sat;
 
    procedure Select_Next (S : in out Table_State) is
       Next : constant Natural :=

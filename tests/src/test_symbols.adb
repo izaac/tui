@@ -200,6 +200,25 @@ package body Test_Symbols is
               and then Img (Block_Half) = B3 (16#E2#, 16#96#, 16#8C#)
               and then Img (Block_One_Eighth) = B3 (16#E2#, 16#96#, 16#8F#),
               "named block glyphs match ratatui symbols::block");
+      Assert (Img (Block_Seven_Eighths) = B3 (16#E2#, 16#96#, 16#89#)
+              and then Img (Block_Three_Quarters)
+                = B3 (16#E2#, 16#96#, 16#8A#)
+              and then Img (Block_Five_Eighths)
+                = B3 (16#E2#, 16#96#, 16#8B#)
+              and then Img (Block_Three_Eighths)
+                = B3 (16#E2#, 16#96#, 16#8D#)
+              and then Img (Block_One_Quarter)
+                = B3 (16#E2#, 16#96#, 16#8E#),
+              "reserved block glyph constants keep ratatui codepoints");
+      Assert (Img (Line_Heavy_Double_Dashed.Horizontal)
+              = B3 (16#E2#, 16#95#, 16#8D#)
+              and then Img (Line_Light_Triple_Dashed.Horizontal)
+                = B3 (16#E2#, 16#94#, 16#84#)
+              and then Img (Line_Heavy_Triple_Dashed.Horizontal)
+                = B3 (16#E2#, 16#94#, 16#85#)
+              and then Img (Line_Light_Quadruple_Dashed.Horizontal)
+                = B3 (16#E2#, 16#94#, 16#88#),
+              "reserved dashed line sets keep ratatui codepoints");
    end Test_Border_Variants;
 
    procedure Test_Bars_And_Lines

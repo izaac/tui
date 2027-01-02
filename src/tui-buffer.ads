@@ -35,10 +35,24 @@ package Tui.Buffer is
    --  Owned cell grid with deep copy and frame diffing.
    type Buffer is new Ada.Finalization.Controlled with private;
 
-   --  Buffer of Area filled with blank single-space cells.
+   --  Buffer of Area with empty-symbol cells (Null_Bounded_String,
+   --  Default_Style, Skip False). Backends and Tui.Testing render an empty
+   --  Symbol as a single space; Blank_Cell is the explicit single-space
+   --  blank cell used when clearing completed frames.
    --  @param Area Buffer rectangle.
    --  @return New buffer.
    function Create (Area : Tui.Geometry.Rect) return Buffer;
+
+   --  Blank single-space cell with Default_Style and Skip False.
+   --  @return Blank cell with Symbol " ".
+   function Blank_Cell return Cell;
+
+   --  Display bytes for C: empty Symbol maps to a single space, otherwise
+   --  the stored glyph bytes. Centralizes the empty-symbol fallback used
+   --  by backends and Testing.
+   --  @param C Cell to inspect.
+   --  @return Display glyph bytes.
+   function Display_Symbol (C : Cell) return String;
 
    --  Current buffer rectangle.
    --  @param B Buffer to inspect.

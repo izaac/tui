@@ -35,12 +35,17 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   modifiers OR together. `With_Modifier` and `Remove_Modifier` add or clear a flag on a modifier set
   or a style; `Reset_Style` returns `Default_Style` (clears everything, distinct from an explicit
   Reset color). Rules documented and tested.
+- `TUI.Geometry`: Preelaborate, SPARK-proved `Coordinate`, `Rect`, `Margin`, `Right`, `Bottom`,
+  `Area`, `Is_Empty`, `Bounds_Fit`, `Contains`, `Intersect`, `Inner` and `Outer`. `Intersect`
+  returns a zero rect for disjoint, touching or empty inputs and is shared by `Buffer.Set_Style`,
+  `Buffer.Clear_Area`, `Block.Inner` padding reuse and Table clipping.
 - `TUI.Text`: `Span` (styled string, unbounded), `Line` (spans + alignment + style), `Text` (lines +
   alignment + style). User-facing strings are unbounded; only cells are bounded. Width uses
   `Tui.Unicode` display width for Spans, Lines (sum) and Text (max line); `Height` counts lines.
   `Patch_Style` and `Reset_Style` update the own style field of a Span, Line or Text, with style
   layering Text, Line, then Span at render time. `Push_Span` and `Push_Line` append, and
-  `Empty_Text` is the zero-line constant.
+  `Empty_Text` is the zero-line constant. `Display_Width` aliases of `Width` are retained public
+  compatibility helpers and covered by `Test_Text`.
 - `TUI.Unicode`: Preelaborate, SPARK-proved pure package: `UTF8_Length`, `Decode_At`,
   `Code_Point_Width`, `Display_Width` and `Glyph_Width`. Valid UTF-8 decodes by range rules;
   malformed leads, truncated sequences, overlongs and surrogates count one width per byte. Width 0
@@ -70,9 +75,14 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   guard). `Resize` copies overlapping cells by global coordinates and then normalizes wide edges: a
   wide base at the new rightmost column is cleared, an orphan Skip cell (including a leftmost
   continuation with no base) becomes a blank cell, any remaining wide base inside has a Skip
-  continuation, and new cells stay cleared. `Set_Style` patches an intersection area; `Clear_Area`
-  resets one. A richer Diff_Option (always-update, forced width) remains a documented later
-  extension. SPARK candidate.
+  continuation, and new cells stay cleared. `Create` and `Resize` leave new cells as the default
+  empty-symbol cell (`Symbol = Null_Bounded_String`, `Default_Style`, `Skip False`);
+  `Display_Symbol` maps an empty symbol to a single space for backends and Testing, and `Blank_Cell`
+  is the explicit single-space cell used for frame clears. `Set_Style` patches an intersection area
+  and `Clear_Area` resets one, both iterating only the proved `Tui.Geometry.Intersect` overlap. A
+  richer Diff_Option (always-update, forced width) remains a documented later extension. Buffer is
+  not SPARK-proved (Controlled heap ownership, `Bounded_String` cells and container diff); see
+  `docs/development.md` Proofs for the concrete blockers and proved helper split.
 - `TUI.Backends`: abstract tagged `Backend` interface: `Size`, `Draw`, `Flush`, `Clear`,
   `Clear_Region (Clear_Type)`, alternate-screen enter/leave, cursor hide/show, `Set_Cursor_Position`
   and `Get_Cursor_Position` (`Cursor_Position` record). `Clear_Type` mirrors ratatui `ClearType`:
@@ -89,12 +99,15 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   tcflag_t and c_cc[20]; winsize layouts differ too. Window_Size is a function of
   `Tui.Posix.Termios`, not a separate unit; its winsize record layout lives in the same per-OS
   spec+body. Raw mode sets flags explicitly (no reliance on cfmakeraw availability).
-- `TUI.Terminal`: tagged `Terminal`, `Ada.Finalization.Limited_Controlled`. Initialize enters raw
-  mode + alternate screen and hides the cursor; Finalize restores and MUST NOT propagate exceptions
-  (catch-all inside). Backend held via access-to- class-wide. Normal scope exit and exception
-  unwinding both restore the terminal; abnormal termination (kill -9) cannot be covered, document
-  that. `Create (B, Raw_Mode := True)` skips POSIX raw mode when `Raw_Mode` is False for headless
-  tests and in-memory backends, while still driving alternate screen and cursor through the backend.
+- `TUI.Terminal`: tagged `Terminal`, `Ada.Finalization.Limited_Controlled`. A default-initialized
+  record has no backend and `Finalize` tolerates that. The only constructor
+  `Create (B, Raw_Mode := True)` enters POSIX raw mode unless `Raw_Mode` is False (for headless
+  tests and in-memory backends), assigns the backend, creates both buffers from `Backend.Size`, then
+  enters the alternate screen and hides the cursor; `Initialize` is only the default field
+  initialization. `Finalize` restores raw mode, shows the cursor and leaves the alternate screen and
+  MUST NOT propagate exceptions (catch-all inside). Backend held via access-to- class-wide. Normal
+  scope exit and exception unwinding both restore the terminal; abnormal termination (kill -9)
+  cannot be covered, document that.
   `Draw (T : in out Terminal; Render : access procedure (F : in out Frame))` mirrors ratatui's
   `terminal.draw(|frame| ...)`. It calls `Resize` first: `Resize` queries `Backend.Size`, and when
   the area changed resizes both buffers, fills them blank, calls `Backend.Clear` and resets the
@@ -251,7 +264,11 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   Chart cells are clamped per marker resolution so dot coordinates stay inside Canvas.Dot_Size (0 ..
   4096): Braille 2048x1024 cells, Quadrant 2048x2048, HalfBlock 4096x2048, and Block/Bar/Dot
   4096x4096; larger graph areas plot in the clamped top-left canvas instead of raising
-  Constraint_Error. Chart clears its inner area with the base style, styles labels/titles with
+  Constraint_Error. Both `Tui.Canvas` and `Tui.Chart_Math` use the one shared `Tui.Marker_Math`
+  marker table; Chart maps its public `Marker` enum once before lookup. Chart reuses
+  `Tui.Canvas_Clip` for Liang-Barsky clip parameters, rounding and normalized grid mapping, and
+  `Tui.Canvas_Math.Line_State`/`Advance` for Bresenham stepping, with the redundant post-round grid
+  clamps removed. Chart clears its inner area with the base style, styles labels/titles with
   Axis.Style (plain strings rather than styled Lines), and hides a legend that does not fit. Under
   -gnatVa, IEEE NaN/Infinity would fail validity checks before filtering, so Ada validity checks are
   suppressed only in the tiny `Finite` comparison, the `Float` storage builders (`Make_Dataset`,
@@ -263,9 +280,20 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   Quadrant_Inside, Quadrant_Outside, One_Eighth_Wide/Tall, Proportional_Wide/Tall, Full, Empty),
   line sets (Normal, Rounded, Double, Thick, six dashed sets), named block glyph constants, bar sets
   (Full, Half lower block, Empty, Eighth, Nine_Levels, Three_Levels), and scrollbar sets (Vertical,
-  Horizontal, Double_Vertical, Double_Horizontal). `Tui.Canvas` provides the marker raster (Braille,
-  Block, Bar, Dot, HalfBlock, Quadrant), clipped Bresenham lines, rectangle and circle
-  outlines/fills, and bounds-safe cell glyphs.
+  Horizontal, Double_Vertical, Double_Horizontal). Dashed line sets and all named block glyph
+  constants are reserved public ratatui-parity surface even when widgets do not reference them, and
+  `Test_Symbols` covers every value. `Tui.Canvas` provides the marker raster (Braille, Block, Bar,
+  Dot, HalfBlock, Quadrant), clipped Bresenham lines, rectangle and circle outlines/fills, and
+  bounds-safe cell glyphs.
+- `TUI.Math`, `TUI.Marker_Math`, `TUI.Canvas_Clip`, `TUI.Widgets.Render_Support`: shared internals.
+  `Tui.Math` is proved saturating/upper-clamp arithmetic (`Add_Sat`, `Sub_Sat`, `Mul_Sat`,
+  `Clamp_Natural`, `Clamp_Nonneg`, `Clamp_Coordinate`) used by List/Table/State and the drawing math
+  helpers. `Tui.Marker_Math` is the proved canonical marker table and cell limits. `Tui.Canvas_Clip`
+  holds the shared floating-point floor/round, Liang-Barsky clip parameters and normalized grid map
+  (floats stay outside SPARK). `Tui.Widgets.Render_Support` holds the shared ratio clamp, percent
+  formatter with optional zero-padding, alignment offset/skip helpers and single-cell glyph draw
+  helpers used across gauge, line gauge, sparkline, chart, block, scrollbar, paragraph, table and
+  list.
 - `TUI.Input` (M3): key events from stdin escape sequences; allocation-free incremental decoder,
   headless-testable. `Modifier_Kind` (Ctrl, Alt, Shift) with packed `Modifier_Set`, `Key_Code`
   (Char, Enter, Tab, Back_Tab, Backspace, Esc, arrows, Home, End_Key, Page_Up/Down, Insert, Delete,
@@ -290,8 +318,9 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   (Pre/Post/Predicate) for logic errors.
 - Cells use small bounded strings (grapheme-sized bound, e.g. 32 bytes); Text/Span use unbounded
   strings. No heap per cell.
-- SPARK subset on Buffer diff and Layout solver, proved with gnatprove where practical (Fenestra's
-  prove.gpr is the template); rest plain Ada 2022.
+- SPARK subset on the proved pure cores (Geometry, Style, Layout solver, Unicode width, shared
+  arithmetic and drawing math helpers), proved with gnatprove (Fenestra's prove.gpr is the
+  template); Buffer diff, the Canvas owner and widget wrappers stay plain Ada 2022.
 - Warnings clean: -gnatwa, GNAT style checks in validation profile.
 
 ## 5. Portability and toolchain
@@ -331,9 +360,9 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
 - M2: Layout solver (semantics pinned + golden tests), Block, Paragraph (done).
 - M3: List/Table + caller-owned state, Input keys, Symbols, Scrollbar, Chart and Canvas markers
   (List, Table, Scrollbar, Chart and all state types landed).
-- M4: SPARK proofs (Geometry, Style, Layout, Unicode width and drawing arithmetic helpers landed;
-  Buffer and the Canvas owner remain), display-width support (compact range table in `Tui.Unicode`,
-  full unicode-width table deferred), docs polish.
+- M4: SPARK proofs (Geometry, Style, Layout, Unicode width, shared arithmetic/marker math and
+  drawing arithmetic helpers landed; Buffer and the Canvas owner remain), display-width support
+  (compact range table in `Tui.Unicode`, full unicode-width table deferred), docs polish.
 
 ## 8. Risks
 

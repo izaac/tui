@@ -1,3 +1,5 @@
+with Tui.Math;
+with Tui.Widgets.Render_Support;
 with Tui.Widgets.State;
 
 package body Tui.Widgets.List is
@@ -8,11 +10,11 @@ package body Tui.Widgets.List is
    use type Tui.Geometry.Coordinate;
    use type Tui.Text.Alignment;
 
-   function Add_Sat (A, B : Natural) return Natural is
-     (if B > Natural'Last - A then Natural'Last else A + B);
+   function Add_Sat (A, B : Natural) return Natural
+     renames Tui.Math.Add_Sat;
 
-   function Sub_Sat (A, B : Natural) return Natural is
-     (if B >= A then 0 else A - B);
+   function Sub_Sat (A, B : Natural) return Natural
+     renames Tui.Math.Sub_Sat;
 
    function Make
      (Content : Tui.Text.Text;
@@ -449,19 +451,13 @@ package body Tui.Widgets.List is
                                  Render_Line.Style := Line_Style;
                                  if Line_W <= Item_W then
                                     declare
-                                       Indent : Natural := 0;
+                                       Indent : constant Natural :=
+                                         Tui.Widgets.Render_Support
+                                           .Align_Offset
+                                           (Align, Item_W, Line_W);
                                        Start_X :
                                          Tui.Geometry.Coordinate;
                                     begin
-                                       case Align is
-                                          when Tui.Text.Left =>
-                                             Indent := 0;
-                                          when Tui.Text.Center =>
-                                             Indent :=
-                                               (Item_W - Line_W) / 2;
-                                          when Tui.Text.Right =>
-                                             Indent := Item_W - Line_W;
-                                       end case;
                                        Start_X :=
                                          Item_X
                                          + Tui.Geometry.Coordinate
@@ -473,17 +469,11 @@ package body Tui.Widgets.List is
                                     end;
                                  else
                                     declare
-                                       Skip_W : Natural := 0;
+                                       Skip_W : constant Natural :=
+                                         Tui.Widgets.Render_Support
+                                           .Align_Skip
+                                           (Align, Item_W, Line_W);
                                     begin
-                                       case Align is
-                                          when Tui.Text.Left =>
-                                             Skip_W := 0;
-                                          when Tui.Text.Center =>
-                                             Skip_W :=
-                                               (Line_W - Item_W) / 2;
-                                          when Tui.Text.Right =>
-                                             Skip_W := Line_W - Item_W;
-                                       end case;
                                        Tui.Buffer.Set_Line_Clipped
                                          (B, Item_X, Row_Y, Render_Line,
                                           Clip       => Item_Rect,

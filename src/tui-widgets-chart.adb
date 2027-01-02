@@ -1,7 +1,11 @@
 with Tui.Canvas;
+with Tui.Canvas_Clip;
+with Tui.Canvas_Math;
 with Tui.Chart_Math;
+with Tui.Marker_Math;
 with Tui.Symbols;
 with Tui.Unicode;
+with Tui.Widgets.Render_Support;
 
 package body Tui.Widgets.Chart is
 
@@ -320,8 +324,6 @@ package body Tui.Widgets.Chart is
    --  Numeric and text helpers
 
    function Finite (V : Float) return Boolean;
-   function Floor_To_Int (X : LLF) return LLI;
-   function Round_To_Int (X : LLF) return LLI;
    function Expand (Lo, Hi : LLF) return Float_Bounds;
    function Resolve_Bounds
      (A        : Axis;
@@ -353,12 +355,6 @@ package body Tui.Widgets.Chart is
       S      : String;
       Align  : Tui.Text.Alignment;
       Style  : Tui.Style.Style);
-   procedure Put_Glyph
-     (B    : in out Tui.Buffer.Buffer;
-      Clip : Tui.Geometry.Rect;
-      X, Y : Tui.Geometry.Coordinate;
-      Sym  : String;
-      St   : Tui.Style.Style);
    function Legend_Rect
      (Pos       : Legend_Position;
       Area      : Tui.Geometry.Rect;
@@ -384,24 +380,6 @@ package body Tui.Widgets.Chart is
    begin
       return V <= Float'Last and then V >= -Float'Last;
    end Finite;
-
-   function Floor_To_Int (X : LLF) return LLI is
-      N : constant LLI := LLI (X);
-   begin
-      if LLF (N) > X and then N > LLI'First then
-         return N - 1;
-      end if;
-      return N;
-   end Floor_To_Int;
-
-   function Round_To_Int (X : LLF) return LLI is
-   begin
-      if X >= 0.0 then
-         return Floor_To_Int (X + 0.5);
-      else
-         return -Floor_To_Int (-X + 0.5);
-      end if;
-   end Round_To_Int;
 
    function Coord (V : LLI) return Tui.Geometry.Coordinate is
      (Tui.Chart_Math.Clamp_Coordinate (V));
@@ -479,54 +457,42 @@ package body Tui.Widgets.Chart is
       return Expand (Lo, Hi);
    end Resolve_Bounds;
 
-   function To_Math_Marker (M : Marker) return Tui.Chart_Math.Marker_Kind;
-   function To_Math_Marker (M : Marker) return Tui.Chart_Math.Marker_Kind is
+   --  Single conversion from the public Chart marker order to the shared
+   --  canonical marker table (Canvas.Marker order).
+   function To_Marker_Kind (M : Marker) return Tui.Marker_Math.Marker;
+   function To_Marker_Kind (M : Marker) return Tui.Marker_Math.Marker is
    begin
       case M is
          when Braille =>
-            return Tui.Chart_Math.Braille;
+            return Tui.Marker_Math.Braille;
          when Dot =>
-            return Tui.Chart_Math.Dot;
+            return Tui.Marker_Math.Dot;
          when Block =>
-            return Tui.Chart_Math.Block;
+            return Tui.Marker_Math.Block;
          when Bar =>
-            return Tui.Chart_Math.Bar;
+            return Tui.Marker_Math.Bar;
          when HalfBlock =>
-            return Tui.Chart_Math.HalfBlock;
+            return Tui.Marker_Math.HalfBlock;
          when Quadrant =>
-            return Tui.Chart_Math.Quadrant;
+            return Tui.Marker_Math.Quadrant;
       end case;
-   end To_Math_Marker;
+   end To_Marker_Kind;
 
    function Marker_Res_X (M : Marker) return Positive is
-     (Tui.Chart_Math.Res_X (To_Math_Marker (M)));
+     (Tui.Marker_Math.Resolution_X (To_Marker_Kind (M)));
 
    function Marker_Res_Y (M : Marker) return Positive is
-     (Tui.Chart_Math.Res_Y (To_Math_Marker (M)));
+     (Tui.Marker_Math.Resolution_Y (To_Marker_Kind (M)));
 
    function Canvas_Max_Cols (M : Marker) return Natural is
-     (Tui.Chart_Math.Max_Cols (To_Math_Marker (M)));
+     (Tui.Marker_Math.Max_Cols (To_Marker_Kind (M)));
 
    function Canvas_Max_Rows (M : Marker) return Natural is
-     (Tui.Chart_Math.Max_Rows (To_Math_Marker (M)));
+     (Tui.Marker_Math.Max_Rows (To_Marker_Kind (M)));
 
    function To_Canvas_Marker (M : Marker) return Tui.Canvas.Marker is
-   begin
-      case M is
-         when Braille =>
-            return Tui.Canvas.Braille;
-         when Dot =>
-            return Tui.Canvas.Dot;
-         when Block =>
-            return Tui.Canvas.Block;
-         when Bar =>
-            return Tui.Canvas.Bar;
-         when HalfBlock =>
-            return Tui.Canvas.HalfBlock;
-         when Quadrant =>
-            return Tui.Canvas.Quadrant;
-      end case;
-   end To_Canvas_Marker;
+     (Tui.Canvas.Marker'Val
+        (Tui.Marker_Math.Marker'Pos (To_Marker_Kind (M))));
 
    procedure Map_Bounded
      (X, Y           : LLF;
@@ -534,23 +500,11 @@ package body Tui.Widgets.Chart is
       Grid_W, Grid_H : LLI;
       GX, GY         : out LLI)
    is
-      TX : LLF := (X - XB.Min) / (XB.Max - XB.Min);
-      TY : LLF := (YB.Max - Y) / (YB.Max - YB.Min);
+      TX : constant LLF := (X - XB.Min) / (XB.Max - XB.Min);
+      TY : constant LLF := (YB.Max - Y) / (YB.Max - YB.Min);
    begin
-      if TX < 0.0 then
-         TX := 0.0;
-      elsif TX > 1.0 then
-         TX := 1.0;
-      end if;
-      if TY < 0.0 then
-         TY := 0.0;
-      elsif TY > 1.0 then
-         TY := 1.0;
-      end if;
-      GX := Round_To_Int (TX * LLF (Grid_W - 1));
-      GY := Round_To_Int (TY * LLF (Grid_H - 1));
-      GX := LLI'Max (0, LLI'Min (Grid_W - 1, GX));
-      GY := LLI'Max (0, LLI'Min (Grid_H - 1, GY));
+      GX := Tui.Canvas_Clip.Map_Normalized (TX, Grid_W);
+      GY := Tui.Canvas_Clip.Map_Normalized (TY, Grid_H);
    end Map_Bounded;
 
    procedure Clip_Segment
@@ -560,41 +514,19 @@ package body Tui.Widgets.Chart is
    is
       Dx : constant LLF := X2 - X1;
       Dy : constant LLF := Y2 - Y1;
-      T0 : LLF := 0.0;
-      T1 : LLF := 1.0;
-      P  : array (1 .. 4) of LLF;
-      Q  : array (1 .. 4) of LLF;
-      R  : LLF;
+      T0 : LLF;
+      T1 : LLF;
    begin
-      Visible := False;
-      P := [-Dx, Dx, -Dy, Dy];
-      Q := [X1 - XB.Min, XB.Max - X1, Y1 - YB.Min, YB.Max - Y1];
-      for I in 1 .. 4 loop
-         if P (I) = 0.0 then
-            if Q (I) < 0.0 then
-               return;
-            end if;
-         else
-            R := Q (I) / P (I);
-            if P (I) < 0.0 then
-               if R > T0 then
-                  T0 := R;
-               end if;
-            else
-               if R < T1 then
-                  T1 := R;
-               end if;
-            end if;
-            if T0 > T1 then
-               return;
-            end if;
-         end if;
-      end loop;
+      Tui.Canvas_Clip.Clip_Params
+        (X1, Y1, X2, Y2, XB.Min, YB.Min, XB.Max, YB.Max,
+         T0, T1, Visible);
+      if not Visible then
+         return;
+      end if;
       X1 := X1 + T0 * Dx;
       Y1 := Y1 + T0 * Dy;
       X2 := X1 + (T1 - T0) * Dx;
       Y2 := Y1 + (T1 - T0) * Dy;
-      Visible := True;
    end Clip_Segment;
 
    procedure Fill_Segment
@@ -603,17 +535,14 @@ package body Tui.Widgets.Chart is
       Fill_Y : Integer;
       Max_X, Max_Y : Integer)
    is
-      DX : constant LLI := abs (LLI (X2) - LLI (X1));
-      DY : constant LLI := -abs (LLI (Y2) - LLI (Y1));
-      SX : constant LLI := (if X1 < X2 then 1 else -1);
-      SY : constant LLI := (if Y1 < Y2 then 1 else -1);
-      Err : LLI := DX + DY;
+      DX, DY, SX, SY, Err : LLI;
       X : LLI := LLI (X1);
       Y : LLI := LLI (Y1);
-      E2 : LLI;
       Lo, Hi : LLI;
+      Done : Boolean := False;
    begin
-      loop
+      Tui.Canvas_Math.Line_State (X1, Y1, X2, Y2, DX, DY, SX, SY, Err);
+      while not Done loop
          if X >= 0 and then X <= LLI (Max_X) then
             Lo := LLI'Min (Y, LLI (Fill_Y));
             Hi := LLI'Max (Y, LLI (Fill_Y));
@@ -631,16 +560,16 @@ package body Tui.Widgets.Chart is
                end loop;
             end if;
          end if;
-         exit when X = LLI (X2) and then Y = LLI (Y2);
-         E2 := 2 * Err;
-         if E2 >= DY then
-            Err := Err + DY;
-            X := X + SX;
-         end if;
-         if E2 <= DX then
-            Err := Err + DX;
-            Y := Y + SY;
-         end if;
+         Done := X = LLI (X2) and then Y = LLI (Y2);
+         exit when Done;
+         declare
+            Step : constant Tui.Canvas_Math.Line_Step :=
+              Tui.Canvas_Math.Advance (X, Y, Err, DX, DY, SX, SY);
+         begin
+            X := Step.X;
+            Y := Step.Y;
+            Err := Step.Err;
+         end;
       end loop;
    end Fill_Segment;
 
@@ -676,41 +605,13 @@ package body Tui.Widgets.Chart is
       then
          return;
       end if;
-      if Text_W < W then
-         case Align is
-            when Tui.Text.Left =>
-               Start_X := X;
-            when Tui.Text.Center =>
-               Start_X := X + Tui.Geometry.Coordinate ((W - Text_W) / 2);
-            when Tui.Text.Right =>
-               Start_X := X + Tui.Geometry.Coordinate (W - Text_W);
-         end case;
-      end if;
+      Start_X := X + Tui.Geometry.Coordinate
+        (Tui.Widgets.Render_Support.Align_Offset (Align, W, Text_W));
       Tui.Buffer.Set_Line_Clipped
         (B, Start_X, Row,
          Tui.Text.To_Line (S, Style => Style),
          Clip => Area, Max_Width => W);
    end Draw_Text;
-
-   procedure Put_Glyph
-     (B    : in out Tui.Buffer.Buffer;
-      Clip : Tui.Geometry.Rect;
-      X, Y : Tui.Geometry.Coordinate;
-      Sym  : String;
-      St   : Tui.Style.Style)
-   is
-      Cell_Clip : constant Tui.Geometry.Rect :=
-        (X => X, Y => Y, Width => 1, Height => 1);
-   begin
-      if not Tui.Geometry.Contains (Clip, X, Y)
-        or else not Tui.Geometry.Contains (Tui.Buffer.Area (B), X, Y)
-      then
-         return;
-      end if;
-      Tui.Buffer.Set_Line_Clipped
-        (B, X, Y, Tui.Text.To_Line (Sym, Style => St),
-         Clip => Cell_Clip, Max_Width => 1);
-   end Put_Glyph;
 
    function Legend_Rect
      (Pos       : Legend_Position;
@@ -1093,15 +994,9 @@ package body Tui.Widgets.Chart is
             declare
                TY : constant LLF :=
                  (YB.Max - Fill_Coord) / (YB.Max - YB.Min);
-               TY_C : LLF := TY;
             begin
-               if TY_C < 0.0 then
-                  TY_C := 0.0;
-               elsif TY_C > 1.0 then
-                  TY_C := 1.0;
-               end if;
-               Fill_Y := Round_To_Int (TY_C * LLF (Grid_H - 1));
-               Fill_Y := LLI'Max (0, LLI'Min (Grid_H - 1, Fill_Y));
+               Fill_Y :=
+                 Tui.Canvas_Clip.Map_Normalized (TY, Grid_H);
             end;
             if Natural (D.Data.Length) >= 2 then
                for I in 1 .. Natural (D.Data.Length) - 1 loop
@@ -1147,7 +1042,7 @@ package body Tui.Widgets.Chart is
                   Tui.Canvas.Dot_Size (Col));
             begin
                if Sym /= " " then
-                  Put_Glyph
+                  Tui.Widgets.Render_Support.Draw_Glyph
                     (B, Graph,
                      Graph.X + Tui.Geometry.Coordinate (Col - 1),
                      Graph.Y + Tui.Geometry.Coordinate (Row - 1),
@@ -1304,7 +1199,7 @@ package body Tui.Widgets.Chart is
       if Layout.Axis_X_Set then
          for X in Layout.Graph.X .. Tui.Geometry.Right (Layout.Graph) - 1
          loop
-            Put_Glyph
+            Tui.Widgets.Render_Support.Draw_Glyph
               (B, Content, X, Layout.Axis_X_Row,
                Tui.Symbols.Img (Tui.Symbols.Line_Normal.Horizontal),
                XStyle);
@@ -1313,14 +1208,14 @@ package body Tui.Widgets.Chart is
       if Layout.Axis_Y_Set then
          for Y in Layout.Graph.Y .. Tui.Geometry.Bottom (Layout.Graph) - 1
          loop
-            Put_Glyph
+            Tui.Widgets.Render_Support.Draw_Glyph
               (B, Content, Layout.Axis_Y_X, Y,
                Tui.Symbols.Img (Tui.Symbols.Line_Normal.Vertical),
                YStyle);
          end loop;
       end if;
       if Layout.Axis_X_Set and then Layout.Axis_Y_Set then
-         Put_Glyph
+         Tui.Widgets.Render_Support.Draw_Glyph
            (B, Content, Layout.Axis_Y_X, Layout.Axis_X_Row,
             Tui.Symbols.Img (Tui.Symbols.Line_Normal.Bottom_Left), XStyle);
       end if;

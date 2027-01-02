@@ -1,3 +1,5 @@
+with Tui.Widgets.Render_Support;
+
 package body Tui.Widgets.Block is
 
    use type Tui.Geometry.Coordinate;
@@ -5,10 +7,6 @@ package body Tui.Widgets.Block is
 
    function Border_Set_For
      (Kind : Border_Kind) return Tui.Symbols.Border_Set;
-
-   function Glyph_Cell
-     (G     : Tui.Symbols.Glyph;
-      Style : Tui.Style.Style) return Tui.Buffer.Cell;
 
    procedure Put_Cell
      (B     : in out Tui.Buffer.Buffer;
@@ -203,22 +201,20 @@ package body Tui.Widgets.Block is
         (if Has_Border and then Self.Sides.Left then 1 else 0);
       Right      : constant Natural :=
         (if Has_Border and then Self.Sides.Right then 1 else 0);
-      Shrink_H   : constant Natural :=
-        Left + Right + 2 * Self.Padding.Horizontal;
-      Shrink_V   : constant Natural :=
-        Top + Bottom + 2 * Self.Padding.Vertical;
-      W          : constant Natural := Natural (Area.Width);
-      H          : constant Natural := Natural (Area.Height);
+      Padded     : constant Tui.Geometry.Rect :=
+        Tui.Geometry.Inner (Area, Self.Padding);
+      W          : constant Natural := Natural (Padded.Width);
+      H          : constant Natural := Natural (Padded.Height);
+      Border_W   : constant Natural := Left + Right;
+      Border_H   : constant Natural := Top + Bottom;
       New_W      : constant Natural :=
-        (if Shrink_H >= W then 0 else W - Shrink_H);
+        (if Border_W >= W then 0 else W - Border_W);
       New_H      : constant Natural :=
-        (if Shrink_V >= H then 0 else H - Shrink_V);
+        (if Border_H >= H then 0 else H - Border_H);
    begin
       return
-        (X      => Area.X + Tui.Geometry.Coordinate
-                      (Left + Self.Padding.Horizontal),
-         Y      => Area.Y + Tui.Geometry.Coordinate
-                      (Top + Self.Padding.Vertical),
+        (X      => Padded.X + Tui.Geometry.Coordinate (Left),
+         Y      => Padded.Y + Tui.Geometry.Coordinate (Top),
          Width  => Tui.Geometry.Coordinate (New_W),
          Height => Tui.Geometry.Coordinate (New_H));
    end Inner;
@@ -255,15 +251,6 @@ package body Tui.Widgets.Block is
       end case;
    end Border_Set_For;
 
-   function Glyph_Cell
-     (G     : Tui.Symbols.Glyph;
-      Style : Tui.Style.Style) return Tui.Buffer.Cell
-   is
-     ((Symbol => Tui.Buffer.Symbol_Strings.To_Bounded_String
-         (Tui.Symbols.Img (G)),
-       Style  => Style,
-       Skip   => False));
-
    procedure Put_Cell
      (B     : in out Tui.Buffer.Buffer;
       X, Y  : Tui.Geometry.Coordinate;
@@ -271,9 +258,8 @@ package body Tui.Widgets.Block is
       Style : Tui.Style.Style)
    is
    begin
-      if Tui.Geometry.Contains (Tui.Buffer.Area (B), X, Y) then
-         Tui.Buffer.Set (B, X, Y, Glyph_Cell (G, Style));
-      end if;
+      Tui.Widgets.Render_Support.Draw_Glyph
+        (B, X, Y, Tui.Symbols.Img (G), Style);
    end Put_Cell;
 
    procedure Draw_Title
@@ -287,6 +273,7 @@ package body Tui.Widgets.Block is
    is
       Width    : constant Natural := Tui.Text.Width (Title);
       Offset   : Natural := 0;
+      Skip     : Natural := 0;
       Start_X  : Tui.Geometry.Coordinate;
       Line     : Tui.Text.Line := Title;
       Clip     : Tui.Geometry.Rect;
@@ -295,15 +282,12 @@ package body Tui.Widgets.Block is
       if Width = 0 or else Span_Width = 0 then
          return;
       end if;
-      if Width < Span_Width then
-         case Align is
-            when Tui.Text.Left =>
-               Offset := 0;
-            when Tui.Text.Center =>
-               Offset := (Span_Width - Width) / 2;
-            when Tui.Text.Right =>
-               Offset := Span_Width - Width;
-         end case;
+      if Width > Span_Width then
+         Skip := Tui.Widgets.Render_Support.Align_Skip
+           (Align, Span_Width, Width);
+      else
+         Offset := Tui.Widgets.Render_Support.Align_Offset
+           (Align, Span_Width, Width);
       end if;
 
       Start_X := Area_Left + Tui.Geometry.Coordinate (Offset);
@@ -318,7 +302,8 @@ package body Tui.Widgets.Block is
          return;
       end if;
       Tui.Buffer.Set_Line_Clipped
-        (B, Start_X, Row, Line, Clip, Max_Width => Span_Width);
+        (B, Start_X, Row, Line, Clip,
+         Max_Width => Span_Width, Skip_Cells => Skip);
    end Draw_Title;
 
    overriding procedure Render

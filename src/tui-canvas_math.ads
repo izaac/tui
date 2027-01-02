@@ -1,7 +1,9 @@
---  Canvas arithmetic: marker resolutions, cell bit mapping, point and
---  rectangle clipping, and Bresenham step arithmetic. Pure integer SPARK
---  code, no heap, no IO. The Canvas owner keeps the cell array and the
---  floating-point segment clipping and circle raster wrappers.
+--  Canvas arithmetic: marker resolutions (shared table), cell bit mapping,
+--  point and rectangle clipping, and Bresenham step arithmetic. Pure
+--  integer SPARK code, no heap, no IO. The Canvas owner keeps the cell
+--  array and the floating-point segment clipping and circle raster wrappers.
+
+with Tui.Marker_Math;
 
 package Tui.Canvas_Math is
 
@@ -10,17 +12,24 @@ package Tui.Canvas_Math is
 
    --  Upper bound of Tui.Canvas.Dot_Size; dot coordinates must stay in
    --  0 .. Max_Dot.
-   Max_Dot : constant := 4096;
+   Max_Dot : constant := Tui.Marker_Math.Max_Dot;
 
-   --  Dot grid resolutions per marker, in the same order as
-   --  Tui.Canvas.Marker so enumeration conversion keeps the mapping.
+   --  Shared canonical marker kinds in Tui.Canvas.Marker order.
    --  @enum Braille 2x4 dots per cell.
    --  @enum Block 1x1 dots per cell.
    --  @enum Bar 1x1 dots per cell.
    --  @enum Dot 1x1 dots per cell.
    --  @enum HalfBlock 1x2 dots per cell.
    --  @enum Quadrant 2x2 dots per cell.
-   type Marker_Kind is (Braille, Block, Bar, Dot, HalfBlock, Quadrant);
+   subtype Marker_Kind is Tui.Marker_Math.Marker;
+
+   --  Compatibility aliases for the shared marker literals.
+   Braille   : constant Marker_Kind := Tui.Marker_Math.Braille;
+   Block     : constant Marker_Kind := Tui.Marker_Math.Block;
+   Bar       : constant Marker_Kind := Tui.Marker_Math.Bar;
+   Dot       : constant Marker_Kind := Tui.Marker_Math.Dot;
+   HalfBlock : constant Marker_Kind := Tui.Marker_Math.HalfBlock;
+   Quadrant  : constant Marker_Kind := Tui.Marker_Math.Quadrant;
 
    --  Horizontal dots per cell for M.
    --  @param M Marker kind.

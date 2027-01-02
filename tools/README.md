@@ -1,7 +1,7 @@
 # TUI capture and screen comparison tools
 
-Dependency-free Python tools shared by the `tui` apps (`tui-ping`, `tui-du`) to capture and inspect
-terminal UIs.
+Dependency-free Python tools shared by the `tui` apps (`tui-ping`, `tui-du`, `tui-top`) to capture
+and inspect terminal UIs.
 
 - `pty_capture.py`: runs a command on a fresh pty with a fixed window size and records the raw ANSI
   stream. Interactive commands are stopped after `--seconds` with `q` (or `--quit-key`) and Ctrl-C.
@@ -56,7 +56,7 @@ The script prints one `PASS`/`FAIL` line per check and ends with `RESULT: PASS` 
 
 ## Shared copies in app repositories
 
-This directory is canonical. The `tui-ping` and `tui-du` repositories keep `ansi_screen.py`,
-`pty_capture.py` and `test_ansi_screen.py` as relative symlinks into `../../tui/tools/`. Running
-those tools from an app repository therefore requires the sibling `tui` checkout at `../tui`, which
-both apps already use for their Alire path pin and flake input.
+This directory is canonical. The `tui-ping`, `tui-du` and `tui-top` repositories keep
+`ansi_screen.py`, `pty_capture.py` and `test_ansi_screen.py` as relative symlinks into
+`../../tui/tools/`. Running those tools from an app repository therefore requires the sibling `tui`
+checkout at `../tui`, which all three apps already use for their Alire path pin and flake input.

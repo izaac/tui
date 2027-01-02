@@ -87,6 +87,8 @@ The library is developed against real command-line tools, each in its own reposi
   running statistics, full-screen terminal lifecycle built on `Tui.Terminal`.
 - [tui-du](https://github.com/izaac/tui-du): dust-style disk usage viewer that renders a sorted size
   tree with percent bars, built on `Tui.Buffer`, `Tui.Style` and the ANSI backend.
+- [tui-top](https://github.com/izaac/tui-top): interactive process and system monitor built on
+  `Tui.Buffer`, `Tui.Widgets`, `Tui.Input` and the ANSI backend.
 - `examples/hello` in this repository: minimal full-screen demo of the Terminal loop.
 
 Each tool pins the library at a tagged release and carries its own tests, parity tracker and visual
@@ -125,9 +127,9 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
   resize with zero-size safety
 - Key input (`Tui.Input`): key event types and an allocation-free incremental UTF-8/escape decoder
   with headless tests
-- SPARK-proved Geometry, Style, Layout, Unicode and drawing arithmetic cores (529 total rows: 423
-  proved checks plus 106 flow rows, 0 unproved, 0 justified, no pragma Assume; proved in CI by the
-  Prove workflow and locally with `just prove` on Linux)
+- SPARK-proved Geometry, Style, Layout, Unicode, shared saturating/marker math and drawing
+  arithmetic cores (591 total rows: 467 proved checks plus 124 flow rows, 0 unproved, 0 justified,
+  no pragma Assume; proved in CI by the Prove workflow and locally with `just prove` on Linux)
 - Headless AUnit tests plus the pty integration harness, green on macOS and Linux
 
 ## Verification

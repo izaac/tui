@@ -58,6 +58,38 @@ package Tui.Geometry is
    function Is_Empty (R : Rect) return Boolean is
      (R.Width = 0 or else R.Height = 0);
 
+   --  True when both exclusive bounds (Right and Bottom) fit in Coordinate.
+   --  @param R Rectangle to test.
+   --  @return True when X + Width and Y + Height do not overflow.
+   function Bounds_Fit (R : Rect) return Boolean is
+     (R.X <= Coordinate'Last - R.Width
+      and then R.Y <= Coordinate'Last - R.Height);
+
+   --  Intersection of A and B; disjoint or empty inputs give a zero rect.
+   --  The result is empty exactly when the rectangles do not overlap.
+   --  @param A First rectangle.
+   --  @param B Second rectangle.
+   --  @return Overlapping rectangle or zero-size empty rect.
+   function Intersect (A, B : Rect) return Rect
+     with Pre  => Bounds_Fit (A) and then Bounds_Fit (B),
+          Post =>
+            Bounds_Fit (Intersect'Result)
+            and then
+            (if Is_Empty (Intersect'Result) then
+               Intersect'Result =
+                 (X => 0, Y => 0, Width => 0, Height => 0)
+             else
+               Intersect'Result.X =
+                 Coordinate'Max (A.X, B.X)
+               and then Intersect'Result.Y =
+                 Coordinate'Max (A.Y, B.Y)
+               and then
+               Intersect'Result.X + Intersect'Result.Width =
+                 Coordinate'Min (A.X + A.Width, B.X + B.Width)
+               and then
+               Intersect'Result.Y + Intersect'Result.Height =
+                 Coordinate'Min (A.Y + A.Height, B.Y + B.Height));
+
    --  True when (X, Y) lies inside R (right and bottom exclusive).
    --  @param R Rectangle to test.
    --  @param X Column coordinate.
