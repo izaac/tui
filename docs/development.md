@@ -17,13 +17,17 @@ Alire is the Cargo of Ada: `alr build`, `alr test`, `alr with`. GPRbuild is the 
 `.gpr` files define projects, sources and switches, and Alire generates the small
 `config/*_config.gpr` projects for each crate.
 
-The sibling apps tui-ping, tui-du and tui-top pin the library relative (`../tui`), so check their
-repositories out next to this one:
+The sibling apps tui-ping, tui-du and tui-top pin the library relative (`../tui`), and all four
+repositories consume shared tooling through relative symlinks into `../../tui-support/tools/`. Check
+the repositories out next to each other and pin `tui-support` at signed tag `v0.1.0`
+(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`):
 
     git clone https://github.com/izaac/tui
     git clone https://github.com/izaac/tui-ping
     git clone https://github.com/izaac/tui-du
     git clone https://github.com/izaac/tui-top
+    git clone https://github.com/izaac/tui-support
+    git -C tui-support checkout v0.1.0
 
 ## Daily commands
 
@@ -218,8 +222,10 @@ has `gnatprove = null`; z3 and cvc5 supply the provers (alt-ergo is unfree in ni
 The only C in the family is small fixed-argument POSIX glue imported from Ada:
 `src/posix/tui_ioctl.c` in tui, `src/du_posix_c.c` in tui-du, `src/tui_top_platform_c.c` in tui-top
 and the test-only `tests/interactive/src/pty_bridge.c` shared by tui, tui-ping and tui-du.
-`just c-audit` runs `tools/c_audit.sh` (canonical copy here, symlinked from the sibling apps
-`tools/` directories) and the same script runs in `.github/workflows/c-audit.yml`.
+`just c-audit` runs `tools/c_audit.sh`, a symlink to the canonical runner in the sibling
+`../tui-support` checkout pinned at signed tag `v0.1.0`; the same workflow runs it in
+`.github/workflows/c-audit.yml` after checking out `izaac/tui-support` at the pinned commit SHA as a
+sibling of `tui`. Product shims, `tests/c/` harnesses and formal files stay in this repository.
 
 Gate steps:
 
@@ -327,9 +333,11 @@ Suppressions and limitations (documented, reviewed):
 ## Documentation
 
 The public API reference is generated with GNATdoc and published to <https://izaac.github.io/tui/>
-by the Docs workflow (`.github/workflows/docs.yml`). Every push to `main` and manual dispatch on
-`main` rebuilds and deploys the HTML to GitHub Pages; pull requests build the same output without
-deploying. The repository's Pages setting must use `build_type=workflow`.
+by the Docs workflow (`.github/workflows/docs.yml`). The workflow checks out `izaac/tui-support` at
+signed tag `v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) as a sibling `tui-support`
+directory before invoking the symlinked tools and theme assets. Every push to `main` and manual
+dispatch on `main` rebuilds and deploys the HTML to GitHub Pages; pull requests build the same
+output without deploying. The repository's Pages setting must use `build_type=workflow`.
 
 Locally, install GNATdoc from the Alire index into `~/.alire/bin` and run the recipe:
 
@@ -353,15 +361,16 @@ unit page. After generation, `tools/gen_docs.sh` runs `python3 tools/fix_gnatdoc
 which rewrites those links to `<parent-page>.html#<64-hex>` (preserving quoted or unquoted attribute
 style), then fails if any internal link still points at a missing HTML file.
 
-The same script run also invokes `python3 tools/apply_gnatdoc_theme.py docs/api`, which copies
-`docs/gnatdoc-theme.css` and `docs/gnatdoc-theme.js` into `docs/api` and injects a relative
-stylesheet link, deferred script, and fixed top-right toggle button into every generated page. The
-picker follows `prefers-color-scheme` by default and persists a manual light or dark choice in
-`localStorage` under `gnatdoc-theme` (assets are linked with a `?v=2` query so CDN caches refresh on
-theme changes); the CSS media query keeps pages readable without JavaScript. Unit pages load in the
-GNATdoc content iframe, so the script also mirrors the parent page's `data-theme` and broadcasts
-theme changes with `postMessage`; `body.content` carries the theme colours explicitly. Both
-post-processors are idempotent and require `python3`. Their deterministic tests run with
+The same script run also invokes `python3 tools/apply_gnatdoc_theme.py docs/api`, which copies the
+canonical `gnatdoc-theme.css` and `gnatdoc-theme.js` assets from `../tui-support/docs/` (resolved
+from the real script path) into `docs/api` and injects a relative stylesheet link, deferred script,
+and fixed top-right toggle button into every generated page. The picker follows
+`prefers-color-scheme` by default and persists a manual light or dark choice in `localStorage` under
+`gnatdoc-theme` (assets are linked with a `?v=2` query so CDN caches refresh on theme changes); the
+CSS media query keeps pages readable without JavaScript. Unit pages load in the GNATdoc content
+iframe, so the script also mirrors the parent page's `data-theme` and broadcasts theme changes with
+`postMessage`; `body.content` carries the theme colours explicitly. Both post-processors are
+idempotent and require `python3`. Their deterministic tests run with
 `python3 tools/test_fix_gnatdoc_links.py` and `python3 tools/test_gnatdoc_theme.py` (also in the
 Docs workflow).
 
@@ -453,10 +462,13 @@ shows the layout.
 ## Python security audit
 
 All Python scripts, shared tools, benchmark helpers and pty drivers are checked by `just py-check`,
-`just py-fmt` and `just py-test`. The gate is shared through `tools/py_check.sh` and uses the pinned
-nixpkgs revision from the nixos-config `flake.lock` (`cdaea047fcab9e534ffff5011e32872ec500665d`):
-Python 3.14.11, ruff 0.17.6, mypy 2.4.1, bandit 1.9.4 and Hypothesis 6.168.1. No runtime third-party
-Python packages are required; the scripts use only the standard library.
+`just py-fmt` and `just py-test`. The gate is shared through `tools/py_check.sh`, a symlink to the
+canonical script in the sibling `../tui-support` checkout pinned at signed tag `v0.1.0`
+(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`); `tui-support` owns the canonical tool sources, tests
+and strict config. The script uses the pinned nixpkgs revision from the nixos-config `flake.lock`
+(`cdaea047fcab9e534ffff5011e32872ec500665d`): Python 3.14.11, ruff 0.17.6, mypy 2.4.1, bandit 1.9.4
+and Hypothesis 6.168.1. No runtime third-party Python packages are required; the scripts use only
+the standard library.
 
 - `pyproject.toml` enables ruff `select = ["ALL"]` with `target-version = "py311"` and line length
   100, ruff format, and mypy strict mode with `warn_unreachable`, redundant-expression, truthy-bool,
@@ -476,9 +488,12 @@ Python packages are required; the scripts use only the standard library.
   VmHWM parsing, GNATdoc link and theme helpers, massif parsing, report formatting, compare_dust
   case construction and pty bridge argument parsing, and pty driver pure helpers. Properties use
   fixed seeds (`derandomize=True`), bounded example counts and a 1 s deadline.
-- `.github/workflows/python-audit.yml` runs `sh tools/py_check.sh check` on `ubuntu-latest` with
-  `permissions: contents: read`, SHA-pinned checkout and nix-installer actions, and no secrets. The
-  pty integration drivers still run inside the Ada test suite on both Darwin and Linux; the Python
-  gate runs portable unit and property checks, including the ANSI screen parser.
+- `.github/workflows/python-audit.yml` checks out `izaac/tui-support` at signed tag `v0.1.0` (commit
+  `9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) and `tui` as sibling directories, then runs
+  `sh tools/py_check.sh check` from `tui` on `ubuntu-latest` with `permissions: contents: read`,
+  SHA-pinned checkout and nix-installer actions, `persist-credentials: false`, and no secrets. The
+  gate covers this repository's benchmarks and pty bridge tests plus the shared tools through the
+  symlinks. The pty integration drivers still run inside the Ada test suite on both Darwin and
+  Linux; the Python gate runs portable unit and property checks, including the ANSI screen parser.
 - Bytecode is disabled for tests (`PYTHONDONTWRITEBYTECODE=1` and `sys.dont_write_bytecode`);
   `__pycache__/` and `*.pyc` are ignored in every repository.

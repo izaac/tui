@@ -21,7 +21,20 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      # Shared tools and theme assets come from the pinned tui-support sibling
+      # checkout (signed v0.1.0 tag, resolved by commit SHA).
+      - name: Checkout tui-support v0.1.0
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: izaac/tui-support
+          ref: 9eb44f732e04b7997c47dd3ea1442ca5a80464f9 # v0.1.0 signed tag
+          path: tui-support
+          persist-credentials: false
+
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: tui
+          persist-credentials: false
 
       - uses: alire-project/setup-alire@v6
 
@@ -32,14 +45,17 @@ jobs:
           echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
 
       - name: Build library
+        working-directory: tui
         run: alr -n build
 
       - name: Generate API documentation
+        working-directory: tui
         run: |
           set -euo pipefail
           sh tools/gen_docs.sh --no-build 2>&1 | tee gnatdoc.log
 
       - name: Test docs post-processing
+        working-directory: tui
         run: |
           set -euo pipefail
           python3 tools/test_fix_gnatdoc_links.py
@@ -51,14 +67,14 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
-          path: docs/api
+          path: tui/docs/api
 
       - name: Upload GNATdoc log
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: docs-log
-          path: gnatdoc.log
+          path: tui/gnatdoc.log
           if-no-files-found: warn
 
   deploy:

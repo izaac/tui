@@ -22,9 +22,13 @@ milestones M0-M4.
   checks and Hypothesis property tests through `tools/py_check.sh` with pinned nixpkgs tools; see
   docs/development.md "Python security audit". `just py-fmt` and `just py-test` are the formatting
   and test-only subsets.
+- Shared tools: `tools/` files are relative symlinks into the sibling `../tui-support` checkout
+  pinned at signed tag `v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`); canonical copies,
+  theme assets and README live in `tui-support`. Local clones need `tui-support` next to `tui`.
 - Proofs (M4): gnatprove on the SPARK cores (Buffer diff, Layout solver).
-- C audit: `just c-audit` runs `tools/c_audit.sh` (strict analyzers, ASan/UBSan harnesses, Valgrind,
-  CBMC); CI runs `.github/workflows/c-audit.yml`. See docs/development.md "C shim security audit".
+- C audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink (strict analyzers, ASan/UBSan
+  harnesses, Valgrind, CBMC); CI runs `.github/workflows/c-audit.yml`. See docs/development.md "C
+  shim security audit".
 
 ## Style
 
