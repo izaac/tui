@@ -22,8 +22,10 @@ milestones M0-M4.
   checks and Hypothesis property tests through `tools/py_check.sh` with pinned nixpkgs tools; see
   docs/development.md "Python security audit". `just py-fmt` and `just py-test` are the formatting
   and test-only subsets.
-- Shared tools: `tools/` files are relative symlinks into the sibling `../tui-support` checkout
-  pinned at signed tag `v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`); canonical copies,
+- Shared tools: `tools/` files and test-only `tests/interactive/src/{pty_bridge.c,capture_filter.*}`
+  are relative symlinks into the sibling `../tui-support` checkout pinned at signed tag `v0.1.1`
+  (`38cf060b48e501497f4b889c5f3d83d329574e34`); `tests/fuzz/run_fuzz.sh` sources shared helpers from
+  `../tui-support/fuzz/`. S3a support files require the next signed tag `v0.1.1`. Canonical copies,
   theme assets and README live in `tui-support`. Local clones need `tui-support` next to `tui`.
 - Proofs (M4): gnatprove on the SPARK cores (Buffer diff, Layout solver).
 - C audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink (strict analyzers, ASan/UBSan

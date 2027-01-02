@@ -17,8 +17,19 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      # tests/fuzz/run_fuzz.sh sources shared helpers from tui-support.
+      - name: Checkout tui-support v0.1.1
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          repository: izaac/tui-support
+          ref: 38cf060b48e501497f4b889c5f3d83d329574e34 # v0.1.1 signed tag
+          path: tui-support
+          persist-credentials: false
+
+      - name: Checkout tui
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: tui
           persist-credentials: false
 
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6
@@ -26,12 +37,14 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
       - name: Build fuzz harnesses
+        working-directory: tui
         run: |
           set -euo pipefail
           TUI_PROFILE=validation alr -n build
           TUI_PROFILE=validation alr exec -- gprbuild -p -P tests/fuzz/tui_fuzz.gpr
 
       - name: Run AFL++ dumb-mode fuzzing
+        working-directory: tui
         run: |
           set -euo pipefail
           nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20 --no-build --afl-out /tmp/tui-fuzz-out

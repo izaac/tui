@@ -46,7 +46,10 @@ Options: `--seconds N` (default 30 per harness), `--harness NAME` (repeatable; o
 all), `--afl-out DIR` (default `/tmp/tui-fuzz-out`, per-harness output is cleaned before each run),
 `--smoke`, `--dumb` (AFL++ dumb mode `-n`, needs only `afl-fuzz`), `--build` (default),
 `--no-build`. The script builds the library with `TUI_PROFILE=validation alr -n build` and
-`TUI_PROFILE=validation gprbuild -p -P tests/fuzz/tui_fuzz.gpr`.
+`TUI_PROFILE=validation gprbuild -p -P tests/fuzz/tui_fuzz.gpr`. The harness list, library-specific
+`src/fuzz_support.*`, seeds and dictionaries stay in `tui`; the statistics, smoke and AFL++
+invocation helpers are sourced from `../tui-support/fuzz/fuzz_common.sh` (S3a, next signed support
+tag `v0.1.1`).
 
 On Linux the default requires `afl-fuzz` and `afl-qemu-trace` on `PATH` and runs
 `afl-fuzz -Q -m none -V <seconds> -i seeds/<h> -o <out>/<h> [-x dict] -- bin/fuzz_<h>` with the
@@ -64,7 +67,8 @@ AFL_NO_UI=1
 Per-harness `edges_found`, `bitmap_cvg`, `saved_crashes` and `saved_hangs` are read from
 `fuzzer_stats`. The script exits nonzero if AFL fails or any crash or hang is saved. On macOS AFL++
 QEMU is Linux-only: `--smoke` runs directly, and the default invocation prints a note and falls back
-to the seed smoke. `just fuzz` runs the smoke.
+to the seed smoke. `just fuzz` runs the smoke. The Fuzz workflow checks out `tui-support` as a
+sibling (bump its pin to the `v0.1.1` commit after the support tag is cut).
 
 ## CI
 

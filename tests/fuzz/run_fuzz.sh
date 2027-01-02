@@ -6,6 +6,13 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+SUPPORT=${TUI_SUPPORT_DIR:-$ROOT/../tui-support}
+[ -f "$SUPPORT/fuzz/fuzz_common.sh" ] || {
+   echo "missing tui-support fuzz helpers under $SUPPORT" >&2
+   exit 1
+}
+# shellcheck disable=SC1091
+. "$SUPPORT/fuzz/fuzz_common.sh"
 HARNESSES="input unicode wrap render buffer canvas ansi"
 SECONDS_PER_HARNESS=30
 OUT=/tmp/tui-fuzz-out
@@ -133,22 +140,8 @@ dict_for() {
 
 run_smoke_one() {
    H=$1
-   BIN="$ROOT/tests/fuzz/bin/fuzz_$H"
-   TOTAL=0
-   FAIL=0
-   for SEED in "$ROOT/tests/fuzz/seeds/$H"/*; do
-      TOTAL=$((TOTAL + 1))
-      if ! ERR=$("$BIN" < "$SEED" 2>&1 >/dev/null); then
-         echo "FAIL smoke $H $(basename "$SEED"): $ERR" >&2
-         FAIL=1
-      fi
-   done
-   if ! ERR=$("$BIN" </dev/null 2>&1 >/dev/null); then
-      echo "FAIL smoke $H empty stdin: $ERR" >&2
-      FAIL=1
-   fi
-   echo "smoke $H: $TOTAL seeds + empty stdin $(if [ "$FAIL" = 0 ]; then echo ok; else echo FAILED; fi)"
-   return "$FAIL"
+   fuzz_smoke_one "$ROOT/tests/fuzz/bin/fuzz_$H" \
+      "$ROOT/tests/fuzz/seeds/$H" "$H" tui
 }
 
 run_smoke() {
@@ -166,55 +159,6 @@ run_smoke() {
    return "$STATUS"
 }
 
-stat_val() {
-   # $1 file, $2 key
-   awk -F: -v k="$2" '
-      $1 ~ "^[[:space:]]*" k "[[:space:]]*$" {
-         v = $2
-         gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
-         gsub(/\r/, "", v)
-         print v
-         exit
-      }' "$1"
-}
-
-plot_val() {
-   # $1 plot_data file, $2 column name; reads the last data row.
-   awk -F, -v k="$2" '
-      NR == 1 {
-         for (i = 1; i <= NF; i++) {
-            name = $i
-            gsub(/^#[[:space:]]*/, "", name)
-            gsub(/^[[:space:]]+/, "", name)
-            gsub(/[[:space:]]+$/, "", name)
-            if (name == k) {
-               col = i
-            }
-         }
-         next
-      }
-      /^#/ { next }
-      NF > 0 { last = $0 }
-      END {
-         if (col && last != "") {
-            n = split(last, a, ",")
-            if (col <= n) {
-               v = a[col]
-               gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
-               print v
-            }
-         }
-      }' "$1"
-}
-
-count_artifacts() {
-   if [ -d "$1" ]; then
-      find "$1" -type f ! -name README.txt | wc -l | tr -d ' '
-   else
-      echo 0
-   fi
-}
-
 run_afl_one() {
    H=$1
    BIN="$ROOT/tests/fuzz/bin/fuzz_$H"
@@ -226,56 +170,30 @@ run_afl_one() {
    mkdir -p "$OUT"
    if [ "$DUMB" = 1 ]; then
       echo "== AFL++ dumb $H (${SECONDS_PER_HARNESS}s) =="
-      set -- afl-fuzz -n -m none -V "$SECONDS_PER_HARNESS" \
-         -i "$SEEDS" -o "$HOUT"
+      MODE_FLAG=-n
    else
       echo "== AFL++ QEMU $H (${SECONDS_PER_HARNESS}s) =="
-      set -- afl-fuzz -Q -m none -V "$SECONDS_PER_HARNESS" \
-         -i "$SEEDS" -o "$HOUT"
+      MODE_FLAG=-Q
    fi
-   if [ -f "$DICT" ]; then
-      set -- "$@" -x "$DICT"
-   fi
-   set -- "$@" -- "$BIN"
-   if ! AFL_SKIP_CPUFREQ=1 \
-        AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 \
-        AFL_NO_UI=1 AFL_QUIET=1 "$@" >"$LOG" 2>&1; then
+   if ! fuzz_afl_invoke "$BIN" "$SEEDS" "$DICT" "$HOUT" "$LOG" \
+      "$SECONDS_PER_HARNESS" "$MODE_FLAG" "-m none" 1; then
       echo "AFL failed for $H (log: $LOG)" >&2
       tail -40 "$LOG" >&2 || true
       return 1
    fi
    ART_DIR="$HOUT/default"
    [ -d "$ART_DIR" ] || ART_DIR="$HOUT"
-   STATS="$ART_DIR/fuzzer_stats"
-   PLOT="$ART_DIR/plot_data"
-   EDGES=""
-   CVG=""
-   CRASHES=""
-   HANGS=""
-   EXECS=""
-   CORPUS=""
-   if [ -f "$STATS" ]; then
-      EDGES=$(stat_val "$STATS" edges_found || true)
-      CVG=$(stat_val "$STATS" bitmap_cvg || true)
-      CRASHES=$(stat_val "$STATS" saved_crashes || true)
-      HANGS=$(stat_val "$STATS" saved_hangs || true)
-      EXECS=$(stat_val "$STATS" execs_done || true)
-      CORPUS=$(stat_val "$STATS" corpus_count || true)
-   elif [ "$DUMB" = 1 ] && [ -f "$PLOT" ]; then
-      #  AFL++ dumb mode writes plot_data but no fuzzer_stats.
-      EDGES=$(plot_val "$PLOT" edges_found || true)
-      CVG=$(plot_val "$PLOT" map_size || true)
-      CRASHES=$(plot_val "$PLOT" saved_crashes || true)
-      HANGS=$(plot_val "$PLOT" saved_hangs || true)
-      EXECS=$(plot_val "$PLOT" total_execs || true)
-      CORPUS=$(plot_val "$PLOT" corpus_count || true)
-   else
+   if ! fuzz_collect_stats "$HOUT"; then
       echo "AFL produced no fuzzer_stats for $H (log: $LOG)" >&2
       tail -40 "$LOG" >&2 || true
       return 1
    fi
-   DIR_CRASHES=$(count_artifacts "$ART_DIR/crashes")
-   DIR_HANGS=$(count_artifacts "$ART_DIR/hangs")
+   EDGES=$FUZZ_EDGES
+   CVG=$FUZZ_CVG
+   CRASHES=$FUZZ_CRASHES
+   HANGS=$FUZZ_HANGS
+   DIR_CRASHES=$(fuzz_count_artifacts "$ART_DIR/crashes")
+   DIR_HANGS=$(fuzz_count_artifacts "$ART_DIR/hangs")
    [ -n "$EDGES" ] || EDGES=n/a
    [ -n "$CVG" ] || CVG=n/a
    [ -n "$CRASHES" ] || CRASHES="$DIR_CRASHES"
@@ -286,9 +204,7 @@ run_afl_one() {
    if [ "$DIR_HANGS" -gt "$HANGS" ] 2>/dev/null; then
       HANGS=$DIR_HANGS
    fi
-   [ -n "$EXECS" ] || EXECS=n/a
-   [ -n "$CORPUS" ] || CORPUS=n/a
-   echo "stats $H: edges_found=$EDGES bitmap_cvg=$CVG crashes=$CRASHES hangs=$HANGS corpus=$CORPUS execs=$EXECS"
+   echo "stats $H: edges_found=$EDGES bitmap_cvg=$CVG crashes=$CRASHES hangs=$HANGS"
    case "$CRASHES:$HANGS" in
       0:0) return 0 ;;
       *)

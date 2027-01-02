@@ -18,16 +18,17 @@ Alire is the Cargo of Ada: `alr build`, `alr test`, `alr with`. GPRbuild is the 
 `config/*_config.gpr` projects for each crate.
 
 The sibling apps tui-ping, tui-du and tui-top pin the library relative (`../tui`), and all four
-repositories consume shared tooling through relative symlinks into `../../tui-support/tools/`. Check
-the repositories out next to each other and pin `tui-support` at signed tag `v0.1.0`
-(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`):
+repositories consume shared tooling through relative symlinks into `../../tui-support/tools/` (plus,
+for tui/ping/du, the S3a shared pty bridge/capture filter and fuzz helpers from the next signed
+support tag `v0.1.1`). Check the repositories out next to each other and pin `tui-support` at signed
+tag `v0.1.1` (`38cf060b48e501497f4b889c5f3d83d329574e34`) for the S3a shared assets:
 
     git clone https://github.com/izaac/tui
     git clone https://github.com/izaac/tui-ping
     git clone https://github.com/izaac/tui-du
     git clone https://github.com/izaac/tui-top
     git clone https://github.com/izaac/tui-support
-    git -C tui-support checkout v0.1.0
+    git -C tui-support checkout v0.1.1
 
 ## Daily commands
 
@@ -89,7 +90,9 @@ project builds (`alr build` generates the config projects ALS reads).
   wrapping, widgets (including List, Table, Scrollbar, Chart, Block border kinds/custom sets and
   Buffer.Diff), Buffer operations (including Clear_Area diff and Swap), Canvas markers/shapes, and
   pure ANSI/SGR serialization. `just fuzz` builds the validation harnesses and runs the seed smoke
-  on macOS and Linux; on Linux run
+  on macOS and Linux through the wrapper that sources shared AFL++ helpers from
+  `../tui-support/fuzz/` (the harness list, library-specific `fuzz_support`, seeds and dictionaries
+  stay in `tui`); on Linux run
   `nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 30` for coverage-guided
   AFL++ QEMU mode. See tests/fuzz/README.md for options, seeds and dictionaries.
 - Builds are reproducible with `nix build .` (tui-ping flake) and `alr build` (with the sibling tui
@@ -221,11 +224,12 @@ has `gnatprove = null`; z3 and cvc5 supply the provers (alt-ergo is unfree in ni
 
 The only C in the family is small fixed-argument POSIX glue imported from Ada:
 `src/posix/tui_ioctl.c` in tui, `src/du_posix_c.c` in tui-du, `src/tui_top_platform_c.c` in tui-top
-and the test-only `tests/interactive/src/pty_bridge.c` shared by tui, tui-ping and tui-du.
-`just c-audit` runs `tools/c_audit.sh`, a symlink to the canonical runner in the sibling
-`../tui-support` checkout pinned at signed tag `v0.1.0`; the same workflow runs it in
-`.github/workflows/c-audit.yml` after checking out `izaac/tui-support` at the pinned commit SHA as a
-sibling of `tui`. Product shims, `tests/c/` harnesses and formal files stay in this repository.
+and the test-only `tests/interactive/src/pty_bridge.c` shared by tui, tui-ping and tui-du (canonical
+copy in `tui-support/tests/interactive/src/`, symlinked into each repo). `just c-audit` runs
+`tools/c_audit.sh`, a symlink to the canonical runner in the sibling `../tui-support` checkout
+pinned at signed tag `v0.1.1`; the same workflow runs it in `.github/workflows/c-audit.yml` after
+checking out `izaac/tui-support` at the pinned commit SHA as a sibling of `tui`. Product shims,
+`tests/c/` harnesses and formal files stay in this repository.
 
 Gate steps:
 
@@ -264,12 +268,12 @@ Findings fixed:
   It now returns -1 without writing when any output pointer is null. `tests/c/test_du_posix_c.c`
   covers null outputs, regular/directory/symlink/FIFO/missing entries and `isatty`; CBMC proves the
   109 bounded properties including null rejection and output zeroing.
-- Medium (pty_bridge, three copies): `write_all` spun forever when `write` returned 0 (CWE-835) and
-  accepted `n > len`; both now return -1. `now_ms` zero-initializes `timespec`, checks
-  `clock_gettime`, saturates `tv_sec * 1000` and the drain deadline to avoid signed overflow
-  (CWE-457/CWE-190). `child_pid` is `volatile sig_atomic_t`, the signal handler preserves `errno`,
-  and non-restarting `sigaction` handlers replace `signal()`. Early
-  `grantpt`/`unlockpt`/`ptsname`/`fork` error paths close `master`; the child checks `setsid`,
+- Medium (pty_bridge, now one canonical support copy symlinked by the three repos): `write_all` spun
+  forever when `write` returned 0 (CWE-835) and accepted `n > len`; both now return -1. `now_ms`
+  zero-initializes `timespec`, checks `clock_gettime`, saturates `tv_sec * 1000` and the drain
+  deadline to avoid signed overflow (CWE-457/CWE-190). `child_pid` is `volatile sig_atomic_t`, the
+  signal handler preserves `errno`, and non-restarting `sigaction` handlers replace `signal()`.
+  Early `grantpt`/`unlockpt`/`ptsname`/`fork` error paths close `master`; the child checks `setsid`,
   `TIOCSCTTY` and `dup2` failures; the dead `child_done` store and `fprintf` usage string were
   removed. ASan, UBSan, Valgrind and CBMC cover the helper bounds.
 - Medium (tui-top HEAD f8f7ae6): `tui_top_net_sample` deduplicated interfaces with `strncmp` over
@@ -334,7 +338,7 @@ Suppressions and limitations (documented, reviewed):
 
 The public API reference is generated with GNATdoc and published to <https://izaac.github.io/tui/>
 by the Docs workflow (`.github/workflows/docs.yml`). The workflow checks out `izaac/tui-support` at
-signed tag `v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) as a sibling `tui-support`
+signed tag `v0.1.1` (`38cf060b48e501497f4b889c5f3d83d329574e34`) as a sibling `tui-support`
 directory before invoking the symlinked tools and theme assets. Every push to `main` and manual
 dispatch on `main` rebuilds and deploys the HTML to GitHub Pages; pull requests build the same
 output without deploying. The repository's Pages setting must use `build_type=workflow`.
@@ -463,8 +467,8 @@ shows the layout.
 
 All Python scripts, shared tools, benchmark helpers and pty drivers are checked by `just py-check`,
 `just py-fmt` and `just py-test`. The gate is shared through `tools/py_check.sh`, a symlink to the
-canonical script in the sibling `../tui-support` checkout pinned at signed tag `v0.1.0`
-(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`); `tui-support` owns the canonical tool sources, tests
+canonical script in the sibling `../tui-support` checkout pinned at signed tag `v0.1.1`
+(`38cf060b48e501497f4b889c5f3d83d329574e34`); `tui-support` owns the canonical tool sources, tests
 and strict config. The script uses the pinned nixpkgs revision from the nixos-config `flake.lock`
 (`cdaea047fcab9e534ffff5011e32872ec500665d`): Python 3.14.11, ruff 0.17.6, mypy 2.4.1, bandit 1.9.4
 and Hypothesis 6.168.1. No runtime third-party Python packages are required; the scripts use only
@@ -488,8 +492,8 @@ the standard library.
   VmHWM parsing, GNATdoc link and theme helpers, massif parsing, report formatting, compare_dust
   case construction and pty bridge argument parsing, and pty driver pure helpers. Properties use
   fixed seeds (`derandomize=True`), bounded example counts and a 1 s deadline.
-- `.github/workflows/python-audit.yml` checks out `izaac/tui-support` at signed tag `v0.1.0` (commit
-  `9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) and `tui` as sibling directories, then runs
+- `.github/workflows/python-audit.yml` checks out `izaac/tui-support` at signed tag `v0.1.1` (commit
+  `38cf060b48e501497f4b889c5f3d83d329574e34`) and `tui` as sibling directories, then runs
   `sh tools/py_check.sh check` from `tui` on `ubuntu-latest` with `permissions: contents: read`,
   SHA-pinned checkout and nix-installer actions, `persist-credentials: false`, and no secrets. The
   gate covers this repository's benchmarks and pty bridge tests plus the shared tools through the

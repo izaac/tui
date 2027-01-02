@@ -93,15 +93,18 @@ The library is developed against real command-line tools, each in its own reposi
 Each tool pins the library at a tagged release and carries its own tests, parity tracker and visual
 validation captures. Tell us about yours and we will list it here.
 
-Shared terminal capture, GNATdoc and gate tooling lives in the sibling `tui-support` repository
-(pinned at signed tag `v0.1.0`, commit `9eb44f732e04b7997c47dd3ea1442ca5a80464f9`). This repository
-and the app repositories keep relative symlinks under `tools/` into `../../tui-support/tools/`, so
-local development needs a `tui-support` checkout next to `tui`:
+Shared terminal capture, GNATdoc, gate and test-only pty/fuzz support lives in the sibling
+`tui-support` repository (pinned at signed tag `v0.1.1`, commit
+`38cf060b48e501497f4b889c5f3d83d329574e34`). This repository and the app repositories keep relative
+symlinks under `tools/` into `../../tui-support/tools/` and symlink the shared test-only
+`tests/interactive/src/` pty bridge/capture filter from `../../../../tui-support/`; the fuzz script
+sources shared helpers from `../tui-support/fuzz/`. The S3a shared files require the next signed
+support tag `v0.1.1`. Local development needs a `tui-support` checkout next to `tui`:
 
 ```text
 git clone https://github.com/izaac/tui
 git clone https://github.com/izaac/tui-support
-git -C tui-support checkout v0.1.0
+git -C tui-support checkout v0.1.1
 ```
 
 All Python helpers are stdlib-only and checked by `just py-check` (ruff, format, mypy strict,
