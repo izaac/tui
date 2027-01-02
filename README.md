@@ -135,11 +135,15 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
 ## Verification
 
 CI runs on every push to `main` and pull request: AUnit and pty tests plus build and validation on
-Linux and macOS, the Markdown format and lint gate, and the SPARK proof job (`prove.yml`). The Fuzz
-workflow runs AFL++ QEMU mode on `main` pushes, pull requests, manual dispatch and weekly
-(`fuzz.yml`); `just fuzz` runs the seed smoke locally. The Benchmarks workflow runs on `v*` tags and
-manual dispatch. See [docs/development.md](docs/development.md#proofs) for the proof details and
-local commands, and [tests/fuzz/README.md](tests/fuzz/README.md) for fuzzing.
+Linux and macOS, the Markdown format and lint gate, the SPARK proof job (`prove.yml`), and the C
+shim security audit job (`c-audit.yml`). `just c-audit` runs the same C audit locally (strict C11
+compile, clang analyzer and clang-tidy, cppcheck, flawfinder, GCC `-fanalyzer`, ASan+UBSan
+harnesses, Valgrind on Linux and CBMC bounded checks). The Fuzz workflow runs AFL++ QEMU mode on
+`main` pushes, pull requests, manual dispatch and weekly (`fuzz.yml`); `just fuzz` runs the seed
+smoke locally. The Benchmarks workflow runs on `v*` tags and manual dispatch. See
+[docs/development.md](docs/development.md#proofs) for the proof details and local commands,
+[docs/development.md](docs/development.md#c-shim-security-audit) for the C audit scope, tool
+versions, findings and limitations, and [tests/fuzz/README.md](tests/fuzz/README.md) for fuzzing.
 
 ## What is coming
 

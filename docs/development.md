@@ -32,6 +32,7 @@ Inside either repo:
     just build       # alr build
     just validate    # -gnatwe, -gnato, -gnatVa, -gnata, -gnaty style checks (warnings are errors)
     just test        # AUnit plus pty integration (and orphan regression)
+    just c-audit     # C shim security audit gate (analyzers, sanitizers, Valgrind, formal)
     just clean
 
 tui only: `just hello` runs the example. tui-ping: `just run example.com`, `just nix-build`,
@@ -209,6 +210,112 @@ aarch64-darwin; `just prove` is the local route on x86_64-linux (or plex).
 `tui-sparkline_math.ads`, `tui-sparkline_math.adb`), uses `obj/prove`, and needs no Alire `config/`
 project. `gnatprove` is pinned to the `gnat15Packages` set because the default nixpkgs gnat16 set
 has `gnatprove = null`; z3 and cvc5 supply the provers (alt-ergo is unfree in nixpkgs and omitted).
+
+## C shim security audit
+
+The only C in the family is small fixed-argument POSIX glue imported from Ada:
+`src/posix/tui_ioctl.c` in tui, `src/du_posix_c.c` in tui-du, `src/tui_top_platform_c.c` in tui-top
+and the test-only `tests/interactive/src/pty_bridge.c` shared by tui, tui-ping and tui-du.
+`just c-audit` runs `tools/c_audit.sh` (canonical copy here, symlinked from the sibling apps
+`tools/` directories) and the same script runs in `.github/workflows/c-audit.yml`.
+
+Gate steps:
+
+- Strict compile with `clang` and `gcc` in C11 and `-Werror`, with
+  `-fstack-protector-strong -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion`, plus
+  `-Wshadow -Wcast-qual -Wstrict-prototypes -Wmissing-prototypes -Wformat=2`. Linux adds
+  `-O2 -D_FORTIFY_SOURCE=2`. On macOS the tui-top shim is compiled both for the Apple branch and
+  with `-U__APPLE__` for the Linux stub branch. Linux runs cover the stub branch with glibc headers
+  on plex and CI.
+- `clang --analyze`, `clang-tidy` (`security-*`, `cert-*`, `bugprone-*`, `clang-analyzer-*`),
+  `cppcheck --enable=warning,style,performance,portability --inconclusive --std=c11`,
+  `flawfinder --minlevel=3 --error-level=3`, and `gcc -fanalyzer`.
+- ASan+UBSan C harnesses under `tests/c/`: `test_tui_ioctl.c`, `test_du_posix_c.c`,
+  `test_tui_top_platform_c.c`, and `test_pty_bridge.py` driving a sanitized `pty_bridge` through
+  exit status, missing program, SIGTERM teardown and stdin EOF teardown.
+- Valgrind memcheck and leak-check over the same harnesses and pty bridge driver on Linux (skipped
+  on macOS where Valgrind is unavailable).
+- CBMC bounded checks in `tests/c/formal/cbmc_*.c` (bounded inputs and steps listed below) and
+  Frama-C WP/RTE on the tui-top timebase arithmetic (`tui_top_ticks_to_ns` 7/7 goals, `sat_add_u64`
+  2/2 goals) when Frama-C is on PATH.
+
+Tool versions used for the audit (2027-01-01):
+
+- macOS aarch64-darwin: Apple clang 21.0.0, clang-tidy 21.1.8, cppcheck 2.23.0, flawfinder 2.0.20,
+  gcc 16.2.0, CBMC 6.11.0, Python 3.15.3.
+- Linux x86_64 NixOS (plex): clang and clang-tidy 21.1.8, cppcheck 2.22.0, flawfinder 2.0.20, gcc
+  16.2.0, CBMC 6.11.0, Valgrind 3.27.1, Frama-C 33.0, Python 3.14.10.
+- CI Ubuntu uses the apt packages (`clang`, `clang-tidy`, `cppcheck`, `flawfinder`, `gcc`, `cbmc`,
+  `valgrind`, `python3`, plus `frama-c` for the tui-top workflow); the script prints the exact
+  versions at the top of every run.
+
+Findings fixed:
+
+- High: `tui_du_lstat` wrote `*kind`, `*size` and `*blocks` before checking them; a null output
+  pointer caused a NULL write and SEGV (UBSan and ASan reproduced on the original source, CWE-476).
+  It now returns -1 without writing when any output pointer is null. `tests/c/test_du_posix_c.c`
+  covers null outputs, regular/directory/symlink/FIFO/missing entries and `isatty`; CBMC proves the
+  109 bounded properties including null rejection and output zeroing.
+- Medium (pty_bridge, three copies): `write_all` spun forever when `write` returned 0 (CWE-835) and
+  accepted `n > len`; both now return -1. `now_ms` zero-initializes `timespec`, checks
+  `clock_gettime`, saturates `tv_sec * 1000` and the drain deadline to avoid signed overflow
+  (CWE-457/CWE-190). `child_pid` is `volatile sig_atomic_t`, the signal handler preserves `errno`,
+  and non-restarting `sigaction` handlers replace `signal()`. Early
+  `grantpt`/`unlockpt`/`ptsname`/`fork` error paths close `master`; the child checks `setsid`,
+  `TIOCSCTTY` and `dup2` failures; the dead `child_done` store and `fprintf` usage string were
+  removed. ASan, UBSan, Valgrind and CBMC cover the helper bounds.
+- Medium (tui-top HEAD f8f7ae6): `tui_top_net_sample` deduplicated interfaces with `strncmp` over
+  stored truncated names, so distinct interface names sharing a prefix or long names clipped to the
+  same prefix merged byte counters (CWE-20/CWE-682). The patch adds `tui_top_net_slot` with
+  caller-kept full-name pointers, bounded slots and tests; CBMC proves bounded slot and count
+  indices. The same fix is already present in the Stage 5b working copy.
+- Low (tui-top HEAD): `tui_top_uid_name` used unbounded `strlen` on the passwd name (now `strnlen`),
+  `tui_top_sys_boot` used a `time_t` cast comparison that can misfire on narrow `time_t` (replaced
+  by `time_t_to_ll` clamping through `uintmax_t`), and the KERN_PROCARGS2 offset loop was extracted
+  to pure `tui_top_format_procargs2` with explicit capacity and termination checks so the same code
+  is unit and formally checked; behavior is unchanged and tests cover malformed argc, missing NULs,
+  clipping and control-byte sanitization. `tui_top_platform_c.h` adds prototypes for
+  `-Wmissing-prototypes`; feature-test macros make strict C11 Linux builds clean.
+- Low (tui): `tui_ioctl.c` had no prototype or header and no strict warning gate; `tui_ioctl.h` was
+  added and the wrapper compiles clean with `-Werror`.
+
+Suppressions and limitations (documented, reviewed):
+
+- `clang-tidy`: `-bugprone-easily-swappable-parameters` (fixed POSIX and Ada shim parameter order),
+  `-cert-err33-c` (best-effort POSIX cleanup calls), and
+  `-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling` (C11 Annex K `*_s`
+  functions are unavailable on macOS and glibc; every buffer uses explicit bounds and static sizes).
+  Feature-test macros `_XOPEN_SOURCE`, `_DARWIN_C_SOURCE` and `_DEFAULT_SOURCE` carry inline
+  `NOLINT` with the reason.
+- `gcc -fanalyzer`: `-Wno-analyzer-fd-leak` on `pty_bridge` only; the child `dup2` descriptors 0, 1
+  and 2 are intentionally inherited across `execvp` (or closed by `_exit`), which GCC reports as
+  leaks on this path.
+- `flawfinder`: the gate fails on level 3 and above. Level 1 and 2 hits are static stack arrays,
+  bounded `read`/`memcpy` and NUL-terminated OS strings; reviewed and documented. Inline
+  `flawfinder: ignore` markers carry the justification for the two intentional cases: `execvp` in
+  `pty_bridge` (test subject argv, no shell) and `readlink` in `tui_top_readlink` (read-only procfs
+  path, output bounded and sanitized).
+- CBMC harnesses are bounded: parser buffer 9 bytes and unwind 20 (representative of the 8192-byte
+  runtime buffer), `numer` and `denom` at most 4 for timebase checks, slot arrays of 4, and modeled
+  `lstat`, `ioctl`, `readlink`, `write` and `clock_gettime` with explicit assumptions. `sat_mul_u64`
+  is not BMC-proved because symbolic 64-bit division in its overflow guard times out the solver; its
+  guard is simple and exercised through runtime harnesses.
+- Frama-C: `tui_top_ticks_to_ns` (7/7 RTE goals) and `sat_add_u64` (2/2) are proved by WP in the
+  gate. An attempt on `tui_top_format_procargs2` proved 18/48 goals; the remaining loop invariants,
+  termination and `memcpy` separation obligations are unproved in Frama-C and are covered instead by
+  the bounded CBMC proof and C harness. `tui_du_lstat` has an ACSL contract; WP proved 32/37 goals,
+  with the remaining `lstat` libc pointer-validity and spec goals unproved, so it stays gated by
+  CBMC and ASan/UBSan.
+- Valgrind on plex also ran app-level smokes: `tui_du` fixture scan was clean; `tui_top --snapshot`
+  fixture was clean with `--max-stackframe=16777216` because the one-shot snapshot is a ~2.7 MiB
+  stack object above Valgrind's default 2 MiB stack-frame switch, which otherwise reports false
+  invalid-stack reads in the GNAT runtime; `tui_ping` on a loopback pty and `examples/hello` showed
+  no C errors but 16-byte definite leaks from the Ada `new ANSI_Backend` owner in those callers
+  (outside the C shims, left as a follow-up).
+- tui-top HEAD f8f7ae6 was audited from a copy under `/tmp` because Stage 5b has uncommitted edits
+  in the real tree; findings, the fixed copy, patch and report live in the C audit log bundle. Apply
+  the patch after Stage 5b to bring the same header, prototypes, net slot fix, parser helper, strict
+  C11 macros, tests, just recipe, workflow and docs into tui-top.
 
 ## Documentation
 

@@ -19,6 +19,8 @@ milestones M0-M4.
   the root alire.toml depends-on.
 - Examples: `alr run` from an example crate or gprbuild directly.
 - Proofs (M4): gnatprove on the SPARK cores (Buffer diff, Layout solver).
+- C audit: `just c-audit` runs `tools/c_audit.sh` (strict analyzers, ASan/UBSan harnesses, Valgrind,
+  CBMC); CI runs `.github/workflows/c-audit.yml`. See docs/development.md "C shim security audit".
 
 ## Style
 
