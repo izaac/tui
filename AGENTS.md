@@ -23,11 +23,13 @@ milestones M0-M4.
   docs/development.md "Python security audit". `just py-fmt` and `just py-test` are the formatting
   and test-only subsets.
 - Shared tools: `tools/` files and test-only `tests/interactive/src/{pty_bridge.c,capture_filter.*}`
-  are relative symlinks into the sibling `../tui-support` checkout pinned at signed tag `v0.1.2`
-  (`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`); `tests/fuzz/run_fuzz.sh` sources shared helpers from
+  are relative symlinks into the sibling `../tui-support` checkout pinned at signed tag `v0.1.3`
+  (`f1471131e8109ce74d516ffb589932c2bc0b499e`); `tests/fuzz/run_fuzz.sh` sources shared helpers from
   `../tui-support/fuzz/`. S3a shared files shipped in signed tag `v0.1.1`; S3b shared tools and
-  composite actions shipped in signed tag `v0.1.2`. Canonical copies, theme assets and README live
-  in `tui-support`. Local clones need `tui-support` next to `tui`.
+  composite actions shipped in signed tag `v0.1.2`; S3c shipped in signed tag `v0.1.3` with
+  Nix-pinned C audit tools, hermetic smoke containers and native packaging (no Ruby/fpm). Canonical
+  copies, theme assets and README live in `tui-support`. Local clones need `tui-support` next to
+  `tui`.
 - Proofs: `gnatprove -P prove.gpr` covers Geometry, Style, Layout, Unicode, Math, Marker_Math,
   Scrollbar_Math, Canvas_Math, Chart_Math, Gauge_Math and Sparkline_Math (Geometry, Style, Layout,
   Unicode width and pure drawing arithmetic). Buffer diff and the Canvas owner are non-SPARK; see

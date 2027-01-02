@@ -20,16 +20,17 @@ Alire is the Cargo of Ada: `alr build`, `alr test`, `alr with`. GPRbuild is the 
 The sibling apps tui-ping, tui-du and tui-top pin the library relative (`../tui`), and all four
 repositories consume shared tooling through relative symlinks into `../../tui-support/tools/` (plus,
 for tui/ping/du, the S3a shared pty bridge/capture filter and fuzz helpers shipped in signed tag
-`v0.1.1`; S3b shared tools and composite actions shipped in signed tag `v0.1.2`). Check the
-repositories out next to each other and pin `tui-support` at signed tag `v0.1.2`
-(`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`):
+`v0.1.1`; S3b shared tools and composite actions shipped in signed tag `v0.1.2`; S3c shipped in
+signed tag `v0.1.3` with Nix-pinned C audit tools, hermetic smoke containers and native packaging
+(no Ruby/fpm)). Check the repositories out next to each other and pin `tui-support` at signed tag
+`v0.1.3` (`f1471131e8109ce74d516ffb589932c2bc0b499e`):
 
     git clone https://github.com/izaac/tui
     git clone https://github.com/izaac/tui-ping
     git clone https://github.com/izaac/tui-du
     git clone https://github.com/izaac/tui-top
     git clone https://github.com/izaac/tui-support
-    git -C tui-support checkout v0.1.2
+    git -C tui-support checkout v0.1.3
 
 ## Daily commands
 
@@ -227,9 +228,11 @@ The only C in tui is the fixed-argument POSIX shim `src/posix/tui_ioctl.c` and t
 `tests/interactive/src/pty_bridge.c` shared with tui-ping and tui-du (canonical copy in
 `../tui-support/tests/interactive/src/`, symlinked here). `just c-audit` runs `tools/c_audit.sh`, a
 symlink to the canonical runner in the sibling `../tui-support` checkout; CI calls the shared
-`.github/actions/c-audit` composite action after checking out support and `tui` as siblings. Gate
-steps, family findings (including the `tui_ioctl.h` fix and pty bridge fixes), suppressions, tool
-versions and limits are canonical in `../tui-support/docs/development.md#c-shim-security-audit`.
+`.github/actions/c-audit` composite action after checking out support and `tui` as siblings. The
+action installs pinned Nix and provisions every audit tool from the pinned nixpkgs revision (no apt
+packages). Gate steps, family findings (including the `tui_ioctl.h` fix and pty bridge fixes),
+suppressions, tool versions and limits are canonical in
+`../tui-support/docs/development.md#c-shim-security-audit`.
 
 Repo-specific harnesses live here: `tests/c/test_tui_ioctl.c`, `tests/c/test_pty_bridge.py`,
 `tests/c/formal/cbmc_tui_ioctl.c`, and `tests/c/formal/cbmc_pty_bridge.c`; Valgrind runs on Linux.
@@ -240,7 +243,7 @@ to avoid the 16-byte caller-owned allocation leak noted in the family limits.
 
 The public API reference is generated with GNATdoc and published to <https://izaac.github.io/tui/>
 by the Docs workflow (`.github/workflows/docs.yml`). The workflow checks out `izaac/tui-support` at
-signed tag `v0.1.2` (`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`) as a sibling `tui-support`
+signed tag `v0.1.3` (`f1471131e8109ce74d516ffb589932c2bc0b499e`) as a sibling `tui-support`
 directory before invoking the symlinked tools and theme assets. Every push to `main` and manual
 dispatch on `main` rebuilds and deploys the HTML to GitHub Pages; pull requests build the same
 output without deploying. The repository's Pages setting must use `build_type=workflow`.
@@ -392,13 +395,18 @@ remaining limits live in
   `bench-report.md`, and `docs.yml` grants `pages: write` to the build job and `pages: write` plus
   `id-token: write` to the deploy job. All checkouts set `persist-credentials: false`; no workflow
   pushes persisted checkout credentials, and no `pull_request` workflow references secrets. tui has
-  no APT or packaging workflows and no container images.
+  no APT or packaging workflows and no container images. Dependabot (`github-actions`, weekly
+  grouped) and `dependency-review.yml` run without secrets; Dependency Graph and Dependabot security
+  updates are enabled on all five repositories (including support), and `flake.lock` nixpkgs is
+  unified to `cdaea047...` in `tui-ping`, `tui-du` and `tui-top` (tui and support have no flake; the
+  tool pin lives in `tools/pins.sh`).
 - The docs workflow pins `gnatdoc_bin=26.0.0` in the Alire install step. Markdown lint uses the
   shared `markdown-lint` composite action; local `just lint-md`/`just fmt-md` use the same
-  `md_check.sh` with pinned nixpkgs packages when available. `just prove`, `just c-audit`, and the
-  Prove/Fuzz workflows use the pinned nixpkgs revision `cdaea047fcab9e534ffff5011e32872ec500665d`
-  through `tools/nix_pinned.sh` or explicit pinned refs (same `-j8 --timeout=5` flags), never a
-  floating registry ref.
+  `md_check.sh` with pinned nixpkgs packages when available. `just prove`, `just c-audit`, the
+  shared `c-audit` action, and the Prove/Fuzz workflows use the pinned nixpkgs revision
+  `cdaea047fcab9e534ffff5011e32872ec500665d` through `tools/nix_pinned.sh`, `tools/c_audit_nix.sh`
+  or explicit pinned refs (same `-j8 --timeout=5` flags), never a floating registry ref; C audit CI
+  tools are Nix-provisioned instead of apt packages.
 - Version single source: `alire.toml` holds the library release version (`0.4.0`), mirrored in
   `src/tui.ads` and generated config. `test_tui.adb` checks the public `Tui.Version` constant
   against the expected release string. Downstream apps depend on `tui ~0.4.0` and pin the `v0.4.0`

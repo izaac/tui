@@ -94,18 +94,19 @@ Each tool pins the library at a tagged release and carries its own tests, parity
 validation captures. Tell us about yours and we will list it here.
 
 Shared terminal capture, GNATdoc, gate and test-only pty/fuzz support lives in the sibling
-`tui-support` repository (pinned at signed tag `v0.1.2`, commit
-`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`). This repository and the app repositories keep relative
+`tui-support` repository (pinned at signed tag `v0.1.3`, commit
+`f1471131e8109ce74d516ffb589932c2bc0b499e`). This repository and the app repositories keep relative
 symlinks under `tools/` into `../../tui-support/tools/` and symlink the shared test-only
 `tests/interactive/src/` pty bridge/capture filter from `../../../../tui-support/`; the fuzz script
 sources shared helpers from `../tui-support/fuzz/`. S3a shared files shipped in signed tag `v0.1.1`;
-S3b shared tools and composite actions shipped in signed tag `v0.1.2`. Local development needs a
-`tui-support` checkout next to `tui`:
+S3b shared tools and composite actions shipped in signed tag `v0.1.2`; S3c shipped in signed tag
+`v0.1.3` with Nix-pinned C audit tools, hermetic smoke containers and native packaging (no
+Ruby/fpm). Local development needs a `tui-support` checkout next to `tui`:
 
 ```text
 git clone https://github.com/izaac/tui
 git clone https://github.com/izaac/tui-support
-git -C tui-support checkout v0.1.2
+git -C tui-support checkout v0.1.3
 ```
 
 All Python helpers are stdlib-only and checked by `just py-check` (ruff, format, mypy strict,
@@ -154,10 +155,11 @@ CI runs on every push to `main` and pull request: AUnit and pty tests plus build
 Linux and macOS, the Markdown format and lint gate, the SPARK proof job (`prove.yml`), and the C
 shim security audit job (`c-audit.yml`). `just c-audit` runs the same shared C audit script
 symlinked from `tui-support` locally (strict C11 compile, clang analyzer and clang-tidy, cppcheck,
-flawfinder, GCC `-fanalyzer`, ASan+UBSan harnesses, Valgrind on Linux and CBMC bounded checks). The
-Fuzz workflow runs all seven AFL++ harnesses in dumb mode on `main` pushes, pull requests, manual
-dispatch and weekly (`fuzz.yml`); local Linux runs use coverage-guided QEMU mode, and `just fuzz`
-runs the seed smoke locally. The Benchmarks workflow runs on `v*` tags and manual dispatch. See
+flawfinder, GCC `-fanalyzer`, ASan+UBSan harnesses, Valgrind on Linux and CBMC bounded checks); CI
+provisions the audit tools from the pinned nixpkgs revision. The Fuzz workflow runs all seven AFL++
+harnesses in dumb mode on `main` pushes, pull requests, manual dispatch and weekly (`fuzz.yml`);
+local Linux runs use coverage-guided QEMU mode, and `just fuzz` runs the seed smoke locally. The
+Benchmarks workflow runs on `v*` tags and manual dispatch. See
 [docs/development.md](docs/development.md#proofs) for the proof details and local commands,
 [docs/development.md](docs/development.md#c-shim-security-audit) for the C audit scope, tool
 versions, findings and limitations, and [tests/fuzz/README.md](tests/fuzz/README.md) for fuzzing.
