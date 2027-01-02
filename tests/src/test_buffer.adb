@@ -124,6 +124,12 @@ package body Test_Buffer is
       Register_Routine
         (T, Test_Create_Empty_Invariant'Access,
          "Create and Resize initialize empty-symbol default cells");
+      Register_Routine
+        (T, Test_Swap_Exchanges_State'Access,
+         "Swap exchanges buffer areas and cells without aliasing");
+      Register_Routine
+        (T, Test_Fill_Bulk_Row'Access,
+         "Fill sets every cell across rows");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -863,4 +869,62 @@ package body Test_Buffer is
       Resize (B, (X => 0, Y => 0, Width => 5, Height => 3));
       Check_All_Default ((X => 0, Y => 0, Width => 5, Height => 3));
    end Test_Create_Empty_Invariant;
+
+   procedure Test_Swap_Exchanges_State
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area_A : constant Tui.Geometry.Rect :=
+        (X => 0, Y => 0, Width => 2, Height => 1);
+      Area_B : constant Tui.Geometry.Rect :=
+        (X => 1, Y => 2, Width => 3, Height => 2);
+      A : Buffer := Create (Area_A);
+      B : Buffer := Create (Area_B);
+   begin
+      Set (A, 0, 0, Make_Cell ('a'));
+      Set (A, 1, 0, Make_Cell ('b'));
+      Set (B, 1, 2, Make_Cell ('c'));
+      Set (B, 3, 3, Make_Cell ('d'));
+      Swap (A, B);
+      Assert (Area (A) = Area_B and then Area (B) = Area_A,
+              "Swap exchanges buffer areas");
+      Assert (Sym (Get (A, 1, 2)) = "c"
+              and then Sym (Get (A, 3, 3)) = "d",
+              "A receives B content");
+      Assert (Sym (Get (B, 0, 0)) = "a"
+              and then Sym (Get (B, 1, 0)) = "b",
+              "B receives A content");
+      Set (A, 1, 2, Make_Cell ('z'));
+      Assert (Sym (Get (B, 0, 0)) = "a",
+              "swapped buffers own distinct cell storage");
+      Set (B, 0, 0, Make_Cell ('q'));
+      Assert (Sym (Get (A, 1, 2)) = "z",
+              "updates after swap stay independent");
+   end Test_Swap_Exchanges_State;
+
+   procedure Test_Fill_Bulk_Row
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Area : constant Tui.Geometry.Rect :=
+        (X => 2, Y => 1, Width => 4, Height => 3);
+      B    : Buffer := Create (Area);
+      Filled_Cell : constant Cell :=
+        (Symbol => Symbol_Strings.To_Bounded_String ("#"),
+         Style  => Red_Bold,
+         Skip   => False);
+   begin
+      Fill (B, Filled_Cell);
+      for Y in Area.Y .. Tui.Geometry.Bottom (Area) - 1 loop
+         for X in Area.X .. Tui.Geometry.Right (Area) - 1 loop
+            declare
+               Got : constant Cell := Get (B, X, Y);
+            begin
+               Assert (Sym (Got) = "#" and then Got.Style = Red_Bold
+                       and then not Got.Skip,
+                       "Fill writes every cell in every row");
+            end;
+         end loop;
+      end loop;
+   end Test_Fill_Bulk_Row;
 end Test_Buffer;

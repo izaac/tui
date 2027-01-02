@@ -21,4 +21,8 @@ package Test_Terminal is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Cursor_Frame
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Cursor_Visibility
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Double_Buffer_Cycle
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Terminal;

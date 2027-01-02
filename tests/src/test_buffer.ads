@@ -59,4 +59,8 @@ package Test_Buffer is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Empty_Invariant
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Swap_Exchanges_State
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fill_Bulk_Row
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Buffer;

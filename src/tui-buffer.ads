@@ -59,6 +59,11 @@ package Tui.Buffer is
    --  @return Buffer area.
    function Area (B : Buffer) return Tui.Geometry.Rect;
 
+   --  Exchanges the contents and areas of A and B without copying cells.
+   --  @param A First buffer.
+   --  @param B Second buffer.
+   procedure Swap (A, B : in out Buffer);
+
    --  Keeps overlapping content, clears new cells.
    --  @param B Buffer to resize.
    --  @param Area New buffer rectangle.

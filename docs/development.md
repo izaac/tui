@@ -81,9 +81,11 @@ project builds (`alr build` generates the config projects ALS reads).
 - Terminal lifecycle: tests/interactive pty bridge plus driver, asserting header, braille output,
   exit status, alt-screen/cursor restore, and orphan teardown with red-green evidence in
   docs/redgreen/.
-- Untrusted input: tests/fuzz/ holds AFL++ harnesses for the input decoder, Unicode/Text, wrapping,
-  widgets rendering and Buffer operations. `just fuzz` builds the validation harnesses and runs the
-  seed smoke on macOS and Linux; on Linux run
+- Untrusted input: tests/fuzz/ holds seven AFL++ harnesses covering the input decoder, Unicode/Text,
+  wrapping, widgets (including List, Table, Scrollbar, Chart, Block border kinds/custom sets and
+  Buffer.Diff), Buffer operations (including Clear_Area diff and Swap), Canvas markers/shapes, and
+  pure ANSI/SGR serialization. `just fuzz` builds the validation harnesses and runs the seed smoke
+  on macOS and Linux; on Linux run
   `nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 30` for coverage-guided
   AFL++ QEMU mode. See tests/fuzz/README.md for options, seeds and dictionaries.
 - Builds are reproducible with `nix build .` (tui-ping flake) and `alr build` (with the sibling tui
@@ -310,8 +312,13 @@ Suppressions and limitations (documented, reviewed):
   fixture was clean with `--max-stackframe=16777216` because the one-shot snapshot is a ~2.7 MiB
   stack object above Valgrind's default 2 MiB stack-frame switch, which otherwise reports false
   invalid-stack reads in the GNAT runtime; `tui_ping` on a loopback pty and `examples/hello` showed
-  no C errors but 16-byte definite leaks from the Ada `new ANSI_Backend` owner in those callers
-  (outside the C shims, left as a follow-up).
+  no C errors but 16-byte definite leaks from the Ada `new ANSI_Backend` allocation in the caller.
+  Cause: `Terminal` borrows `Backend_Access` for the lifetime of the terminal and does not free it,
+  so a caller that allocates `new Tui.Backends.ANSI.ANSI_Backend` must release it after the Terminal
+  leaves scope. `examples/hello` and the README demo now use an `aliased` stack backend with
+  `Backend'Unchecked_Access` (no heap allocation, leak removed); sibling apps `tui-ping` and
+  `tui-top` (and any similar caller) should use the same pattern or add an
+  `Ada.Unchecked_Deallocation` call after the Terminal scope; no app repos were edited here.
 - tui-top HEAD f8f7ae6 was audited from a copy under `/tmp` because Stage 5b has uncommitted edits
   in the real tree; findings, the fixed copy, patch and report live in the C audit log bundle. Apply
   the patch after Stage 5b to bring the same header, prototypes, net slot fix, parser helper, strict
@@ -367,16 +374,31 @@ Keep lines within the 79-column style limit and leave contracts and behaviour un
 
 `just bench` builds the library and the nested `benchmarks/` crate in release mode, then runs
 `benchmarks/run.py`. The Ada harness in `benchmarks/src/tui_bench.adb` warms up each case and
-reports the best of three runs for buffer diff, string and span writes, canvas line and glyph paths,
-ANSI SGR formatting, and the `Tui.Testing` render, text and SVG pipelines. `run.py` appends the
+reports the best of three runs for buffer diff and fills, string and span writes, canvas line and
+glyph paths, ANSI SGR formatting, `Wrap.Wrap_Line`, `Terminal.Draw` over a memory backend, wrapped
+`Paragraph` rendering, and the `Tui.Testing` render, text and SVG pipelines. `run.py` appends the
 child process peak RSS and wall time rows to the report, normalized to MiB. On macOS `ru_maxrss` is
 used directly (bytes); on Linux `RUSAGE_CHILDREN` `ru_maxrss` inherits the Python parent's RSS at
 fork time, so `run.py` samples the child's `VmHWM` high-water mark from `/proc/<pid>/status`
 instead. That makes the RSS row comparable across CI runners and reflects the benchmark process. It
 also supports `--out FILE`.
 
-Expected Linux output is about 3.2 MB peak RSS and 2.2 s wall time; macOS is about 3 MB and 1.1 s.
-Massif shows the heap peaks at 625,784 bytes in `Buffer.Diff`'s two 80x24 buffers (66% of the peak);
+Same-runner local macOS arm64 comparison for the hot path and wrap changes (best of three, ns/op):
+
+| Benchmark                          | Before |  After |   Change |
+| ---------------------------------- | -----: | -----: | -------: |
+| Buffer.Diff 80x24 (10 changed)     |  77031 |  59836 |     -22% |
+| ANSI.Style_To_SGR (fg/bg/mods)     |    243 |     97 |     -60% |
+| Wrap.Wrap_Line 200 chars width 20  |  44888 |  19269 | 57% less |
+| Terminal.Draw 80x24 frame (memory) | 170703 | 144344 |     -15% |
+| Paragraph wrapped render 60x8      | 135086 |  80974 |     -40% |
+
+The other rows stayed within noise. The extended benchmark suite measured 4.9 MB peak RSS and 4.0 s
+wall time after the change (4.5 MB and 5.2 s before the same suite run).
+
+Expected Linux output was about 3.2 MB peak RSS and 2.2 s wall time with the original rows; the
+macOS figures are about 3 MB and 1.1 s before the added wrap, terminal and paragraph rows. Massif
+shows the heap peaks at 625,784 bytes in `Buffer.Diff`'s two 80x24 buffers (66% of the peak);
 `To_Text` and `To_SVG` do not grow the heap beyond the steady render buffers. The rest of RSS is
 mostly executable text (about 1.0 MB `.text`) and shared libc pages. Tuning was tested and rejected:
 `MALLOC_MMAP_THRESHOLD_=131072`/`MALLOC_TRIM_THRESHOLD_=131072` and `GLIBC_TUNABLES` leave RSS at

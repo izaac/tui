@@ -55,15 +55,14 @@ Benchmarks and memory use: run `just bench` from the repository root (see
 ## A taste of the API
 
 ```ada
-with Tui.Backends;
 with Tui.Backends.ANSI;
 with Tui.Buffer;
 with Tui.Terminal;
 
 procedure Demo is
-   Backend : constant Tui.Backends.Backend_Access :=
-     new Tui.Backends.ANSI.ANSI_Backend;
-   Term    : Tui.Terminal.Terminal := Tui.Terminal.Create (Backend);
+   Backend : aliased Tui.Backends.ANSI.ANSI_Backend;
+   Term    : Tui.Terminal.Terminal :=
+     Tui.Terminal.Create (Backend'Unchecked_Access);
 
    procedure Render (F : in out Tui.Terminal.Frame) is
    begin
@@ -122,9 +121,11 @@ See [tools/README.md](tools/README.md) for usage and stats fields.
 - `Tui.Canvas` marker rasters (Braille, Block, Bar, Dot, HalfBlock, Quadrant) with clipped line,
   rectangle and circle shapes; `Tui.Symbols` border/line/bar/block/scrollbar symbol sets
 - ANSI backend with SGR colors, CUP moves, clear/clear-region sequences and tracked cursor position;
-  per-OS POSIX termios with layouts verified against glibc and the macOS SDK
-- Terminal cursor position (persistent and per-frame, clamped), screen clear, automatic and explicit
-  resize with zero-size safety
+  fixed-buffer SGR/CUP encoding and coalesced same-style cursor runs in `Draw`; per-OS POSIX termios
+  with layouts verified against glibc and the macOS SDK
+- Zero-copy double-buffered `Terminal` (`Buffer.Swap`), cursor visibility tracking with restore on
+  Finalize, cursor position (persistent and per-frame, clamped), screen clear, automatic and
+  explicit resize with zero-size safety
 - Key input (`Tui.Input`): key event types and an allocation-free incremental UTF-8/escape decoder
   with headless tests
 - SPARK-proved Geometry, Style, Layout, Unicode, shared saturating/marker math and drawing
@@ -138,9 +139,10 @@ CI runs on every push to `main` and pull request: AUnit and pty tests plus build
 Linux and macOS, the Markdown format and lint gate, the SPARK proof job (`prove.yml`), and the C
 shim security audit job (`c-audit.yml`). `just c-audit` runs the same C audit locally (strict C11
 compile, clang analyzer and clang-tidy, cppcheck, flawfinder, GCC `-fanalyzer`, ASan+UBSan
-harnesses, Valgrind on Linux and CBMC bounded checks). The Fuzz workflow runs AFL++ QEMU mode on
-`main` pushes, pull requests, manual dispatch and weekly (`fuzz.yml`); `just fuzz` runs the seed
-smoke locally. The Benchmarks workflow runs on `v*` tags and manual dispatch. See
+harnesses, Valgrind on Linux and CBMC bounded checks). The Fuzz workflow runs all seven AFL++
+harnesses in dumb mode on `main` pushes, pull requests, manual dispatch and weekly (`fuzz.yml`);
+local Linux runs use coverage-guided QEMU mode, and `just fuzz` runs the seed smoke locally. The
+Benchmarks workflow runs on `v*` tags and manual dispatch. See
 [docs/development.md](docs/development.md#proofs) for the proof details and local commands,
 [docs/development.md](docs/development.md#c-shim-security-audit) for the C audit scope, tool
 versions, findings and limitations, and [tests/fuzz/README.md](tests/fuzz/README.md) for fuzzing.

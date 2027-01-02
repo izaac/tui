@@ -102,6 +102,7 @@ package body Tui.Terminal is
 
             B.Enter_Alternate_Screen;
             B.Hide_Cursor;
+            Result.Cursor_Visible := False;
          end;
       end return;
    end Create;
@@ -196,13 +197,17 @@ package body Tui.Terminal is
       end if;
       Diffs := Tui.Buffer.Diff (T.Previous, T.Current);
       T.Backend.Draw (Diffs);
-      T.Previous := T.Current;
+      Tui.Buffer.Swap (T.Previous, T.Current);
       Clamp (Area, F.Cursor.X, F.Cursor.Y, F.Cursor.Set);
       if F.Cursor.Set then
-         T.Backend.Show_Cursor;
+         if not T.Cursor_Visible then
+            T.Backend.Show_Cursor;
+            T.Cursor_Visible := True;
+         end if;
          T.Backend.Set_Cursor_Position (F.Cursor.X, F.Cursor.Y);
-      else
+      elsif T.Cursor_Visible then
          T.Backend.Hide_Cursor;
+         T.Cursor_Visible := False;
       end if;
       --  Flush after the cursor writes so buffered ANSI cursor escapes
       --  are emitted with this frame instead of a later one.

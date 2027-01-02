@@ -8,10 +8,9 @@ with Tui.Terminal;
 procedure Hello is
    use type Tui.Geometry.Coordinate;
 
-   Backend : constant Tui.Backends.Backend_Access :=
-     new Tui.Backends.ANSI.ANSI_Backend;
+   Backend : aliased Tui.Backends.ANSI.ANSI_Backend;
    Term    : Tui.Terminal.Terminal :=
-     Tui.Terminal.Create (Backend);
+     Tui.Terminal.Create (Backend'Unchecked_Access);
    Key     : Character;
 
    procedure Render (F : in out Tui.Terminal.Frame) is

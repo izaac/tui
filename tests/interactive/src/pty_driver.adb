@@ -194,6 +194,9 @@ begin
          Report
            (Contains (Captured, Cur_Show),
             "captured ESC[?25h (cursor show)");
+         Report
+           (Contains (Captured, Header),
+            "captured contiguous header run (coalesced CUP)");
       end;
 
       --  Orphan teardown regression: the subject leader exits 0 while a

@@ -31,4 +31,8 @@ package Test_ANSI is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Tracked_Cursor_Initial
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Max_SGR
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Move_To_Max
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_ANSI;

@@ -8,7 +8,9 @@ project Tui_Fuzz is
       "fuzz_unicode.adb",
       "fuzz_wrap.adb",
       "fuzz_render.adb",
-      "fuzz_buffer.adb");
+      "fuzz_buffer.adb",
+      "fuzz_canvas.adb",
+      "fuzz_ansi.adb");
 
    package Compiler is
       for Default_Switches ("Ada") use

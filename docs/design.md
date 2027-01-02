@@ -61,7 +61,11 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   fills the remaining cells). Long words split at display-width boundaries; a glyph wider than
   Max_Width sits alone on its line rather than splitting. Empty lines yield one empty line,
   Max_Width 0 yields one empty line, None returns the line unchanged, and line style/alignment and
-  span styles are preserved.
+  span styles are preserved. The implementation flattens the line once, keeps units as byte slices
+  into that buffer instead of per-glyph `Unbounded_String` records, and appends output span runs
+  incrementally while preserving the same span boundaries and style merging. `Paragraph` still wraps
+  its content per render and copies each rendered line to patch the base style; caching wrapped
+  lines in widget state remains a later extension.
 - `TUI.Buffer`: `Cell` (symbol as small bounded string, style, Skip flag), `Buffer` (rect + cells),
   `Diff` returning changed cells. Whole-cell equality (symbol + all style fields). `Set_String`
   stays ASCII byte-per-cell. `Set_Span` and `Set_Line` use Unicode display width: a wide glyph
@@ -75,14 +79,16 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   guard). `Resize` copies overlapping cells by global coordinates and then normalizes wide edges: a
   wide base at the new rightmost column is cleared, an orphan Skip cell (including a leftmost
   continuation with no base) becomes a blank cell, any remaining wide base inside has a Skip
-  continuation, and new cells stay cleared. `Create` and `Resize` leave new cells as the default
-  empty-symbol cell (`Symbol = Null_Bounded_String`, `Default_Style`, `Skip False`);
-  `Display_Symbol` maps an empty symbol to a single space for backends and Testing, and `Blank_Cell`
-  is the explicit single-space cell used for frame clears. `Set_Style` patches an intersection area
-  and `Clear_Area` resets one, both iterating only the proved `Tui.Geometry.Intersect` overlap. A
-  richer Diff_Option (always-update, forced width) remains a documented later extension. Buffer is
-  not SPARK-proved (Controlled heap ownership, `Bounded_String` cells and container diff); see
-  `docs/development.md` Proofs for the concrete blockers and proved helper split.
+  continuation, and new cells stay cleared. `Swap` exchanges two buffers' areas and owned cell
+  arrays without copying, and `Terminal.Draw` uses it to retain the previous frame at zero cell-copy
+  cost. `Create` and `Resize` leave new cells as the default empty-symbol cell
+  (`Symbol = Null_Bounded_String`, `Default_Style`, `Skip False`); `Display_Symbol` maps an empty
+  symbol to a single space for backends and Testing, and `Blank_Cell` is the explicit single-space
+  cell used for frame clears. `Set_Style` patches an intersection area and `Clear_Area` resets one,
+  both iterating only the proved `Tui.Geometry.Intersect` overlap. A richer Diff_Option
+  (always-update, forced width) remains a documented later extension. Buffer is not SPARK-proved
+  (Controlled heap ownership, `Bounded_String` cells and container diff); see `docs/development.md`
+  Proofs for the concrete blockers and proved helper split.
 - `TUI.Backends`: abstract tagged `Backend` interface: `Size`, `Draw`, `Flush`, `Clear`,
   `Clear_Region (Clear_Type)`, alternate-screen enter/leave, cursor hide/show, `Set_Cursor_Position`
   and `Get_Cursor_Position` (`Cursor_Position` record). `Clear_Type` mirrors ratatui `ClearType`:
@@ -91,7 +97,12 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   stdout with DEC erase sequences (`Clear_Region_Sequence` is pure and headless testable), CUP
   absolute moves, and a `Tracked_Cursor` field. `Get_Cursor_Position` returns the last
   backend-tracked set/clear position (origin after `Clear`); it never performs a blocking DSR
-  terminal query and `Draw` does not update it.
+  terminal query and `Draw` does not update it. SGR and CUP encoding build into fixed stack buffers
+  instead of `Unbounded_String`; `Draw` formats into a 4 KiB stack chunk, coalesces contiguous
+  same-style cells into one cursor run, and emits `ESC[0m` plus style only when the style changes,
+  so rendered glyph, style and cursor semantics match the per-cell stream without per-cell heap
+  churn. Symbols containing control bytes break the run and force the next cell to reset and
+  reposition like the per-cell stream.
 - `TUI.Posix`: thin `Interfaces.C` binding (Interfaces.C is not generic; it declares C types
   directly). Per-OS source dirs contain BOTH spec and body of `TUI.Posix.Termios`, selected by GPR
   via Alire host OS. The exposed API is OS-neutral (opaque saved-state type). The OS delta is record
@@ -111,14 +122,21 @@ widget/layout set. ncursesada remains the low-level ncurses option we deliberate
   `Draw (T : in out Terminal; Render : access procedure (F : in out Frame))` mirrors ratatui's
   `terminal.draw(|frame| ...)`. It calls `Resize` first: `Resize` queries `Backend.Size`, and when
   the area changed resizes both buffers, fills them blank, calls `Backend.Clear` and resets the
-  cursor request. Empty areas are safe: Diff is empty, the render callback is skipped, the backend
-  still flushes and the cursor hides. After `Flush`, Draw applies the cursor request: show and
-  `Set_Cursor_Position` at the clamped cell, or hide when unset. `Terminal.Set_Cursor_Position`
-  stores a persistent request clamped to the current area (`Clear_Cursor_Position`,
-  `Cursor_Position` and `Cursor_Position_Set` inspect or clear it); `Frame.Set_Cursor_Position` sets
-  a request for one draw that overrides the persistent one. `Terminal.Clear` calls `Backend.Clear`,
-  resets both buffers to blank cells and clears the cursor request. ANSI `Clear` emits
-  `ESC[2J ESC[1;1H` and resets its tracked cursor to the origin.
+  cursor request. Draw fills the current buffer blank, skips the render callback for empty areas,
+  diffs against the previous buffer, calls `Backend.Draw`, and swaps the buffers with
+  `Tui.Buffer.Swap` so no cell array is copied; the recycled buffer is filled blank on the next
+  frame. Empty areas are safe: Diff is empty, the render callback is skipped, the backend still
+  flushes and the cursor hides when needed. Draw tracks cursor visibility: `Show_Cursor` is emitted
+  only on a hidden-to-shown transition and `Hide_Cursor` only on a shown-to-hidden transition, while
+  `Set_Cursor_Position` is applied at the clamped requested cell before `Flush`. `Finalize` still
+  always calls `Show_Cursor` to restore the terminal. `Terminal` borrows its `Backend_Access`; the
+  caller owns the backend lifetime and should use an `aliased` stack object or free the backend
+  after the Terminal leaves scope. `Terminal.Set_Cursor_Position` stores a persistent request
+  clamped to the current area (`Clear_Cursor_Position`, `Cursor_Position` and `Cursor_Position_Set`
+  inspect or clear it); `Frame.Set_Cursor_Position` sets a request for one draw that overrides the
+  persistent one. `Terminal.Clear` calls `Backend.Clear`, resets both buffers to blank cells and
+  clears the cursor request. ANSI `Clear` emits `ESC[2J ESC[1;1H` and resets its tracked cursor to
+  the origin.
 - `TUI.Layout`: solver (`Tui.Layout`, Preelaborate pure, no heap; SPARK core proved): `Direction`
   (Horizontal, Vertical), `Flex` (Legacy, Start, End_Align, Center, Space_Between, Space_Around,
   Space_Evenly; maps to ratatui Flex, `End_Align` is ratatui `End` since `End` is an Ada reserved

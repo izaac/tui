@@ -122,6 +122,7 @@ private
       Cursor_X        : Tui.Geometry.Coordinate := 0;
       Cursor_Y        : Tui.Geometry.Coordinate := 0;
       Cursor_Set      : Boolean := False;
+      Cursor_Visible  : Boolean := False;
    end record;
 
    --  Restores the terminal and leaves raw mode if active.

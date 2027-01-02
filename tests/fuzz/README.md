@@ -7,21 +7,25 @@ bounds checks run on every fuzz input.
 
 ## Harnesses
 
-| Harness        | Target                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------ |
-| `fuzz_input`   | `Tui.Input.Decoder` `Feed`/`Flush`/`Reset`, 1/3/7-byte flush cadences, presses only, idle after reset  |
-| `fuzz_unicode` | `Tui.Unicode.UTF8_Length`/`Decode_At`/`Display_Width`/`Glyph_Width`, `Tui.Text` widths and style patch |
-| `fuzz_wrap`    | `Tui.Wrap.Wrap_Line`/`Wrap_Text` with styled spans, all modes, width sweep 1..20, line width bounds    |
-| `fuzz_render`  | `Paragraph`, `Tabs`, `Gauge`, `LineGauge`, `Sparkline`, `Block` and `Buffer.Diff` bounds               |
-| `fuzz_buffer`  | `Buffer` set/span/line/clip/style/clear/fill/resize/get and `Diff` coordinates                         |
+| Harness        | Target                                                                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fuzz_input`   | `Tui.Input.Decoder` `Feed`/`Flush`/`Reset`, 1/3/7-byte flush cadences, presses only, idle after reset                                                              |
+| `fuzz_unicode` | `Tui.Unicode.UTF8_Length`/`Decode_At`/`Display_Width`/`Glyph_Width`, `Tui.Text` widths and style patch                                                             |
+| `fuzz_wrap`    | `Tui.Wrap.Wrap_Line`/`Wrap_Text` with styled spans, all modes, width sweep 1..20, line width bounds                                                                |
+| `fuzz_render`  | `Paragraph`, `Tabs`, `Gauge`, `LineGauge`, `Sparkline`, `Block` (all border kinds and custom sets), `List`, `Table`, `Scrollbar`, `Chart` and `Buffer.Diff` bounds |
+| `fuzz_buffer`  | `Buffer` set/span/line/clip/style/clear/fill/resize/swap/get and `Diff` coordinates, including diff after `Clear_Area`                                             |
+| `fuzz_canvas`  | `Tui.Canvas` all markers, point/line/rectangle/circle shapes, clear, marker switch and cell glyph bounds                                                           |
+| `fuzz_ansi`    | Pure `Style_To_SGR` (all modifier bit patterns plus named/indexed/RGB colors), `CUP`, `Move_To` and `Clear_Region_Sequence` framing and bounds                     |
 
-Sources live in `src/`, the GPR is `tui_fuzz.gpr`. Seeds live in `seeds/<harness>/` and AFL
-dictionaries in `dicts/input.dict` and `dicts/utf8.dict` (ESC sequences, UTF-8
-wide/combining/emoji/malformed bytes).
+Sources live in `src/`, the GPR is `tui_fuzz.gpr`; there are seven harnesses. Seeds live in
+`seeds/<harness>/` and AFL dictionaries in `dicts/input.dict` and `dicts/utf8.dict` (ESC sequences,
+UTF-8 wide/combining/emoji/malformed bytes); the `ansi` harness uses `input.dict`.
 
 Assertions are invariants that cannot false-positive on valid behavior: decoder emits `Press` only,
 wrap lines stay within `Max_Width` except a single wide glyph at width 1 (and `Wrap_Mode.None` is
-unchanged), line style/alignment are preserved, and `Diff` coordinates stay inside the buffer area.
+unchanged), line style/alignment are preserved, `Diff` coordinates stay inside the buffer area,
+canvas glyphs stay within four bytes and out-of-grid probes stay empty, and encoded ANSI sequences
+keep ESC framing, `m`/`H`/`J`/`K` terminators and stay within the fixed serialization buffer.
 Harness coordinates are guarded with `Contains` before calling operations with `Pre` contracts.
 
 ## Running
@@ -37,11 +41,11 @@ nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --seconds 30
 nix shell nixpkgs#aflplusplus -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20
 ```
 
-Options: `--seconds N` (default 30 per harness), `--harness NAME` (repeatable; accepts `input` or
-`fuzz_input`; default all), `--afl-out DIR` (default `/tmp/tui-fuzz-out`, per-harness output is
-cleaned before each run), `--smoke`, `--dumb` (AFL++ dumb mode `-n`, needs only `afl-fuzz`),
-`--build` (default), `--no-build`. The script builds the library with
-`TUI_PROFILE=validation alr -n build` and
+Options: `--seconds N` (default 30 per harness), `--harness NAME` (repeatable; one of `input`,
+`unicode`, `wrap`, `render`, `buffer`, `canvas`, `ansi`; also accepts `fuzz_input` style; default
+all), `--afl-out DIR` (default `/tmp/tui-fuzz-out`, per-harness output is cleaned before each run),
+`--smoke`, `--dumb` (AFL++ dumb mode `-n`, needs only `afl-fuzz`), `--build` (default),
+`--no-build`. The script builds the library with `TUI_PROFILE=validation alr -n build` and
 `TUI_PROFILE=validation gprbuild -p -P tests/fuzz/tui_fuzz.gpr`.
 
 On Linux the default requires `afl-fuzz` and `afl-qemu-trace` on `PATH` and runs
@@ -69,4 +73,5 @@ schedule on `ubuntu-latest` (timeout 20 minutes). It installs Alire, builds the 
 validation profile, runs `tests/fuzz/run_fuzz.sh --dumb --seconds 20` inside
 `nix shell nixpkgs#aflplusplus` (QEMU mode crashes its fork server on the GitHub runner), and on
 failure tars `/tmp/tui-fuzz-out` to `/tmp/tui-fuzz-artifacts.tgz` before uploading it, avoiding AFL
-queue filenames containing colons.
+queue filenames containing colons. The workflow builds and runs all seven harnesses in dumb mode;
+QEMU coverage runs are local on Linux (`run_fuzz.sh --seconds N`).

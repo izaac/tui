@@ -50,6 +50,12 @@ package body Test_ANSI is
       Register_Routine
         (T, Test_Tracked_Cursor_Initial'Access,
          "ANSI backend tracked cursor starts at origin");
+      Register_Routine
+        (T, Test_Max_SGR'Access,
+         "Longest SGR sequence fits the fixed buffer");
+      Register_Routine
+        (T, Test_Move_To_Max'Access,
+         "Move_To saturates at the maximum coordinate");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -216,4 +222,38 @@ package body Test_ANSI is
       Assert (P.X = 0 and then P.Y = 0,
               "fresh ANSI backend reports origin");
    end Test_Tracked_Cursor_Initial;
+
+   procedure Test_Max_SGR
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      S : Style := Default_Style;
+      Expected : constant String :=
+        Esc & "[1;2;3;4;5;6;7;8;9"
+        & ";38;2;255;255;255"
+        & ";48;2;255;255;255"
+        & ";58;2;255;255;255m";
+   begin
+      for M in Modifier loop
+         S.Modifiers := With_Modifier (S.Modifiers, M);
+      end loop;
+      S.Fg := To_Optional (Rgb (255, 255, 255));
+      S.Bg := To_Optional (Rgb (255, 255, 255));
+      S.Underline := To_Optional (Rgb (255, 255, 255));
+      Assert (Style_To_SGR (S) = Expected,
+              "all modifiers and RGB channels must serialize in full");
+      Assert (Style_To_SGR (S) = Style_To_SGR (S),
+              "SGR serialization is deterministic");
+   end Test_Max_SGR;
+
+   procedure Test_Move_To_Max
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Max_Coord : constant Coordinate := Coordinate'Last;
+   begin
+      Assert (Move_To (Max_Coord, Max_Coord)
+              = CUP (Positive'Last, Positive'Last),
+              "Move_To saturates at Positive'Last on max coordinate");
+   end Test_Move_To_Max;
 end Test_ANSI;

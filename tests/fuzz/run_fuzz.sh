@@ -6,7 +6,7 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-HARNESSES="input unicode wrap render buffer"
+HARNESSES="input unicode wrap render buffer canvas ansi"
 SECONDS_PER_HARNESS=30
 OUT=/tmp/tui-fuzz-out
 OUT_SET=0
@@ -20,8 +20,9 @@ usage() {
 Usage: tests/fuzz/run_fuzz.sh [options]
 
   --seconds N       AFL++ seconds per harness (default 30)
-  --harness NAME    Run one harness: input, unicode, wrap, render, buffer
-                    (accepts fuzz_input style too; repeatable; default all)
+  --harness NAME    Run one harness: input, unicode, wrap, render, buffer,
+                    canvas, ansi (accepts fuzz_input style too; repeatable;
+                    default all)
   --afl-out DIR     AFL++ output root (default /tmp/tui-fuzz-out)
   --smoke           Run every seed through the harnesses, no AFL needed
   --dumb            Use AFL++ dumb mode (afl-fuzz -n, no QEMU or
@@ -125,7 +126,7 @@ done
 
 dict_for() {
    case "$1" in
-      input) echo "$ROOT/tests/fuzz/dicts/input.dict" ;;
+      input|ansi) echo "$ROOT/tests/fuzz/dicts/input.dict" ;;
       *) echo "$ROOT/tests/fuzz/dicts/utf8.dict" ;;
    esac
 }

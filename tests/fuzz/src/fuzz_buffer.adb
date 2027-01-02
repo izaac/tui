@@ -143,7 +143,7 @@ begin
          A    : constant Tui.Geometry.Rect := Tui.Buffer.Area (Current);
          W    : constant Natural := Natural (A.Width);
          H    : constant Natural := Natural (A.Height);
-         Op   : constant Natural := Byte_At (Base) mod 10;
+         Op   : constant Natural := Byte_At (Base) mod 11;
       begin
          case Op is
             when 0 =>
@@ -266,6 +266,7 @@ begin
                        Byte_At (Base + 4) mod 12);
                begin
                   Tui.Buffer.Clear_Area (Current, R);
+                  Check_Diff (Previous, Current);
                end;
 
             when 7 =>
@@ -288,7 +289,7 @@ begin
                   Tui.Buffer.Resize (Previous, New_Area);
                end;
 
-            when others =>
+            when 9 =>
                declare
                   X : constant Tui.Geometry.Coordinate :=
                     Coord_X (Current, Byte_At (Base + 1));
@@ -305,6 +306,9 @@ begin
                      end;
                   end if;
                end;
+
+            when others =>
+               Tui.Buffer.Swap (Previous, Current);
          end case;
       end;
    end loop;

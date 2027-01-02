@@ -17,6 +17,17 @@ package body Tui.Buffer is
    function IY (B : Buffer; Y : Tui.Geometry.Coordinate) return Natural is
      (Natural (Y - B.Region.Y) + 1);
 
+   function Is_Wide (C : Cell) return Boolean;
+
+   function Is_Wide (C : Cell) return Boolean is
+      Sym : constant String := Symbol_Strings.To_String (C.Symbol);
+   begin
+      if C.Skip or else Sym'Length <= 1 then
+         return False;
+      end if;
+      return Tui.Unicode.Glyph_Width (Sym) = 2;
+   end Is_Wide;
+
    function Blank_Cell (Style : Tui.Style.Style) return Cell is
      ((Symbol => Symbol_Strings.To_Bounded_String (" "),
        Style  => Style,
@@ -75,6 +86,16 @@ package body Tui.Buffer is
    begin
       return B.Region;
    end Area;
+
+   procedure Swap (A, B : in out Buffer) is
+      Region : constant Tui.Geometry.Rect := A.Region;
+      Cells  : constant Cell_Array_Access := A.Cells;
+   begin
+      A.Region := B.Region;
+      B.Region := Region;
+      A.Cells := B.Cells;
+      B.Cells := Cells;
+   end Swap;
 
    procedure Normalize_Wide_Edges (B : in out Buffer);
 
@@ -566,10 +587,7 @@ package body Tui.Buffer is
                   Result.Append
                     (Change'(X => GX, Y => GY, Value => Cur));
                end if;
-               Forced :=
-                 not Old.Skip
-                 and then Tui.Unicode.Glyph_Width
-                   (Symbol_Strings.To_String (Old.Symbol)) = 2;
+               Forced := Is_Wide (Old);
             end;
          end loop;
       end loop;

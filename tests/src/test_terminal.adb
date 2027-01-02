@@ -12,6 +12,7 @@ package body Test_Terminal is
    use type Tui.Geometry.Rect;
 
    Render_Calls : Natural := 0;
+   Frame_Mode   : Natural := 0;
 
    type Fake_Backend is new Tui.Backends.Backend with record
       Area              : Tui.Geometry.Rect :=
@@ -172,6 +173,19 @@ package body Test_Terminal is
       Tui.Terminal.Set_Cursor_Position (F, 50, 50);
    end Render_Frame_Clamp;
 
+   procedure Render_Tag (F : in out Tui.Terminal.Frame) is
+      R : constant Tui.Geometry.Rect := Tui.Terminal.Area (F);
+   begin
+      case Frame_Mode mod 3 is
+         when 0 =>
+            Tui.Buffer.Set_String (F.B.all, R.X, R.Y, "AAA");
+         when 1 =>
+            Tui.Buffer.Set_String (F.B.all, R.X, R.Y + 1, "BBB");
+         when others =>
+            Tui.Buffer.Set_String (F.B.all, R.X, R.Y + 2, "CCC");
+      end case;
+   end Render_Tag;
+
    overriding procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
@@ -193,6 +207,12 @@ package body Test_Terminal is
       Register_Routine
         (T, Test_Cursor_Frame'Access,
          "Frame cursor request overrides for one draw");
+      Register_Routine
+        (T, Test_Cursor_Visibility'Access,
+         "Hide and show only emitted on cursor visibility changes");
+      Register_Routine
+        (T, Test_Double_Buffer_Cycle'Access,
+         "Double-buffer swap clears recycled frames");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -316,7 +336,8 @@ package body Test_Terminal is
          Assert (Fake.Last_Changes.Length = 0,
                  "zero area emits no changes");
          Assert (Fake.Draw_Calls = 1, "zero area still flushes");
-         Assert (Fake.Hide_Calls = 2, "zero area hides cursor");
+         Assert (Fake.Hide_Calls = 1,
+                 "zero area leaves already hidden cursor hidden");
 
          Fake.Area := (X => 0, Y => 0, Width => 6, Height => 2);
          Term.Draw (Render_Bars'Access);
@@ -375,8 +396,8 @@ package body Test_Terminal is
              (Tui.Backends.Backend_Access (Fake), Raw_Mode => False);
       begin
          Term.Draw (Render_Nothing'Access);
-         Assert (Fake.Hide_Calls = 2,
-                 "unset cursor hides after Create hide");
+         Assert (Fake.Hide_Calls = 1,
+                 "unset cursor does not repeat the Create hide");
          Assert (Fake.Show_Calls = 0 and then Fake.Set_Cursor_Calls = 0,
                  "unset cursor does not show or move");
          Assert (Fake.Last_Op = 'F',
@@ -409,7 +430,7 @@ package body Test_Terminal is
          Assert (Pos.X = 0 and then Pos.Y = 0,
                  "cleared cursor reads origin");
          Term.Draw (Render_Nothing'Access);
-         Assert (Fake.Hide_Calls = 3, "unset cursor hides again");
+         Assert (Fake.Hide_Calls = 2, "unset cursor hides again");
          Assert (Fake.Set_Cursor_Calls = 2,
                  "unset cursor does not move");
 
@@ -419,7 +440,8 @@ package body Test_Terminal is
          Assert (not Tui.Terminal.Cursor_Position_Set (Term),
                  "resize resets cursor request");
          Assert (Fake.Clear_Calls = 1, "resize cleared backend");
-         Assert (Fake.Hide_Calls = 4, "resize draw hides cursor");
+         Assert (Fake.Hide_Calls = 2,
+                 "resize draw keeps already hidden cursor hidden");
       end;
    end Test_Cursor_Persistent;
 
@@ -472,4 +494,78 @@ package body Test_Terminal is
                  "hide does not move cursor");
       end;
    end Test_Cursor_Frame;
+
+   procedure Test_Cursor_Visibility
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Fake : constant Fake_Access := new Fake_Backend;
+   begin
+      Fake.Area := (X => 0, Y => 0, Width => 10, Height => 3);
+      declare
+         Term : Tui.Terminal.Terminal :=
+           Tui.Terminal.Create
+             (Tui.Backends.Backend_Access (Fake), Raw_Mode => False);
+      begin
+         Assert (Fake.Hide_Calls = 1, "Create hides the cursor");
+         Term.Draw (Render_Nothing'Access);
+         Assert (Fake.Hide_Calls = 1,
+                 "already hidden cursor emits no hide");
+         Term.Draw (Render_Frame_Cursor'Access);
+         Assert (Fake.Show_Calls = 1, "hidden to visible emits show");
+         Assert (Fake.Set_Cursor_Calls = 1,
+                 "cursor position applied after show");
+         Term.Draw (Render_Frame_Cursor'Access);
+         Assert (Fake.Show_Calls = 1,
+                 "already visible cursor emits no show");
+         Assert (Fake.Set_Cursor_Calls = 2,
+                 "cursor position still applied each frame");
+         Term.Draw (Render_Nothing'Access);
+         Assert (Fake.Hide_Calls = 2, "visible to hidden emits hide");
+         Term.Draw (Render_Nothing'Access);
+         Assert (Fake.Hide_Calls = 2,
+                 "already hidden cursor emits no hide again");
+         Term.Clear;
+         Term.Draw (Render_Nothing'Access);
+         Assert (Fake.Hide_Calls = 2,
+                 "Clear does not change recorded cursor visibility");
+      end;
+      Assert (Fake.Show_Calls = 2,
+              "Finalize still shows the cursor for restore");
+   end Test_Cursor_Visibility;
+
+   procedure Test_Double_Buffer_Cycle
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Fake : constant Fake_Access := new Fake_Backend;
+   begin
+      Fake.Area := (X => 0, Y => 0, Width => 10, Height => 3);
+      declare
+         Term : Tui.Terminal.Terminal :=
+           Tui.Terminal.Create
+             (Tui.Backends.Backend_Access (Fake), Raw_Mode => False);
+      begin
+         Frame_Mode := 0;
+         Term.Draw (Render_Tag'Access);
+         Assert (Fake.Last_Changes.Length = 3,
+                 "first frame writes its three cells");
+         Frame_Mode := 1;
+         Term.Draw (Render_Tag'Access);
+         Assert (Fake.Last_Changes.Length = 6,
+                 "second frame clears old row and writes new row");
+         Frame_Mode := 2;
+         Term.Draw (Render_Tag'Access);
+         Assert (Fake.Last_Changes.Length = 6,
+                 "third frame replaces recycled buffer cleanly");
+         Frame_Mode := 0;
+         Term.Draw (Render_Tag'Access);
+         Assert (Fake.Last_Changes.Length = 6,
+                 "fourth frame does not resurrect stale cells");
+         for C of Fake.Last_Changes loop
+            Assert (not C.Value.Skip,
+                    "swapped frames emit no Skip cells");
+         end loop;
+      end;
+   end Test_Double_Buffer_Cycle;
 end Test_Terminal;

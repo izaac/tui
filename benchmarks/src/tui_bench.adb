@@ -2,6 +2,7 @@ with Ada.Real_Time;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with Tui.Backends;
 with Tui.Backends.ANSI;
 with Tui.Buffer;
 with Tui.Canvas;
@@ -10,9 +11,13 @@ with Tui.Style;
 with Tui.Terminal;
 with Tui.Testing;
 with Tui.Text;
+with Tui.Wrap;
+with Tui.Widgets;
+with Tui.Widgets.Paragraph;
 
 procedure Tui_Bench is
    use Ada.Real_Time;
+   use type Tui.Geometry.Coordinate;
 
    Sink : Long_Long_Integer := 0;
 
@@ -22,6 +27,127 @@ procedure Tui_Bench is
 
    Area_80x24 : constant Tui.Geometry.Rect :=
      (X => 0, Y => 0, Width => 80, Height => 24);
+
+   type Memory_Backend is new Tui.Backends.Backend with record
+      Area   : Tui.Geometry.Rect :=
+        (X => 0, Y => 0, Width => 80, Height => 24);
+      Drawn  : Long_Long_Integer := 0;
+   end record;
+
+   overriding procedure Size
+     (B : in out Memory_Backend;
+      R : out Tui.Geometry.Rect);
+
+   overriding procedure Draw
+     (B       : in out Memory_Backend;
+      Changes : Tui.Buffer.Change_Vectors.Vector);
+
+   overriding procedure Flush (B : in out Memory_Backend);
+   overriding procedure Clear (B : in out Memory_Backend);
+
+   overriding procedure Clear_Region
+     (B    : in out Memory_Backend;
+      Kind : Tui.Backends.Clear_Type);
+
+   overriding procedure Enter_Alternate_Screen
+     (B : in out Memory_Backend);
+   overriding procedure Leave_Alternate_Screen
+     (B : in out Memory_Backend);
+   overriding procedure Hide_Cursor (B : in out Memory_Backend);
+   overriding procedure Show_Cursor (B : in out Memory_Backend);
+
+   overriding procedure Set_Cursor_Position
+     (B : in out Memory_Backend;
+      X : Tui.Geometry.Coordinate;
+      Y : Tui.Geometry.Coordinate);
+
+   overriding procedure Get_Cursor_Position
+     (B : in out Memory_Backend;
+      P : out Tui.Backends.Cursor_Position);
+
+   overriding procedure Size
+     (B : in out Memory_Backend;
+      R : out Tui.Geometry.Rect)
+   is
+   begin
+      R := B.Area;
+   end Size;
+
+   overriding procedure Draw
+     (B       : in out Memory_Backend;
+      Changes : Tui.Buffer.Change_Vectors.Vector)
+   is
+   begin
+      B.Drawn := B.Drawn + Long_Long_Integer (Natural (Changes.Length));
+   end Draw;
+
+   overriding procedure Flush (B : in out Memory_Backend) is
+      pragma Unreferenced (B);
+   begin
+      null;
+   end Flush;
+
+   overriding procedure Clear (B : in out Memory_Backend) is
+      pragma Unreferenced (B);
+   begin
+      null;
+   end Clear;
+
+   overriding procedure Clear_Region
+     (B    : in out Memory_Backend;
+      Kind : Tui.Backends.Clear_Type)
+   is
+      pragma Unreferenced (B, Kind);
+   begin
+      null;
+   end Clear_Region;
+
+   overriding procedure Enter_Alternate_Screen
+     (B : in out Memory_Backend)
+   is
+      pragma Unreferenced (B);
+   begin
+      null;
+   end Enter_Alternate_Screen;
+
+   overriding procedure Leave_Alternate_Screen
+     (B : in out Memory_Backend)
+   is
+      pragma Unreferenced (B);
+   begin
+      null;
+   end Leave_Alternate_Screen;
+
+   overriding procedure Hide_Cursor (B : in out Memory_Backend) is
+      pragma Unreferenced (B);
+   begin
+      null;
+   end Hide_Cursor;
+
+   overriding procedure Show_Cursor (B : in out Memory_Backend) is
+      pragma Unreferenced (B);
+   begin
+      null;
+   end Show_Cursor;
+
+   overriding procedure Set_Cursor_Position
+     (B : in out Memory_Backend;
+      X : Tui.Geometry.Coordinate;
+      Y : Tui.Geometry.Coordinate)
+   is
+      pragma Unreferenced (B, X, Y);
+   begin
+      null;
+   end Set_Cursor_Position;
+
+   overriding procedure Get_Cursor_Position
+     (B : in out Memory_Backend;
+      P : out Tui.Backends.Cursor_Position)
+   is
+      pragma Unreferenced (B);
+   begin
+      P := (X => 0, Y => 0);
+   end Get_Cursor_Position;
 
    Utf8_Sample : constant String :=
      "caf" & Character'Val (16#C3#) & Character'Val (16#A9#)
@@ -198,6 +324,76 @@ procedure Tui_Bench is
          "tui benchmark box and text");
    end Draw_Box;
 
+   Wrap_Sample : constant String :=
+     "the quick brown fox jumps over the lazy dog "
+     & "pack my box with five dozen liquor jugs "
+     & "sphinx of black quartz judge my vow "
+     & "how vexingly quick daft zebras jump";
+
+   procedure Bench_Wrap_Line is
+      L   : constant Tui.Text.Line := Tui.Text.To_Line (Wrap_Sample);
+      Acc : Long_Long_Integer := 0;
+   begin
+      for I in 1 .. 5_000 loop
+         declare
+            Wrapped : constant Tui.Text.Line_Vectors.Vector :=
+              Tui.Wrap.Wrap_Line (L, 20, Tui.Wrap.Trim);
+         begin
+            Acc := Mix (Acc, Long_Long_Integer (Natural (Wrapped.Length)));
+         end;
+      end loop;
+      Sink := Mix (Sink, Acc);
+   end Bench_Wrap_Line;
+
+   procedure Bench_Terminal_Draw is
+      Backend : aliased Memory_Backend;
+      Term    : Tui.Terminal.Terminal :=
+        Tui.Terminal.Create
+          (Backend'Unchecked_Access, Raw_Mode => False);
+      Acc     : Long_Long_Integer := 0;
+   begin
+      for I in 1 .. 2_000 loop
+         Term.Draw (Draw_Box'Access);
+         Acc := Mix (Acc, Backend.Drawn);
+      end loop;
+      Sink := Mix (Sink, Acc);
+   end Bench_Terminal_Draw;
+
+   Paragraph_Area : constant Tui.Geometry.Rect :=
+     (X => 0, Y => 0, Width => 60, Height => 8);
+
+   Paragraph_Content : constant Tui.Text.Text :=
+     Tui.Text.To_Text (Wrap_Sample & " " & Wrap_Sample);
+
+   Wrapped_Paragraph : constant Tui.Widgets.Paragraph.Paragraph :=
+     Tui.Widgets.Paragraph.Make
+       (Content   => Paragraph_Content,
+        Wrap_Mode => Tui.Wrap.Trim);
+
+   procedure Draw_Wrapped (F : in out Tui.Terminal.Frame) is
+      B : Tui.Buffer.Buffer renames F.B.all;
+      R : constant Tui.Geometry.Rect := Tui.Terminal.Area (F);
+   begin
+      Tui.Widgets.Draw (Wrapped_Paragraph, R, B);
+   end Draw_Wrapped;
+
+   procedure Bench_Paragraph_Wrapped is
+      Acc : Long_Long_Integer := 0;
+   begin
+      for I in 1 .. 1_000 loop
+         declare
+            B : constant Tui.Buffer.Buffer :=
+              Tui.Testing.Render (Paragraph_Area, Draw_Wrapped'Access);
+         begin
+            Acc := Mix
+              (Acc, Long_Long_Integer
+                 (Tui.Buffer.Symbol_Strings.Length
+                    (Tui.Buffer.Get (B, 0, 0).Symbol)));
+         end;
+      end loop;
+      Sink := Mix (Sink, Acc);
+   end Bench_Paragraph_Wrapped;
+
    procedure Bench_Render is
       B   : Tui.Buffer.Buffer;
       Acc : Long_Long_Integer := 0;
@@ -305,6 +501,15 @@ begin
    Measure
      ("ANSI.Style_To_SGR (fg/bg/mods)", 50_000,
       Bench_Style_To_SGR'Access);
+   Measure
+     ("Wrap.Wrap_Line 200 chars width 20", 5_000,
+      Bench_Wrap_Line'Access);
+   Measure
+     ("Terminal.Draw 80x24 frame (memory)", 2_000,
+      Bench_Terminal_Draw'Access);
+   Measure
+     ("Paragraph wrapped render 60x8", 1_000,
+      Bench_Paragraph_Wrapped'Access);
    Measure
      ("Testing.Render 80x24 box+text", 1_000, Bench_Render'Access);
    Measure

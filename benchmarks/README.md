@@ -21,17 +21,20 @@ works as well. `run.py` exits nonzero if the benchmark binary fails.
 
 ## What is measured
 
-| Benchmark                          | Measures                                                     |
-| ---------------------------------- | ------------------------------------------------------------ |
-| `Buffer.Diff 80x24 (10 changed)`   | Cell-grid diff scanning a full screen with ten changed cells |
-| `Buffer.Set_String row (78 cells)` | ASCII row write through `Set_String`                         |
-| `Buffer.Set_Span UTF-8 row`        | UTF-8 decoding and cell writes through `Set_Span`            |
-| `Canvas.Draw_Line diagonal`        | Bresenham line raster across a 78x21 braille canvas          |
-| `Canvas.To_Cell full grid`         | Braille glyph lookup for every cell of the canvas            |
-| `ANSI.Style_To_SGR (fg/bg/mods)`   | SGR escape formatting with foreground, background, modifiers |
-| `Testing.Render 80x24 box+text`    | Headless render of a bordered box with a label               |
-| `Testing.To_Text 80x24`            | Plain text snapshot generation                               |
-| `Testing.To_SVG 80x24`             | SVG snapshot generation                                      |
+| Benchmark                            | Measures                                                     |
+| ------------------------------------ | ------------------------------------------------------------ |
+| `Buffer.Diff 80x24 (10 changed)`     | Cell-grid diff scanning a full screen with ten changed cells |
+| `Buffer.Set_String row (78 cells)`   | ASCII row write through `Set_String`                         |
+| `Buffer.Set_Span UTF-8 row`          | UTF-8 decoding and cell writes through `Set_Span`            |
+| `Canvas.Draw_Line diagonal`          | Bresenham line raster across a 78x21 braille canvas          |
+| `Canvas.To_Cell full grid`           | Braille glyph lookup for every cell of the canvas            |
+| `ANSI.Style_To_SGR (fg/bg/mods)`     | SGR escape formatting with foreground, background, modifiers |
+| `Wrap.Wrap_Line 200 chars width 20`  | Word wrapping a styled 200-char line at width 20             |
+| `Terminal.Draw 80x24 frame (memory)` | Full frame fill, render, diff and buffer swap over memory    |
+| `Paragraph wrapped render 60x8`      | Wrapped paragraph rendering through `Tui.Testing.Render`     |
+| `Testing.Render 80x24 box+text`      | Headless render of a bordered box with a label               |
+| `Testing.To_Text 80x24`              | Plain text snapshot generation                               |
+| `Testing.To_SVG 80x24`               | SVG snapshot generation                                      |
 
 The harness warms up each case, then takes the best of three timed runs with fixed iteration counts.
 Warmup fills caches and pulls in code paths before timing; the best of three minimum discards
@@ -49,10 +52,11 @@ consumes the result of every case so an optimizing compiler cannot elide the wor
   mark from `/proc/<pid>/status` instead.
 - `Process wall time` is the elapsed wall time of the whole child process.
 
-Expected numbers on the current harness: Linux reports about 3.2 MB peak RSS and roughly 2.2 s wall
-time; macOS reports about 3 MB peak RSS and roughly 1.1 s wall time. The Linux RSS is almost
-entirely executable text pages (about 1.0 MB of `.text`), shared libc mappings, and a small heap; it
-is not driven by allocation churn.
+Expected numbers with the extended harness: local macOS arm64 reports about 4.9 MB peak RSS and
+roughly 4.0 s wall time; the earlier rows alone were about 3.2 MB peak RSS and 2.2 s wall time on
+Linux and about 3 MB and 1.1 s on macOS. The Linux RSS is almost entirely executable text pages
+(about 1.0 MB of `.text`), shared libc mappings, and a small heap; it is not driven by allocation
+churn.
 
 ### Linux memory tuning notes
 

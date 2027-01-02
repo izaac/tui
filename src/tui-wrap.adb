@@ -9,7 +9,8 @@ package body Tui.Wrap is
    use type Tui.Style.Style;
 
    type Unit is record
-      Text     : Unbounded_String;
+      First    : Natural := 0;
+      Last     : Natural := 0;
       Width    : Natural := 0;
       Style    : Tui.Style.Style := Tui.Style.Default_Style;
       Is_Space : Boolean := False;
@@ -29,6 +30,17 @@ package body Tui.Wrap is
    package Token_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
       Element_Type => Token);
+
+   function Flatten_Line (L : Tui.Text.Line) return String;
+
+   function Flatten_Line (L : Tui.Text.Line) return String is
+      Buf : Unbounded_String := Null_Unbounded_String;
+   begin
+      for S of L.Spans loop
+         Append (Buf, S.Content);
+      end loop;
+      return To_String (Buf);
+   end Flatten_Line;
 
    function Wrap_Line
      (L         : Tui.Text.Line;
@@ -58,44 +70,66 @@ package body Tui.Wrap is
       end if;
 
       declare
+         Flat    : constant String := Flatten_Line (L);
          Units   : Unit_Vectors.Vector;
          Tokens  : Token_Vectors.Vector;
          Current : Tui.Text.Line :=
            (Spans => Tui.Text.Span_Vectors.Empty_Vector,
             Align => L.Align,
             Style => L.Style);
+         Cur_Content   : Unbounded_String := Null_Unbounded_String;
+         Cur_Style     : Tui.Style.Style := Tui.Style.Default_Style;
+         Has_Span      : Boolean := False;
          Cur_W         : Natural := 0;
          Has_Word      : Boolean := False;
          Has_Pending   : Boolean := False;
          Pending_First : Positive := 1;
          Pending_Last  : Positive := 1;
          Pending_Width : Natural := 0;
+         Next_Base     : Natural := 0;
          I             : Natural;
 
+         procedure Flush_Span;
          procedure Put_Unit (U : Unit);
+         procedure Finish_Line;
+         procedure Append_Token (Tk : Token);
+         procedure Append_Long_Word (Tk : Token);
+         procedure Place_Word (Tk : Token);
+         procedure Place_Spaces
+           (First : Positive;
+            Last  : Positive);
+
+         procedure Flush_Span is
+         begin
+            if Has_Span then
+               Current.Spans.Append
+                 (Tui.Text.To_Span (To_String (Cur_Content), Cur_Style));
+               Cur_Content := Null_Unbounded_String;
+               Has_Span := False;
+            end if;
+         end Flush_Span;
 
          procedure Put_Unit (U : Unit) is
-            Idx : Positive;
-            Sp  : Tui.Text.Span;
+            First_Idx : constant Positive :=
+              Flat'First + U.First;
+            Last_Idx  : constant Positive :=
+              Flat'First + U.Last;
          begin
-            if not Current.Spans.Is_Empty
-              and then Current.Spans.Last_Element.Style = U.Style
-            then
-               Idx := Positive (Current.Spans.Last_Index);
-               Sp := Current.Spans (Idx);
-               Sp.Content := Sp.Content & U.Text;
-               Current.Spans.Replace_Element (Idx, Sp);
+            if Has_Span and then Cur_Style = U.Style then
+               Append (Cur_Content, Flat (First_Idx .. Last_Idx));
             else
-               Current.Spans.Append
-                 (Tui.Text.To_Span (To_String (U.Text), U.Style));
+               Flush_Span;
+               Cur_Content := To_Unbounded_String
+                 (Flat (First_Idx .. Last_Idx));
+               Cur_Style := U.Style;
+               Has_Span := True;
             end if;
             Cur_W := Cur_W + U.Width;
          end Put_Unit;
 
-         procedure Finish_Line;
-
          procedure Finish_Line is
          begin
+            Flush_Span;
             Result.Append (Current);
             Current :=
               (Spans => Tui.Text.Span_Vectors.Empty_Vector,
@@ -104,8 +138,6 @@ package body Tui.Wrap is
             Cur_W := 0;
             Has_Word := False;
          end Finish_Line;
-
-         procedure Append_Token (Tk : Token);
 
          procedure Append_Token (Tk : Token) is
          begin
@@ -116,8 +148,6 @@ package body Tui.Wrap is
                Has_Word := True;
             end if;
          end Append_Token;
-
-         procedure Append_Long_Word (Tk : Token);
 
          procedure Append_Long_Word (Tk : Token) is
          begin
@@ -134,8 +164,6 @@ package body Tui.Wrap is
             end loop;
          end Append_Long_Word;
 
-         procedure Place_Word (Tk : Token);
-
          procedure Place_Word (Tk : Token) is
          begin
             if Tk.Width <= Max_Width then
@@ -144,10 +172,6 @@ package body Tui.Wrap is
                Append_Long_Word (Tk);
             end if;
          end Place_Word;
-
-         procedure Place_Spaces
-           (First : Positive;
-            Last  : Positive);
 
          procedure Place_Spaces
            (First : Positive;
@@ -177,8 +201,10 @@ package body Tui.Wrap is
                Code    : Natural;
                W       : Natural;
                Byte_Len : Natural;
+               Base    : constant Natural := Next_Base;
             begin
                if Content'Length > 0 then
+                  Next_Base := Next_Base + Content'Length;
                   Pos := Content'First;
                   while Pos <= Content'Last loop
                      Len := Tui.Unicode.UTF8_Length (Content, Pos);
@@ -187,14 +213,17 @@ package body Tui.Wrap is
                      Byte_Len := Natural'Min
                        (Len, Content'Last - Pos + 1);
                      declare
-                        Slice : constant String :=
-                          Content (Pos .. Pos + Byte_Len - 1);
+                        Byte_First : constant Natural :=
+                          Base + (Pos - Content'First);
+                        Byte_Last  : constant Natural :=
+                          Byte_First + Byte_Len - 1;
                      begin
                         if W = 0 then
                            if Natural (Units.Length) = 0 then
                               Units.Append
                                 (Unit'
-                                   (Text     => To_Unbounded_String (Slice),
+                                   (First    => Byte_First,
+                                    Last     => Byte_Last,
                                     Width    => 0,
                                     Style    => S.Style,
                                     Is_Space => False));
@@ -204,21 +233,23 @@ package body Tui.Wrap is
                                    Positive (Units.Last_Index);
                                  U   : Unit := Units (Idx);
                               begin
-                                 U.Text := U.Text & Slice;
+                                 U.Last := Byte_Last;
                                  Units.Replace_Element (Idx, U);
                               end;
                            end if;
                         elsif Code = 16#20# then
                            Units.Append
                              (Unit'
-                                (Text     => To_Unbounded_String (Slice),
+                                (First    => Byte_First,
+                                 Last     => Byte_Last,
                                  Width    => W,
                                  Style    => S.Style,
                                  Is_Space => True));
                         else
                            Units.Append
                              (Unit'
-                                (Text     => To_Unbounded_String (Slice),
+                                (First    => Byte_First,
+                                 Last     => Byte_Last,
                                  Width    => W,
                                  Style    => S.Style,
                                  Is_Space => False));
@@ -274,9 +305,9 @@ package body Tui.Wrap is
                else
                   if Cur_W > 0
                     and then
-                      Cur_W
-                      + (if Has_Pending then Pending_Width else 0)
-                      + Tk.Width <= Max_Width
+                       Cur_W
+                       + (if Has_Pending then Pending_Width else 0)
+                       + Tk.Width <= Max_Width
                   then
                      if Has_Pending then
                         for K in Pending_First .. Pending_Last loop
