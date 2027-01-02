@@ -1,7 +1,8 @@
 # TUI capture and screen comparison tools
 
 Dependency-free Python tools shared by the `tui` apps (`tui-ping`, `tui-du`, `tui-top`) to capture
-and inspect terminal UIs.
+and inspect terminal UIs. All scripts are stdlib-only and checked by the strict Python gate
+(`just py-check`, see `docs/development.md` "Python security audit").
 
 - `pty_capture.py`: runs a command on a fresh pty with a fixed window size and records the raw ANSI
   stream. Interactive commands are stopped after `--seconds` with `q` (or `--quit-key`) and Ctrl-C.
@@ -10,6 +11,10 @@ and inspect terminal UIs.
 - `ansi_screen.py`: replays a raw capture (CUP/CHA/VPA, relative moves, ED/EL, ICH/DCH, save/restore
   cursor, SGR ignored) into the final text grid. Glyphs are single cells; colors are not shown.
 - `test_ansi_screen.py`: deterministic parser checks (`python3 tools/test_ansi_screen.py`).
+- `test_tools_properties.py`: Hypothesis property tests for the shared tool helpers.
+- `py_check.sh`: shared strict Python gate (`ruff`, `mypy`, `bandit`, unit and property tests) using
+  tools pinned by nixpkgs revision.
+- `c_audit.sh`: C shim security audit gate.
 
 ## Usage
 
@@ -57,6 +62,21 @@ The script prints one `PASS`/`FAIL` line per check and ends with `RESULT: PASS` 
 ## Shared copies in app repositories
 
 This directory is canonical. The `tui-ping`, `tui-du` and `tui-top` repositories keep
-`ansi_screen.py`, `pty_capture.py` and `test_ansi_screen.py` as relative symlinks into
-`../../tui/tools/`. Running those tools from an app repository therefore requires the sibling `tui`
-checkout at `../tui`, which all three apps already use for their Alire path pin and flake input.
+`ansi_screen.py`, `pty_capture.py`, `test_ansi_screen.py` and `py_check.sh` as relative symlinks
+into `../../tui/tools/`. Running those tools from an app repository therefore requires the sibling
+`tui` checkout at `../tui`, which all three apps already use for their Alire path pin and flake
+input.
+
+## Python checks
+
+From the repository root:
+
+```text
+just py-check
+just py-fmt
+just py-test
+```
+
+`py-check` runs ruff check, ruff format --check, mypy strict, bandit and all unit and Hypothesis
+property tests using pinned tools (Python 3.14.11, ruff 0.17.6, mypy 2.4.1, bandit 1.9.4, Hypothesis
+6.168.1). Tests set `sys.dont_write_bytecode`; `__pycache__/` and `*.pyc` are ignored.

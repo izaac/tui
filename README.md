@@ -95,7 +95,9 @@ validation captures. Tell us about yours and we will list it here.
 
 Shared terminal capture helpers live in [tools/](tools/) (`pty_capture.py`, `ansi_screen.py` and
 `test_ansi_screen.py`); the app repositories symlink these files under their own `tools/` directory.
-See [tools/README.md](tools/README.md) for usage and stats fields.
+All Python helpers are stdlib-only and checked by `just py-check` (ruff, format, mypy strict,
+bandit, unit and Hypothesis property tests). See [tools/README.md](tools/README.md) for usage and
+stats fields.
 
 ## What works today
 

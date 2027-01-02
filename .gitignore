@@ -5,4 +5,7 @@
 /config/
 /docs/api/
 
+__pycache__/
+*.pyc
+
 .DS_Store

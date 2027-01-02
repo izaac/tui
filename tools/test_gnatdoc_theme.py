@@ -3,28 +3,35 @@
 
 from __future__ import annotations
 
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Final
 
-ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "tools" / "apply_gnatdoc_theme.py"
-ASSETS = ROOT / "docs"
+ROOT: Final = Path(__file__).resolve().parent.parent
+SCRIPT: Final = ROOT / "tools" / "apply_gnatdoc_theme.py"
+ASSETS: Final = ROOT / "docs"
+TIMEOUT_SECONDS: Final = 30
 
 
 def run_theme(docs_dir: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
+    """Run the theme injector script and capture its output."""
+    return subprocess.run(  # nosec B603
         [sys.executable, str(SCRIPT), str(docs_dir)],
         capture_output=True,
         text=True,
         check=False,
+        timeout=TIMEOUT_SECONDS,
     )
 
 
 class ApplyGnatdocThemeTest(unittest.TestCase):
+    """Regression tests for theme asset injection."""
+
     def test_injects_once_and_preserves_relative_paths(self) -> None:
+        """Inject markup once, preserve markup, and stay idempotent."""
         with tempfile.TemporaryDirectory() as tmp:
             docs = Path(tmp)
             (docs / "sub").mkdir()
@@ -53,7 +60,7 @@ class ApplyGnatdocThemeTest(unittest.TestCase):
                 self.assertEqual(text.count(f'src="{prefix}gnatdoc-theme.js?v=2"'), 1)
                 self.assertEqual(text.count('id="gnatdoc-theme-toggle"'), 1)
                 self.assertIn('rel="stylesheet"', text)
-                self.assertIn('defer></script>', text)
+                self.assertIn("defer></script>", text)
                 self.assertIn('aria-label="Switch to dark theme"', text)
                 self.assertIn('title="Switch to dark theme"', text)
                 self.assertIn('type="button"', text)
@@ -74,18 +81,21 @@ class ApplyGnatdocThemeTest(unittest.TestCase):
                 (ASSETS / "gnatdoc-theme.js").read_bytes(),
             )
 
-            snapshot = {p: p.read_bytes() for p in sorted(docs.rglob("*")) if p.is_file()}
+            snapshot = {
+                path: path.read_bytes() for path in sorted(docs.rglob("*")) if path.is_file()
+            }
             second = run_theme(docs)
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertIn("updated 0 page(s)", second.stdout)
-            after = {p: p.read_bytes() for p in sorted(docs.rglob("*")) if p.is_file()}
+            after = {path: path.read_bytes() for path in sorted(docs.rglob("*")) if path.is_file()}
             self.assertEqual(after, snapshot)
 
     def test_partial_theme_markup_is_completed_without_duplicates(self) -> None:
+        """Complete partial theme markup without duplicating tags or button."""
         with tempfile.TemporaryDirectory() as tmp:
             docs = Path(tmp)
             page = (
-                "<html>\n<link rel=\"stylesheet\" href=\"gnatdoc-theme.css\">"
+                '<html>\n<link rel="stylesheet" href="gnatdoc-theme.css">'
                 "<body><a href=unit.html>Unit</a></body>\n"
             )
             (docs / "index.html").write_text(page, encoding="utf-8")
@@ -97,6 +107,7 @@ class ApplyGnatdocThemeTest(unittest.TestCase):
             self.assertEqual(out.count('id="gnatdoc-theme-toggle"'), 1)
 
     def test_theme_assets_are_local_and_cover_both_themes(self) -> None:
+        """Verify theme assets stay local and support both color themes."""
         css = (ASSETS / "gnatdoc-theme.css").read_text(encoding="utf-8")
         js = (ASSETS / "gnatdoc-theme.js").read_text(encoding="utf-8")
         for token in (

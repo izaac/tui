@@ -18,6 +18,10 @@ milestones M0-M4.
 - Tests: live in the nested tests/ crate; AUnit is a test-only dependency and must never appear in
   the root alire.toml depends-on.
 - Examples: `alr run` from an example crate or gprbuild directly.
+- Python audit: `just py-check` runs ruff check, ruff format --check, mypy strict, bandit, unit
+  checks and Hypothesis property tests through `tools/py_check.sh` with pinned nixpkgs tools; see
+  docs/development.md "Python security audit". `just py-fmt` and `just py-test` are the formatting
+  and test-only subsets.
 - Proofs (M4): gnatprove on the SPARK cores (Buffer diff, Layout solver).
 - C audit: `just c-audit` runs `tools/c_audit.sh` (strict analyzers, ASan/UBSan harnesses, Valgrind,
   CBMC); CI runs `.github/workflows/c-audit.yml`. See docs/development.md "C shim security audit".
